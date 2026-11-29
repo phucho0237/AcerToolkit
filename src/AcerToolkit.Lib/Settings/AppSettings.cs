@@ -1,3 +1,4 @@
+using AcerToolkit.Lib.Monitoring;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AcerToolkit.Lib.Hardware;
@@ -121,8 +122,24 @@ public sealed class AutomationRule
     public Guid? PowerPlan { get; set; }
 }
 
+/// <summary>
+/// Overclocking the NVIDIA GPU: clock offsets for each power mode, as in OpenSense and Acer's software. Off leaves the
+/// clocks to the driver, and to tools such as MSI Afterburner.
+/// </summary>
+public sealed class GpuOverclockSettings
+{
+    public bool Enabled { get; set; }
+
+    public Dictionary<OperatingMode, ClockOffsets> Modes { get; set; } = [];
+
+    /// <summary>The driver's limits, last time it was asked.</summary>
+    public GpuClockLimits? Limits { get; set; }
+}
+
 public sealed class AppSettings
 {
+    public GpuOverclockSettings GpuOverclock { get; set; } = new();
+
     // Appearance and behaviour
     public AppTheme Theme { get; set; } = AppTheme.System;
     public TemperatureUnit TemperatureUnit { get; set; } = TemperatureUnit.Celsius;

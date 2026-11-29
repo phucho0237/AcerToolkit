@@ -70,6 +70,8 @@
                     </wpfui:CardControl.Header>
                     <ComboBox x:Name="_gpuMode" SelectionChanged="GpuMode_SelectionChanged" />
                 </wpfui:CardControl>
+
+                <controls:GpuOverclockCard x:Name="_overclockCard" Visibility="Collapsed" />
             </StackPanel>
 
             <!--  Right column: battery, display, keyboard  -->

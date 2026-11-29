@@ -1,0 +1,46 @@
+<UserControl
+    x:Class="AcerToolkit.WPF.Controls.GpuOverclockCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:AcerToolkit.WPF.Controls"
+    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+    <wpfui:CardExpander x:Name="_expander" Icon="TopSpeed24">
+        <wpfui:CardExpander.Header>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <controls:CardHeader
+                    x:Name="_header"
+                    Title="GPU overclock"
+                    Subtitle="Clock offsets for the NVIDIA GPU in each power mode." />
+                <wpfui:ToggleSwitch
+                    x:Name="_enabled"
+                    Grid.Column="1"
+                    Margin="12,0,8,0"
+                    Click="Enabled_Click" />
+            </Grid>
+        </wpfui:CardExpander.Header>
+
+        <StackPanel Margin="4,0,0,4">
+            <TextBlock
+                x:Name="_status"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                TextWrapping="Wrap" />
+            <StackPanel x:Name="_modes" Margin="0,4,0,0" />
+            <WrapPanel Margin="0,10,0,0">
+                <wpfui:Button
+                    Margin="0,0,8,0"
+                    Click="Read_Click"
+                    Content="Read limits from the driver"
+                    Icon="ArrowSync24" />
+                <wpfui:Button
+                    Click="Reset_Click"
+                    Content="Reset to 0"
+                    Icon="ArrowReset24" />
+            </WrapPanel>
+        </StackPanel>
+    </wpfui:CardExpander>
+</UserControl>

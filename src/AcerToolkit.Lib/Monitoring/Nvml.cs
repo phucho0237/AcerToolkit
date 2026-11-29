@@ -103,9 +103,9 @@ internal sealed unsafe class Nvml : IDisposable
         }
     }
 
-    private nint Export(string name) => NativeLibrary.TryGetExport(_library, name, out var address) ? address : 0;
+    internal nint Export(string name) => NativeLibrary.TryGetExport(_library, name, out var address) ? address : 0;
 
-    private bool TryGetDevice(out nint device)
+    internal bool TryGetDevice(out nint device)
     {
         device = 0;
         if (!_initialized)

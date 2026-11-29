@@ -204,6 +204,42 @@ public sealed class SensorService : IDisposable
         };
     }
 
+    private NvmlGpuClocks? _clocks;
+    private bool _clocksTried;
+
+    /// <summary>The NVIDIA GPU's clock offsets and limits; null while the GPU sleeps (unless <paramref name="wake"/>) or without NVML.</summary>
+    public GpuClockReading? ReadGpuClocks(bool wake = false)
+    {
+        if (!wake && GpuPowerState.IsPoweredOn() == false)
+            return null;
+        lock (_historyGate)
+            return Clocks()?.Read();
+    }
+
+    /// <summary>Sets the offsets. Null when the GPU is asleep (unless <paramref name="wake"/>) or the driver has no offsets; else whether it took them.</summary>
+    public bool? SetGpuClocks(ClockOffsets offsets, bool wake = false)
+    {
+        if (!wake && GpuPowerState.IsPoweredOn() == false)
+            return null;
+        lock (_historyGate)
+            return Clocks() is { } clocks ? clocks.Write(offsets) : null;
+    }
+
+    /// <summary>The driver said this GPU takes no clock offsets.</summary>
+    public bool GpuClocksUnsupported => _clocksTried && (_clocks is null || _clocks.Unsupported);
+
+    private NvmlGpuClocks? Clocks()
+    {
+        EnsureNvml();
+        if (!_clocksTried && _nvml is not null)
+        {
+            _clocksTried = true;
+            _clocks = NvmlGpuClocks.TryOpen(_nvml);
+            Log.Write(_clocks is null ? "GPU clocks: this NVIDIA driver has no clock offsets" : "GPU clocks: available");
+        }
+        return _clocks;
+    }
+
     private void EnsureNvml()
     {
         if (_nvmlTried)

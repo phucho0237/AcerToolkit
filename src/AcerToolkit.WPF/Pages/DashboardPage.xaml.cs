@@ -87,6 +87,9 @@ public partial class DashboardPage : UiPage
             _preset.Items.Add(Item($"Preset {i}", i));
 
         _gpuModeCard.Visibility = caps.GpuSwitch ? Visibility.Visible : Visibility.Collapsed;
+        // Only with an NVIDIA GPU, whose driver takes the offsets.
+        _overclockCard.Visibility = (caps.FirmwarePresent || DeviceCapabilities.PreviewRequested)
+            && _controller.Machine.Gpu.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? Visibility.Visible : Visibility.Collapsed;
         _gpuMode.Items.Add(Item("Hybrid (Optimus)", GpuMode.Hybrid));
         _gpuMode.Items.Add(Item("Discrete only", GpuMode.Discrete));
 

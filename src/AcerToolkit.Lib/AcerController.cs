@@ -86,6 +86,8 @@ public sealed class AcerController : IDisposable
         {
             if (Ready && Capabilities.FanControl)
                 Fans.OnSensors(snapshot);
+            if (Ready)
+                SyncGpuClocks(snapshot);
         };
         Sensors.Start();
 
@@ -342,6 +344,74 @@ public sealed class AcerController : IDisposable
 
     public Task<bool> SetBootAnimationAsync(bool on) => RunAsync(() => Device.SetBootAnimation(on));
 
+    // --- GPU overclock (OpenSense's clock offsets for each mode) -------------------------------
+
+    private volatile ClockOffsets? _appliedClocks;
+    private bool _clocksRefused;
+
+    /// <summary>The offsets for the power mode in force, or none while the overclock is off.</summary>
+    public ClockOffsets WantedGpuClocks =>
+        Settings.GpuOverclock.Enabled && Settings.GpuOverclock.Modes.TryGetValue(PowerMode ?? OperatingMode.Balanced, out var o) && o is not null
+            ? o
+            : ClockOffsets.None;
+
+    /// <summary>What Acer Toolkit last put into the driver; null when nothing yet (the driver's own, or Afterburner's).</summary>
+    public ClockOffsets? AppliedGpuClocks => _appliedClocks;
+
+    /// <summary>
+    /// Every sensor tick: once the GPU is awake, the offsets for the mode in force go into the driver. With the overclock
+    /// off, nothing is touched unless Acer Toolkit set offsets before, which are then put back to 0.
+    /// </summary>
+    private void SyncGpuClocks(SensorSnapshot snapshot)
+    {
+        if (snapshot.GpuPoweredOn == false)
+            return;
+        var wanted = WantedGpuClocks;
+        var applied = _appliedClocks;
+        if (!Settings.GpuOverclock.Enabled && applied is null or { IsNone: true })
+            return;
+        if (applied == wanted || _clocksRefused && applied is null)
+            return;
+        if (Settings.GpuOverclock.Limits is { } limits)
+            wanted = limits.Clamp(wanted);
+        var ok = Sensors.SetGpuClocks(wanted);
+        if (ok is null)
+            return; // asleep, or no offsets in this driver
+        if (ok == true)
+        {
+            _appliedClocks = wanted;
+            _clocksRefused = false;
+            Log.Write($"GPU clock offsets: core {wanted.CoreMhz:+0;-0;0} MHz, memory {wanted.MemoryMhz:+0;-0;0} MHz");
+        }
+        else if (!_clocksRefused)
+        {
+            _clocksRefused = true;
+            Log.Write("GPU clock offsets refused by the driver");
+            Notify(NotificationKind.Warning, "GPU overclock", "The NVIDIA driver refused the clock offsets.");
+        }
+    }
+
+    /// <summary>Reads the driver's offsets and limits, waking the GPU if needed, and remembers the limits.</summary>
+    public async Task<GpuClockReading?> ReadGpuClocksAsync()
+    {
+        var reading = await Task.Run(() => Sensors.ReadGpuClocks(wake: true)).ConfigureAwait(false);
+        if (reading is not null)
+            Store.Update(s => s.GpuOverclock.Limits = reading.Limits);
+        return reading;
+    }
+
+    /// <summary>The overclock settings changed: apply them at the next tick, even after a refusal.</summary>
+    public void GpuOverclockChanged() => _clocksRefused = false;
+
+    private void ResetGpuClocks()
+    {
+        if (_appliedClocks is { IsNone: false })
+        {
+            Sensors.SetGpuClocks(ClockOffsets.None, wake: true);
+            Log.Write("GPU clock offsets put back to 0");
+        }
+    }
+
     // --- boot logo (OpenSense's "Change logo") ------------------------------------------------
 
     private readonly SemaphoreSlim _bootLogoGate = new(1, 1);
@@ -482,6 +552,7 @@ public sealed class AcerController : IDisposable
         {
             case PowerModes.Resume:
                 Log.Write("Resumed from sleep");
+                _appliedClocks = null; // apply again once the GPU is up
                 _ = Task.Run(async () =>
                 {
                     await Task.Delay(TimeSpan.FromSeconds(3));
@@ -557,6 +628,7 @@ public sealed class AcerController : IDisposable
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _events.Dispose();
         _processes.Dispose();
+        ResetGpuClocks();
         Sensors.Dispose();
         if (Ready && Capabilities.FanControl)
         {

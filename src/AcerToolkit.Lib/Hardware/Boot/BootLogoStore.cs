@@ -98,10 +98,15 @@ public sealed partial class BootLogoFolder(string root, Func<long?> freeSpace) :
                 stream.Write(data);
                 stream.Flush(flushToDisk: true);
             }
+            // Put the new picture in place first (replacing one of the same format), so a failure here keeps the old one.
+            File.Move(temp, Path.Combine(Folder, image.FileName), overwrite: true);
             // The firmware takes whichever picture it finds; there must be only one.
             foreach (var format in Formats)
-                DeleteIfPresent(Path.Combine(Folder, BootLogoImage.FileNameFor(format)));
-            File.Move(temp, Path.Combine(Folder, image.FileName));
+            {
+                var name = BootLogoImage.FileNameFor(format);
+                if (!string.Equals(name, image.FileName, StringComparison.OrdinalIgnoreCase))
+                    DeleteIfPresent(Path.Combine(Folder, name));
+            }
             return BootLogoResult.Done;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

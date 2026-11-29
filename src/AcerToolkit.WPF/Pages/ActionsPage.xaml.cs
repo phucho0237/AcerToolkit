@@ -32,8 +32,12 @@ public partial class ActionsPage : UiPage
 
     private static AppSettings Settings => AppServices.Settings;
 
+    /// <summary>The screen's refresh rates, read once per <see cref="Build"/> rather than for every rule.</summary>
+    private static IReadOnlyList<int> _rates = [];
+
     private void Build()
     {
+        _rates = Display.RefreshRates();
         _enabled.IsChecked = Settings.AutomationEnabled;
         _rules.Children.Clear();
         foreach (var rule in Settings.Automation)
@@ -209,7 +213,7 @@ public partial class ActionsPage : UiPage
                 presets.Add(($"Preset {i}", i));
             body.Children.Add(Row("Keyboard", Choice(presets, rule.KeyboardPreset, v => rule.KeyboardPreset = (int?)v, Changed)));
         }
-        var rates = Display.RefreshRates();
+        var rates = _rates;
         if (rates.Count > 1 || rule.RefreshRate is not null)
         {
             // Highest and Lowest follow whatever the screen offers, e.g. 144 and 60 Hz on the AN515-57's panel.
@@ -269,14 +273,15 @@ public partial class ActionsPage : UiPage
         return grid;
     }
 
-    /// <summary>A combo box whose first item, "Don't change", stands for null.</summary>
     private static string RateName(int hz) => hz switch
     {
-        AutomationRule.HighestRefreshRate => AcerController.ResolveRefreshRate(hz) is { } h ? $"Highest ({h} Hz)" : "Highest",
-        AutomationRule.LowestRefreshRate => AcerController.ResolveRefreshRate(hz) is { } l ? $"Lowest ({l} Hz)" : "Lowest",
-        _ => $"{hz} Hz",
+        AutomationRule.HighestRefreshRate => AcerController.ResolveRefreshRate(hz, _rates) is { } h ? $"Highest ({h} Hz)" : "Highest",
+        AutomationRule.LowestRefreshRate => AcerController.ResolveRefreshRate(hz, _rates) is { } l ? $"Lowest ({l} Hz)" : "Lowest",
+        > 0 => $"{hz} Hz",
+        _ => "Unknown rate",
     };
 
+    /// <summary>A combo box whose first item, "Don't change", stands for null.</summary>
     private static ComboBox Choice(IEnumerable<(string Label, object? Value)> options, object? current, Action<object?> set, Action changed)
     {
         var combo = new ComboBox { MinWidth = 240 };

@@ -84,12 +84,13 @@ public sealed class AcerController : IDisposable
 
         Sensors.Updated += snapshot =>
         {
+            // First, so a failing fan or GPU call can't stop the adapter check (issue #1).
+            if (Ready)
+                CheckPowerSource();
             if (Ready && Capabilities.FanControl)
                 Fans.OnSensors(snapshot);
             if (Ready)
                 SyncGpuClocks(snapshot);
-            if (_lastOnAc is not null)
-                CheckPowerSource();
         };
         Sensors.Start();
 
@@ -100,7 +101,6 @@ public sealed class AcerController : IDisposable
         Log.Write(_events.Start() ? "Listening to firmware events" : "Firmware events unavailable");
 
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
-        _lastOnAc = PowerSource.IsOnAc();
 
         _processes.Changed += OnProcessChanged;
         AutomationChanged();
@@ -109,7 +109,10 @@ public sealed class AcerController : IDisposable
         {
             await ApplyStartupStateAsync();
             await RunAutomationAsync(AutomationTrigger.Startup);
-            var onAc = PowerSource.IsOnAc();
+            // Until now the adapter checks wait (_lastOnAc is null), so the rules for the power source run once, here.
+            bool? onAc;
+            lock (_powerSourceGate)
+                _lastOnAc = onAc = PowerSource.IsOnAc();
             if (onAc is not null)
                 await RunAutomationAsync(onAc.Value ? AutomationTrigger.AcConnected : AutomationTrigger.AcDisconnected);
         });
@@ -349,7 +352,8 @@ public sealed class AcerController : IDisposable
     // --- GPU overclock (OpenSense's clock offsets for each mode) -------------------------------
 
     private volatile ClockOffsets? _appliedClocks;
-    private bool _clocksRefused;
+    /// <summary>The offsets the driver last refused; not sent again until the wanted offsets or the settings change.</summary>
+    private ClockOffsets? _refusedClocks;
 
     /// <summary>The offsets for the power mode in force, or none while the overclock is off.</summary>
     public ClockOffsets WantedGpuClocks =>
@@ -372,22 +376,22 @@ public sealed class AcerController : IDisposable
         var applied = _appliedClocks;
         if (!Settings.GpuOverclock.Enabled && applied is null or { IsNone: true })
             return;
-        if (applied == wanted || _clocksRefused && applied is null)
-            return;
         if (Settings.GpuOverclock.Limits is { } limits)
-            wanted = limits.Clamp(wanted);
+            wanted = limits.Clamp(wanted); // before comparing: _appliedClocks holds clamped values
+        if (applied == wanted || wanted == _refusedClocks)
+            return;
         var ok = Sensors.SetGpuClocks(wanted);
         if (ok is null)
             return; // asleep, or no offsets in this driver
         if (ok == true)
         {
             _appliedClocks = wanted;
-            _clocksRefused = false;
+            _refusedClocks = null;
             Log.Write($"GPU clock offsets: core {wanted.CoreMhz:+0;-0;0} MHz, memory {wanted.MemoryMhz:+0;-0;0} MHz");
         }
-        else if (!_clocksRefused)
+        else
         {
-            _clocksRefused = true;
+            _refusedClocks = wanted;
             Log.Write("GPU clock offsets refused by the driver");
             Notify(NotificationKind.Warning, "GPU overclock", "The NVIDIA driver refused the clock offsets.");
         }
@@ -403,7 +407,7 @@ public sealed class AcerController : IDisposable
     }
 
     /// <summary>The overclock settings changed: apply them at the next tick, even after a refusal.</summary>
-    public void GpuOverclockChanged() => _clocksRefused = false;
+    public void GpuOverclockChanged() => _refusedClocks = null;
 
     private void ResetGpuClocks()
     {
@@ -532,13 +536,18 @@ public sealed class AcerController : IDisposable
     public Task<bool> SetGpuModeAsync(GpuMode mode) => RunAsync(() => Device.SetGpuMode(mode));
 
     /// <summary>A rule's refresh rate in Hz: <see cref="AutomationRule.HighestRefreshRate"/> and <see cref="AutomationRule.LowestRefreshRate"/> pick from what the screen offers.</summary>
-    public static int? ResolveRefreshRate(int wanted)
+    public static int? ResolveRefreshRate(int wanted) =>
+        wanted > 0 ? wanted : ResolveRefreshRate(wanted, Display.RefreshRates());
+
+    /// <inheritdoc cref="ResolveRefreshRate(int)"/>
+    /// <param name="rates">The rates the screen offers, from <see cref="Display.RefreshRates"/>.</param>
+    public static int? ResolveRefreshRate(int wanted, IReadOnlyList<int> rates) => wanted switch
     {
-        if (wanted > 0)
-            return wanted;
-        var rates = Display.RefreshRates();
-        return rates.Count == 0 ? null : wanted == AutomationRule.HighestRefreshRate ? rates.Max() : rates.Min();
-    }
+        > 0 => wanted,
+        AutomationRule.HighestRefreshRate when rates.Count > 0 => rates.Max(),
+        AutomationRule.LowestRefreshRate when rates.Count > 0 => rates.Min(),
+        _ => null, // no rates known, or a value no version writes
+    };
 
     public Task<bool> SetRefreshRateAsync(int hz) => Task.Run(() =>
     {
@@ -588,8 +597,8 @@ public sealed class AcerController : IDisposable
         bool ac;
         lock (_powerSourceGate)
         {
-            if (PowerSource.IsOnAc() is not { } now || now == _lastOnAc)
-                return;
+            if (_lastOnAc is null || PowerSource.IsOnAc() is not { } now || now == _lastOnAc)
+                return; // start-up hasn't run the power source's rules yet, or nothing changed
             _lastOnAc = ac = now;
         }
         Log.Write(ac ? "Adapter plugged in" : "On battery");

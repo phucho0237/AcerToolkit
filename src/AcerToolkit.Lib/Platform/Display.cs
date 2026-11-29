@@ -141,6 +141,8 @@ public static unsafe partial class Display
 
     public static bool SetRefreshRate(int hz)
     {
+        if (hz <= 0)
+            return false; // Highest/Lowest must be resolved first; a negative would wrap to a huge dmDisplayFrequency
         if (PrimaryDevice() is not { } name)
             return false;
         var mode = NewMode();

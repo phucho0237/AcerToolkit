@@ -208,8 +208,10 @@ public sealed class SettingsStore
     {
         FilePath = path ?? Path.Combine(Log.Directory, "settings.json");
         IsFirstRun = !File.Exists(FilePath);
-        Settings = Load();
-        if (Migrate(Settings))
+        Settings = Load(out var loaded);
+        if (!loaded)
+            Settings.SettingsVersion = CurrentVersion; // defaults are already current; nothing to write until something changes
+        else if (Migrate(Settings))
             Save();
     }
 
@@ -225,10 +227,11 @@ public sealed class SettingsStore
             return false;
         if (settings.SettingsVersion < 2)
         {
-            var lowersRate = settings.Automation.Any(r => r.Trigger == AutomationTrigger.AcDisconnected && r.RefreshRate is not null);
+            var lowers = settings.Automation.Where(r => r.Trigger == AutomationTrigger.AcDisconnected && r.RefreshRate is not null).ToList();
             foreach (var rule in settings.Automation.Where(r => r.Trigger == AutomationTrigger.AcConnected && r.Name == "Plugged in" && r.RefreshRate is null))
             {
-                if (lowersRate)
+                // An enabled "Plugged in" rule changes only if an enabled rule lowers the rate; a disabled one takes the new default.
+                if (lowers.Any(r => r.Enabled) || !rule.Enabled && lowers.Count > 0)
                     rule.RefreshRate = AutomationRule.HighestRefreshRate;
             }
         }
@@ -236,12 +239,17 @@ public sealed class SettingsStore
         return true;
     }
 
-    private AppSettings Load()
+    /// <summary>Reads settings.json. <paramref name="loaded"/> is false when there is none or it can't be read: then the file must not be overwritten.</summary>
+    private AppSettings Load(out bool loaded)
     {
+        loaded = false;
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) ?? new();
+            if (File.Exists(FilePath) && JsonSerializer.Deserialize<AppSettings>(ReadWithRetry(FilePath), Options) is { } settings)
+            {
+                loaded = true;
+                return settings;
+            }
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
@@ -255,6 +263,22 @@ public sealed class SettingsStore
             }
         }
         return new();
+    }
+
+    /// <summary>Another program (antivirus, backup) may hold the file for a moment at sign-in: try a few times before giving up.</summary>
+    private static string ReadWithRetry(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return File.ReadAllText(path);
+            }
+            catch (IOException) when (attempt < 5 && File.Exists(path))
+            {
+                Thread.Sleep(200);
+            }
+        }
     }
 
     public void Save()

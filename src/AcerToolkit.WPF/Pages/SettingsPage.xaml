@@ -1,0 +1,160 @@
+<wpfui:UiPage
+    x:Class="AcerToolkit.WPF.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:AcerToolkit.WPF.Controls"
+    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Settings"
+    Scrollable="True">
+
+    <StackPanel Margin="0,0,16,16">
+        <TextBlock Style="{StaticResource PageTitle}" Text="Settings" />
+
+        <TextBlock Margin="0,0,0,8" Style="{StaticResource GroupTitle}" Text="Appearance" />
+
+        <wpfui:CardControl Icon="DarkTheme24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Theme" />
+            </wpfui:CardControl.Header>
+            <ComboBox x:Name="_theme" MinWidth="160" SelectionChanged="Theme_SelectionChanged" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="Temperature24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Temperature unit" />
+            </wpfui:CardControl.Header>
+            <ComboBox x:Name="_unit" MinWidth="160" SelectionChanged="Unit_SelectionChanged" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="Alert24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="On-screen notices" Subtitle="Shows a short notice when the power mode, fans, keyboard or refresh rate change." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_osd" Click="Toggle_Click" />
+        </wpfui:CardControl>
+
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Startup and tray" />
+
+        <wpfui:CardControl Icon="Power24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader x:Name="_autostartHeader" Title="Start with Windows" Subtitle="Starts Acer Toolkit at sign-in, without a UAC prompt, as a scheduled task." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_autostart" Click="Autostart_Click" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="WindowNew24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Start minimized" Subtitle="Opens straight to the notification area." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_startMinimized" Click="Toggle_Click" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="ArrowMinimize24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Keep running when closed" Subtitle="Closing the window hides it in the notification area. Fan curves and automatic actions need Acer Toolkit to run." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_minimizeToTray" Click="Toggle_Click" />
+        </wpfui:CardControl>
+
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Keys" />
+
+        <wpfui:CardControl Icon="Keyboard24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="NitroSense key opens Acer Toolkit" Subtitle="The key next to the numpad shows or hides this window." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_nitroKey" Click="Toggle_Click" />
+        </wpfui:CardControl>
+
+        <wpfui:CardExpander x:Name="_modeKeyCard" Icon="Gauge24">
+            <wpfui:CardExpander.Header>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <controls:CardHeader Title="Mode key changes the power mode" Subtitle="Fn+F (the mode key) steps through the power modes ticked below." />
+                    <wpfui:ToggleSwitch
+                        x:Name="_modeKey"
+                        Grid.Column="1"
+                        Margin="12,0,8,0"
+                        Click="Toggle_Click" />
+                </Grid>
+            </wpfui:CardExpander.Header>
+            <StackPanel x:Name="_modeCycle" Margin="4,0,0,0" />
+        </wpfui:CardExpander>
+
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Power" />
+
+        <wpfui:CardControl Icon="LeafOne24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Match the Windows power mode" Subtitle="Sets Windows to best power efficiency, balanced or best performance along with the Acer power mode." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_syncWindows" Click="Toggle_Click" />
+        </wpfui:CardControl>
+
+        <wpfui:CardExpander Icon="Board24">
+            <wpfui:CardExpander.Header>
+                <controls:CardHeader Title="Power plan for each mode" Subtitle="Switches the Windows power plan when the power mode changes." />
+            </wpfui:CardExpander.Header>
+            <StackPanel x:Name="_plans" Margin="4,0,0,0" />
+        </wpfui:CardExpander>
+
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Sensors" />
+
+        <wpfui:CardControl Icon="DeveloperBoard24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader
+                    x:Name="_pawnHeader"
+                    Title="Precise CPU temperature (PawnIO)"
+                    Subtitle="Reads the CPU package temperature through the signed PawnIO driver instead of the coarser firmware sensor." />
+            </wpfui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <wpfui:Button
+                    x:Name="_pawnGet"
+                    Margin="0,0,12,0"
+                    Click="PawnIO_Click"
+                    Content="Get PawnIO" />
+                <wpfui:ToggleSwitch x:Name="_pawn" Click="Toggle_Click" />
+            </StackPanel>
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="Desktop24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="NVIDIA GPU sensors" Subtitle="Reads GPU temperature, load, clocks and power from the NVIDIA driver, only while the GPU is already awake." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_nvidia" Click="Toggle_Click" />
+        </wpfui:CardControl>
+
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Firmware" />
+
+        <wpfui:CardControl x:Name="_bootAnimationCard" Icon="PlayCircle24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Boot animation and sound" Subtitle="The Nitro logo animation and sound at power-on." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_bootAnimation" Click="BootAnimation_Click" />
+        </wpfui:CardControl>
+
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Troubleshooting" />
+
+        <wpfui:CardControl Icon="DocumentCopy24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Copy diagnostics" Subtitle="Model, BIOS and what the firmware answered, for a bug report." />
+            </wpfui:CardControl.Header>
+            <wpfui:Button Click="CopyDiagnostics_Click" Content="Copy" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="FolderOpen24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Log and settings folder" />
+            </wpfui:CardControl.Header>
+            <wpfui:Button Click="OpenFolder_Click" Content="Open" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="ArrowReset24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Reset settings" Subtitle="Restores every Acer Toolkit setting, preset, curve and rule to its default." />
+            </wpfui:CardControl.Header>
+            <wpfui:Button Click="Reset_Click" Content="Reset" />
+        </wpfui:CardControl>
+    </StackPanel>
+</wpfui:UiPage>

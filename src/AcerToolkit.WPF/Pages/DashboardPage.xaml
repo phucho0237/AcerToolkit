@@ -1,0 +1,141 @@
+<wpfui:UiPage
+    x:Class="AcerToolkit.WPF.Pages.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:AcerToolkit.WPF.Controls"
+    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Dashboard"
+    Scrollable="True">
+
+    <StackPanel Margin="0,0,16,16">
+        <TextBlock Style="{StaticResource PageTitle}" Text="Dashboard" />
+
+        <controls:SensorsControl x:Name="_sensors" />
+
+        <Grid x:Name="_groups">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="_leftColumn" Width="*" />
+                <ColumnDefinition x:Name="_gapColumn" Width="16" />
+                <ColumnDefinition x:Name="_rightColumn" Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!--  Left column: power and graphics  -->
+            <StackPanel x:Name="_leftPanel" Grid.Column="0">
+                <TextBlock Style="{StaticResource GroupTitle}" Text="Power" />
+
+                <wpfui:CardControl x:Name="_powerModeCard" Icon="Gauge24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Power mode" Subtitle="Changes the CPU profile (Intel DTT) and NVIDIA Dynamic Boost. The Mode key cycles through it." />
+                    </wpfui:CardControl.Header>
+                    <ComboBox x:Name="_powerMode" SelectionChanged="PowerMode_SelectionChanged" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl x:Name="_fanModeCard" Icon="WeatherDuststorm24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader x:Name="_fanModeHeader" Title="Fan mode" Subtitle="Auto follows the firmware; Custom and Curve are set on the Fans page." />
+                    </wpfui:CardControl.Header>
+                    <ComboBox x:Name="_fanMode" SelectionChanged="FanMode_SelectionChanged" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl x:Name="_coolBoostCard" Icon="WeatherSnowflake24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="CoolBoost" Subtitle="Lets the firmware run the fans faster on Auto." />
+                    </wpfui:CardControl.Header>
+                    <wpfui:ToggleSwitch x:Name="_coolBoost" Click="CoolBoost_Click" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl x:Name="_powerPlanCard" Icon="DataUsage24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Windows power plan" Subtitle="The active Windows power plan." />
+                    </wpfui:CardControl.Header>
+                    <ComboBox x:Name="_powerPlan" SelectionChanged="PowerPlan_SelectionChanged" />
+                </wpfui:CardControl>
+
+                <TextBlock Style="{StaticResource GroupTitle}" Text="Graphics" />
+
+                <wpfui:CardControl x:Name="_dgpuCard" Icon="DeveloperBoard24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader x:Name="_dgpuHeader" Title="Discrete GPU" Subtitle="Checking..." />
+                    </wpfui:CardControl.Header>
+                    <wpfui:Button x:Name="_dgpuProcesses" Click="DgpuProcesses_Click" Content="Processes" Icon="Apps24" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl x:Name="_gpuModeCard" Icon="Board24" Visibility="Collapsed">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="GPU mode" Subtitle="Hybrid saves power; Discrete wires the screen to the NVIDIA GPU. Applies after a restart." />
+                    </wpfui:CardControl.Header>
+                    <ComboBox x:Name="_gpuMode" SelectionChanged="GpuMode_SelectionChanged" />
+                </wpfui:CardControl>
+            </StackPanel>
+
+            <!--  Right column: battery, display, keyboard  -->
+            <StackPanel x:Name="_rightPanel" Grid.Column="2">
+                <TextBlock Style="{StaticResource GroupTitle}" Text="Battery" />
+
+                <wpfui:CardControl x:Name="_chargeLimitCard" Icon="BatteryCharge24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Battery charge limit" Subtitle="Stops charging at 80% to slow the battery's wear." />
+                    </wpfui:CardControl.Header>
+                    <wpfui:ToggleSwitch x:Name="_chargeLimit" Click="ChargeLimit_Click" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl x:Name="_usbChargingCard" Icon="UsbStick24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="USB charging when off" Subtitle="Charges USB devices while the laptop is off, until the battery falls to the level chosen." />
+                    </wpfui:CardControl.Header>
+                    <ComboBox x:Name="_usbCharging" SelectionChanged="UsbCharging_SelectionChanged" />
+                </wpfui:CardControl>
+
+                <TextBlock Style="{StaticResource GroupTitle}" Text="Display" />
+
+                <wpfui:CardControl x:Name="_refreshRateCard" Icon="DesktopPulse24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Refresh rate" Subtitle="Of the built-in display." />
+                    </wpfui:CardControl.Header>
+                    <ComboBox x:Name="_refreshRate" SelectionChanged="RefreshRate_SelectionChanged" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl x:Name="_overdriveCard" Icon="Eye24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Overdrive" Subtitle="Faster pixel response on the built-in panel." />
+                    </wpfui:CardControl.Header>
+                    <wpfui:ToggleSwitch x:Name="_overdrive" Click="Overdrive_Click" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl Icon="Desktop24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Turn off screens" Subtitle="Until the mouse or keyboard is used." />
+                    </wpfui:CardControl.Header>
+                    <wpfui:Button Click="TurnOffScreens_Click" Content="Turn off" />
+                </wpfui:CardControl>
+
+                <TextBlock Style="{StaticResource GroupTitle}" Text="Keyboard" />
+
+                <wpfui:CardControl x:Name="_presetCard" Icon="Keyboard24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Backlight" Subtitle="Off, or one of the presets made on the Keyboard page." />
+                    </wpfui:CardControl.Header>
+                    <ComboBox x:Name="_preset" SelectionChanged="Preset_SelectionChanged" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl x:Name="_winKeyCard" Icon="LockClosed24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Windows key lock" Subtitle="Turns the Windows key off, so it can't interrupt a game." />
+                    </wpfui:CardControl.Header>
+                    <wpfui:ToggleSwitch x:Name="_winKeyLock" Click="WinKeyLock_Click" />
+                </wpfui:CardControl>
+
+                <wpfui:CardControl x:Name="_autoOffCard" Icon="Timer24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Backlight auto-off" Subtitle="Turns the backlight off after 30 seconds without typing." />
+                    </wpfui:CardControl.Header>
+                    <wpfui:ToggleSwitch x:Name="_autoOff" Click="AutoOff_Click" />
+                </wpfui:CardControl>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</wpfui:UiPage>

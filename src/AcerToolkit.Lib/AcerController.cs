@@ -114,7 +114,7 @@ public sealed class AcerController : IDisposable
     public void AutomationChanged()
     {
         _processes.Dispose();
-        if (Settings.Automation.Any(r => r.Enabled && r.Trigger is AutomationTrigger.AppStarted or AutomationTrigger.AppClosed))
+        if (Settings.AutomationEnabled && Settings.Automation.Any(r => r.Enabled && r.Trigger is AutomationTrigger.AppStarted or AutomationTrigger.AppClosed))
             _processes.Start();
     }
 

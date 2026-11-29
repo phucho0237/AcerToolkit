@@ -3,11 +3,21 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <!-- Only for the tray icon (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>AcerToolkit.WPF</RootNamespace>
     <AssemblyName>AcerToolkit</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms types are used by their full names; keep them out of the global usings. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="2.1.0" />
@@ -20,7 +30,6 @@
 
   <ItemGroup>
     <Resource Include="Assets\icon.ico" />
-    <Resource Include="Assets\icon.png" />
   </ItemGroup>
 
 </Project>

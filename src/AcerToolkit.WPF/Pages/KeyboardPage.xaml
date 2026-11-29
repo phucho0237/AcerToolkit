@@ -1,0 +1,215 @@
+<wpfui:UiPage
+    x:Class="AcerToolkit.WPF.Pages.KeyboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:AcerToolkit.WPF.Controls"
+    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Keyboard"
+    Scrollable="True">
+
+    <StackPanel Margin="0,0,16,16">
+        <TextBlock Style="{StaticResource PageTitle}" Text="Keyboard" />
+
+        <wpfui:InfoBar
+            x:Name="_unsupported"
+            Title="RGB keyboard not found"
+            Margin="0,0,0,12"
+            IsClosable="False"
+            IsOpen="False"
+            Message="The firmware didn't answer the keyboard lighting methods."
+            Severity="Error" />
+
+        <StackPanel x:Name="_lightingPanel">
+            <!--  Presets  -->
+            <UniformGrid x:Name="_presetButtons" Margin="0,0,0,16" Rows="1" />
+
+            <!--  Preview of the four zones  -->
+            <Border
+                Margin="0,0,0,12"
+                Padding="20"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="6">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border
+                        x:Name="_keyboardOutline"
+                        Height="110"
+                        Padding="8"
+                        Background="#FF141518"
+                        BorderBrush="#FF2B2D33"
+                        BorderThickness="2"
+                        CornerRadius="10">
+                        <Grid x:Name="_zonesPreview">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="4*" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="2.2*" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="_zone1Preview" Grid.Column="0" Margin="2" CornerRadius="6,2,2,6" />
+                            <Border x:Name="_zone2Preview" Grid.Column="1" Margin="2" CornerRadius="2" />
+                            <Border x:Name="_zone3Preview" Grid.Column="2" Margin="2" CornerRadius="2" />
+                            <Border x:Name="_zone4Preview" Grid.Column="3" Margin="2" CornerRadius="2,6,6,2" />
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Row="1" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="4*" />
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="2.2*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Zone 1 · left" />
+                        <TextBlock Grid.Column="1" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Zone 2 · centre" />
+                        <TextBlock Grid.Column="2" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Zone 3 · right" />
+                        <TextBlock Grid.Column="3" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Zone 4 · numpad" />
+                    </Grid>
+                    <TextBlock
+                        x:Name="_previewEffect"
+                        Margin="0,6,10,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        FontSize="11"
+                        Foreground="#99FFFFFF" />
+                </Grid>
+            </Border>
+
+            <wpfui:CardControl Icon="Lightbulb24">
+                <wpfui:CardControl.Header>
+                    <controls:CardHeader Title="Effect" Subtitle="Static lights each zone in its colour; the others animate the whole keyboard." />
+                </wpfui:CardControl.Header>
+                <ComboBox x:Name="_effect" SelectionChanged="Effect_SelectionChanged" />
+            </wpfui:CardControl>
+
+            <wpfui:CardControl Icon="BrightnessHigh24">
+                <wpfui:CardControl.Header>
+                    <controls:CardHeader Title="Brightness" />
+                </wpfui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider
+                        x:Name="_brightness"
+                        Width="220"
+                        VerticalAlignment="Center"
+                        IsSnapToTickEnabled="True"
+                        Maximum="100"
+                        Minimum="0"
+                        TickFrequency="25"
+                        TickPlacement="BottomRight"
+                        ValueChanged="Slider_ValueChanged" />
+                    <TextBlock
+                        x:Name="_brightnessText"
+                        Width="44"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        TextAlignment="Right" />
+                </StackPanel>
+            </wpfui:CardControl>
+
+            <wpfui:CardControl x:Name="_speedCard" Icon="TopSpeed24">
+                <wpfui:CardControl.Header>
+                    <controls:CardHeader Title="Speed" />
+                </wpfui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider
+                        x:Name="_speed"
+                        Width="220"
+                        VerticalAlignment="Center"
+                        IsSnapToTickEnabled="True"
+                        Maximum="9"
+                        Minimum="1"
+                        TickFrequency="1"
+                        TickPlacement="BottomRight"
+                        ValueChanged="Slider_ValueChanged" />
+                    <TextBlock
+                        x:Name="_speedText"
+                        Width="44"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        TextAlignment="Right" />
+                </StackPanel>
+            </wpfui:CardControl>
+
+            <wpfui:CardControl x:Name="_directionCard" Icon="ArrowSync24">
+                <wpfui:CardControl.Header>
+                    <controls:CardHeader Title="Direction" />
+                </wpfui:CardControl.Header>
+                <ComboBox x:Name="_direction" SelectionChanged="Direction_SelectionChanged" />
+            </wpfui:CardControl>
+
+            <wpfui:CardControl x:Name="_colorCard" Icon="Color24">
+                <wpfui:CardControl.Header>
+                    <controls:CardHeader Title="Effect colour" />
+                </wpfui:CardControl.Header>
+                <controls:ColorPickerButton x:Name="_color" ColorChanged="Color_Changed" />
+            </wpfui:CardControl>
+
+            <Grid x:Name="_zoneCards">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <wpfui:CardControl Grid.Column="0" Margin="0,0,8,8" Icon="Color24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Zone 1" />
+                    </wpfui:CardControl.Header>
+                    <controls:ColorPickerButton x:Name="_zone1" ColorChanged="Zone_Changed" />
+                </wpfui:CardControl>
+                <wpfui:CardControl Grid.Column="1" Margin="0,0,8,8" Icon="Color24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Zone 2" />
+                    </wpfui:CardControl.Header>
+                    <controls:ColorPickerButton x:Name="_zone2" ColorChanged="Zone_Changed" />
+                </wpfui:CardControl>
+                <wpfui:CardControl Grid.Column="2" Margin="0,0,8,8" Icon="Color24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Zone 3" />
+                    </wpfui:CardControl.Header>
+                    <controls:ColorPickerButton x:Name="_zone3" ColorChanged="Zone_Changed" />
+                </wpfui:CardControl>
+                <wpfui:CardControl Grid.Column="3" Margin="0,0,0,8" Icon="Color24">
+                    <wpfui:CardControl.Header>
+                        <controls:CardHeader Title="Zone 4" />
+                    </wpfui:CardControl.Header>
+                    <controls:ColorPickerButton x:Name="_zone4" ColorChanged="Zone_Changed" />
+                </wpfui:CardControl>
+            </Grid>
+
+            <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
+                <wpfui:Button Click="SyncZones_Click" Content="Same colour on every zone" Icon="Copy24" />
+                <wpfui:Button Margin="8,0,0,0" Click="ReadFromKeyboard_Click" Content="Read from keyboard" Icon="ArrowDownload24" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Options" />
+
+        <wpfui:CardControl x:Name="_applyOnStartupCard" Icon="Play24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Restore lighting at start" Subtitle="Sends the active preset when Acer Toolkit starts and after sleep." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_applyOnStartup" Click="ApplyOnStartup_Click" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl x:Name="_autoOffCard" Icon="Timer24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Backlight auto-off" Subtitle="Turns the backlight off after 30 seconds without typing." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_autoOff" Click="AutoOff_Click" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl x:Name="_winKeyCard" Icon="LockClosed24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Windows key lock" Subtitle="Turns the Windows key off." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_winKeyLock" Click="WinKeyLock_Click" />
+        </wpfui:CardControl>
+    </StackPanel>
+</wpfui:UiPage>

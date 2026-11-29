@@ -1,0 +1,86 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Windows;
+using AcerToolkit.Lib;
+using AcerToolkit.WPF.Services;
+using Wpf.Ui.Common;
+using Wpf.Ui.Controls;
+
+namespace AcerToolkit.WPF.Windows;
+
+public partial class MainWindow : UiWindow
+{
+    private static MainWindow? _instance;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _instance = this;
+
+        var controller = AppServices.Controller;
+        var machine = controller.Machine;
+        _deviceBadgeText.Text = string.IsNullOrWhiteSpace(machine.Model) ? "Unknown device" : machine.Model;
+
+        if (!controller.Ready)
+        {
+            _errorText.Text = controller.Capabilities.AccessDenied
+                ? "Acer Toolkit needs administrator rights to talk to the firmware. Restart it as administrator."
+                : "The Acer gaming firmware interface wasn't found. Acer Toolkit only works on the Acer Nitro 5 AN515-57.";
+            _errorBar.Visibility = Visibility.Visible;
+        }
+        else if (!machine.IsSupportedModel)
+        {
+            _warningText.Text = $"Acer Toolkit is made for the Nitro 5 AN515-57; this is a {machine.Model}. Features may not behave as expected.";
+            _warningBar.Visibility = Visibility.Visible;
+        }
+        else if (IsNitroSenseRunning())
+        {
+            _warningText.Text = "NitroSense is running. Close or uninstall it, otherwise the two fight over the fans and lighting.";
+            _warningBar.Visibility = Visibility.Visible;
+        }
+
+        Closing += OnClosing;
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized && AppServices.Settings.MinimizeToTrayOnClose)
+                Hide();
+        };
+    }
+
+    private static bool IsNitroSenseRunning()
+    {
+        foreach (var name in new[] { "NitroSense", "PredatorSense", "PSAdminAgent", "PSSvc" })
+        {
+            var processes = Process.GetProcessesByName(name);
+            var running = processes.Length > 0;
+            foreach (var p in processes)
+                p.Dispose();
+            if (running)
+                return true;
+        }
+        return false;
+    }
+
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (AppServices.Settings.MinimizeToTrayOnClose)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+        e.Cancel = true;
+        App.Current.Quit();
+    }
+
+    /// <summary>A short message at the bottom of the window.</summary>
+    public static void Toast(string title, string message, bool error = false)
+    {
+        if (_instance is null)
+            return;
+        _instance._snackbar.Show(title, message, error ? SymbolRegular.ErrorCircle24 : SymbolRegular.Checkmark24,
+            error ? ControlAppearance.Danger : ControlAppearance.Secondary);
+    }
+
+    public static void Navigate(string tag) => _instance?._navigation.Navigate(tag);
+}

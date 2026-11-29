@@ -1,0 +1,88 @@
+<wpfui:UiPage
+    x:Class="AcerToolkit.WPF.Pages.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:AcerToolkit.WPF.Controls"
+    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="About"
+    Scrollable="True">
+
+    <StackPanel Margin="0,0,16,16">
+        <TextBlock Style="{StaticResource PageTitle}" Text="About" />
+
+        <Border
+            Margin="0,0,0,12"
+            Padding="20"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="6">
+            <StackPanel Orientation="Horizontal">
+                <Image
+                    Width="64"
+                    Height="64"
+                    Margin="0,0,20,0"
+                    Source="pack://application:,,,/Assets/icon.ico" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="24"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        Text="Acer Toolkit" />
+                    <TextBlock x:Name="_version" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock
+                        Margin="0,4,0,0"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="A lightweight NitroSense replacement for the Acer Nitro 5 AN515-57."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Margin="0,0,0,8" Style="{StaticResource GroupTitle}" Text="This laptop" />
+        <Border
+            Margin="0,0,0,8"
+            Padding="16,12"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="6">
+            <Grid x:Name="_machine">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="140" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+            </Grid>
+        </Border>
+
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Credits" />
+
+        <wpfui:CardControl Icon="Code24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="OpenSense" Subtitle="The Acer gaming WMI protocol, sensors, fans, keyboard and battery control are based on OpenSense (GPL-3.0)." />
+            </wpfui:CardControl.Header>
+            <wpfui:Button Click="Link_Click" Content="GitHub" Tag="https://github.com/archivesteak/opensense" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="Heart24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Lenovo Legion Toolkit" Subtitle="The look and layout follow Lenovo Legion Toolkit (GPL-3.0)." />
+            </wpfui:CardControl.Header>
+            <wpfui:Button Click="Link_Click" Content="GitHub" Tag="https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="Board24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="WPF UI, PixiEditor ColorPicker, PawnIO" Subtitle="Fluent controls (MIT), the colour picker (MIT) and the IntelMSR PawnIO module (LGPL-2.1)." />
+            </wpfui:CardControl.Header>
+            <wpfui:Button Click="Link_Click" Content="PawnIO" Tag="https://pawnio.eu/" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="DocumentText24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="License" Subtitle="Acer Toolkit is free software under the GNU General Public License v3.0. It comes with no warranty. Acer, Nitro and NitroSense are trademarks of Acer Inc.; this project is not affiliated with Acer." />
+            </wpfui:CardControl.Header>
+            <wpfui:Button Click="Link_Click" Content="Source" Tag="https://github.com/phucho0237/AcerToolkit" />
+        </wpfui:CardControl>
+    </StackPanel>
+</wpfui:UiPage>

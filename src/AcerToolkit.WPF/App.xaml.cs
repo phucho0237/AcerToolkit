@@ -1,0 +1,108 @@
+using System.Threading;
+using System.Windows;
+using System.Windows.Threading;
+using AcerToolkit.Lib;
+using AcerToolkit.Lib.Settings;
+using AcerToolkit.WPF.Services;
+using AcerToolkit.WPF.Windows;
+
+namespace AcerToolkit.WPF;
+
+public partial class App : Application
+{
+    private const string MutexName = "AcerToolkit.SingleInstance";
+    private const string ShowEventName = "AcerToolkit.Show";
+
+    private Mutex? _mutex;
+    private EventWaitHandle? _showEvent;
+    private RegisteredWaitHandle? _showWait;
+
+    public static new App Current => (App)Application.Current;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Write("Unhandled exception", (Exception)args.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Log.Write("Unobserved task exception", args.Exception);
+            args.SetObserved();
+        };
+
+        _mutex = new Mutex(true, MutexName, out var first);
+        if (!first)
+        {
+            // Another instance is running: bring its window up and leave.
+            try
+            {
+                using var show = EventWaitHandle.OpenExisting(ShowEventName);
+                show.Set();
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+            }
+            Shutdown();
+            return;
+        }
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (_, _) => Dispatcher.BeginInvoke(() => AppServices.ShowMainWindow()),
+            null, Timeout.Infinite, executeOnlyOnce: false);
+
+        Log.Write($"Acer Toolkit {AppServices.Version} starting");
+        var minimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+
+        var store = new SettingsStore();
+        AppServices.Store = store;
+        ThemeService.Apply(store.Settings.Theme);
+        ThemeService.WatchSystem(() => store.Settings.Theme);
+
+        // Probing the firmware takes a moment; show a splash-free window right after.
+        var controller = new AcerController(store);
+        AppServices.Controller = controller;
+
+        var window = new MainWindow();
+        MainWindow = window;
+        AppServices.Tray = new TrayIcon();
+        AppServices.Osd = new OsdService();
+        AppServices.Keys = new NitroSenseKey();
+        AppServices.Keys.Pressed += () =>
+        {
+            if (store.Settings.NitroSenseKeyOpensApp)
+                AppServices.ToggleMainWindow();
+        };
+        AppServices.Keys.Start();
+
+        controller.Notified += n => Dispatcher.BeginInvoke(() => AppServices.Osd?.Show(n));
+        controller.Start();
+
+        if (!(minimized || store.Settings.StartMinimized))
+            window.Show();
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Log.Write("UI exception", e.Exception);
+        e.Handled = true;
+    }
+
+    /// <summary>Leaves for good: hands the fans back, removes the tray icon.</summary>
+    public void Quit()
+    {
+        Log.Write("Exiting");
+        AppServices.Keys?.Dispose();
+        AppServices.Tray?.Dispose();
+        AppServices.Controller?.Dispose();
+        _showWait?.Unregister(null);
+        _showEvent?.Dispose();
+        try
+        {
+            _mutex?.ReleaseMutex();
+        }
+        catch (ApplicationException)
+        {
+        }
+        Shutdown();
+    }
+}

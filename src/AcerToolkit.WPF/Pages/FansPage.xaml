@@ -1,0 +1,260 @@
+<wpfui:UiPage
+    x:Class="AcerToolkit.WPF.Pages.FansPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:AcerToolkit.WPF.Controls"
+    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Fans"
+    Scrollable="True">
+
+    <StackPanel Margin="0,0,16,16">
+        <TextBlock Style="{StaticResource PageTitle}" Text="Fans" />
+
+        <wpfui:InfoBar
+            x:Name="_unsupported"
+            Title="Fan control isn't available"
+            Margin="0,0,0,12"
+            IsClosable="False"
+            IsOpen="False"
+            Message="The firmware didn't answer the fan methods."
+            Severity="Error" />
+
+        <!--  Live status  -->
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <wpfui:CardControl Grid.Column="0" Margin="0" Icon="DeveloperBoard24">
+                <wpfui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="CPU fan" />
+                        <TextBlock x:Name="_cpuStatus" Style="{StaticResource CardSubtitle}" Text="-" />
+                    </StackPanel>
+                </wpfui:CardControl.Header>
+                <TextBlock
+                    x:Name="_cpuRpm"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    Text="-" />
+            </wpfui:CardControl>
+            <wpfui:CardControl Grid.Column="2" Margin="0" Icon="Board24">
+                <wpfui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="GPU fan" />
+                        <TextBlock x:Name="_gpuStatus" Style="{StaticResource CardSubtitle}" Text="-" />
+                    </StackPanel>
+                </wpfui:CardControl.Header>
+                <TextBlock
+                    x:Name="_gpuRpm"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    Text="-" />
+            </wpfui:CardControl>
+        </Grid>
+
+        <wpfui:CardControl x:Name="_modeCard" Icon="WeatherDuststorm24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader x:Name="_modeHeader" Title="Fan mode" Subtitle="Auto: the firmware's curve. Max: full speed. Custom: a fixed boost over Auto. Curve: a boost that follows the temperature." />
+            </wpfui:CardControl.Header>
+            <ComboBox x:Name="_mode" SelectionChanged="Mode_SelectionChanged" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl x:Name="_coolBoostCard" Icon="WeatherSnowflake24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="CoolBoost" Subtitle="Lets the firmware run the fans faster on Auto." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_coolBoost" Click="CoolBoost_Click" />
+        </wpfui:CardControl>
+
+        <!--  Custom  -->
+        <StackPanel x:Name="_customPanel">
+            <TextBlock Style="{StaticResource GroupTitle}" Text="Custom speed" />
+            <wpfui:CardControl Icon="DeveloperBoard24">
+                <wpfui:CardControl.Header>
+                    <controls:CardHeader Title="CPU fan boost" Subtitle="How far towards full speed the fan runs over the firmware's own curve." />
+                </wpfui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider
+                        x:Name="_cpuBoost"
+                        Width="220"
+                        VerticalAlignment="Center"
+                        IsSnapToTickEnabled="True"
+                        Maximum="100"
+                        Minimum="0"
+                        TickFrequency="10"
+                        TickPlacement="BottomRight"
+                        ValueChanged="Boost_ValueChanged" />
+                    <TextBlock
+                        x:Name="_cpuBoostText"
+                        Width="48"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        TextAlignment="Right" />
+                </StackPanel>
+            </wpfui:CardControl>
+            <wpfui:CardControl Icon="Board24">
+                <wpfui:CardControl.Header>
+                    <controls:CardHeader Title="GPU fan boost" Subtitle="How far towards full speed the fan runs over the firmware's own curve." />
+                </wpfui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider
+                        x:Name="_gpuBoost"
+                        Width="220"
+                        VerticalAlignment="Center"
+                        IsSnapToTickEnabled="True"
+                        Maximum="100"
+                        Minimum="0"
+                        TickFrequency="10"
+                        TickPlacement="BottomRight"
+                        ValueChanged="Boost_ValueChanged" />
+                    <TextBlock
+                        x:Name="_gpuBoostText"
+                        Width="48"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        TextAlignment="Right" />
+                </StackPanel>
+            </wpfui:CardControl>
+        </StackPanel>
+
+        <!--  Curve  -->
+        <StackPanel x:Name="_curvePanel">
+            <TextBlock Style="{StaticResource GroupTitle}" Text="Fan curves" />
+            <TextBlock
+                Margin="0,-6,0,12"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="Drag the points. The boost is added to the firmware's own curve (0% = Auto, 100% = full speed). Curves need Acer Toolkit running; without it the fans go back to Auto."
+                TextWrapping="Wrap" />
+            <Border
+                Margin="0,0,0,8"
+                Padding="16,12,16,12"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="CPU fan (follows the CPU temperature)" />
+                        <wpfui:Button
+                            HorizontalAlignment="Right"
+                            Click="ResetCpuCurve_Click"
+                            Content="Reset"
+                            Icon="ArrowReset24" />
+                    </Grid>
+                    <controls:FanCurveEditor x:Name="_cpuCurve" Height="240" Margin="0,8,0,0" CurveChanged="Curve_Changed" />
+                </StackPanel>
+            </Border>
+            <Border
+                Margin="0,0,0,8"
+                Padding="16,12,16,12"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="GPU fan (follows the GPU temperature, or the CPU's while the GPU sleeps)" />
+                        <wpfui:Button
+                            HorizontalAlignment="Right"
+                            Click="ResetGpuCurve_Click"
+                            Content="Reset"
+                            Icon="ArrowReset24" />
+                    </Grid>
+                    <controls:FanCurveEditor x:Name="_gpuCurve" Height="240" Margin="0,8,0,0" CurveChanged="Curve_Changed" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!--  Safety  -->
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Safety" />
+        <wpfui:CardControl Icon="Temperature24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Anti-throttle" Subtitle="Runs the fans at full speed when the CPU or GPU gets near its throttling point, and hands them back once it has cooled by a few degrees." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_antiThrottle" Click="AntiThrottle_Click" />
+        </wpfui:CardControl>
+        <wpfui:CardControl Icon="DeveloperBoard24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="CPU threshold" Subtitle="The CPU on the AN515-57 starts slowing itself down at 94 °C." />
+            </wpfui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <Slider
+                    x:Name="_cpuThreshold"
+                    Width="220"
+                    VerticalAlignment="Center"
+                    IsSnapToTickEnabled="True"
+                    Maximum="98"
+                    Minimum="70"
+                    TickFrequency="1"
+                    ValueChanged="Threshold_ValueChanged" />
+                <TextBlock
+                    x:Name="_cpuThresholdText"
+                    Width="48"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    TextAlignment="Right" />
+            </StackPanel>
+        </wpfui:CardControl>
+        <wpfui:CardControl Icon="Board24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="GPU threshold" Subtitle="NVIDIA laptop GPUs start lowering their clocks around 87 °C." />
+            </wpfui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <Slider
+                    x:Name="_gpuThreshold"
+                    Width="220"
+                    VerticalAlignment="Center"
+                    IsSnapToTickEnabled="True"
+                    Maximum="92"
+                    Minimum="65"
+                    TickFrequency="1"
+                    ValueChanged="Threshold_ValueChanged" />
+                <TextBlock
+                    x:Name="_gpuThresholdText"
+                    Width="48"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    TextAlignment="Right" />
+            </StackPanel>
+        </wpfui:CardControl>
+
+        <!--  History  -->
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Last 5 minutes" />
+        <Border
+            Margin="0,0,0,8"
+            Padding="16,12,16,12"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="4">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource CardTitle}" Text="Temperatures" />
+                    <Ellipse Width="8" Height="8" Margin="16,0,6,0" Fill="#FFE81F3A" />
+                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="CPU" />
+                    <Ellipse Width="8" Height="8" Margin="12,0,6,0" Fill="#FF2EA8FF" />
+                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="GPU" />
+                    <Ellipse Width="8" Height="8" Margin="12,0,6,0" Fill="#FF9AA0A6" />
+                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="System" />
+                </StackPanel>
+                <controls:LineChart x:Name="_tempChart" Height="150" Margin="0,8,0,0" Maximum="100" Minimum="20" Unit="°" />
+                <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource CardTitle}" Text="Fan speeds" />
+                    <Ellipse Width="8" Height="8" Margin="16,0,6,0" Fill="#FFE81F3A" />
+                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="CPU" />
+                    <Ellipse Width="8" Height="8" Margin="12,0,6,0" Fill="#FF2EA8FF" />
+                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="GPU" />
+                </StackPanel>
+                <controls:LineChart x:Name="_fanChart" Height="130" Margin="0,8,0,0" Maximum="6000" Minimum="0" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</wpfui:UiPage>

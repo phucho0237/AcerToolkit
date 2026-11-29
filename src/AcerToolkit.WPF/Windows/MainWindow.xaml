@@ -1,0 +1,173 @@
+<wpfui:UiWindow
+    x:Class="AcerToolkit.WPF.Windows.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="clr-namespace:AcerToolkit.WPF.Pages"
+    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Acer Toolkit"
+    Width="1250"
+    Height="800"
+    MinWidth="700"
+    MinHeight="560"
+    ExtendsContentIntoTitleBar="True"
+    Icon="pack://application:,,,/Assets/icon.ico"
+    SnapsToDevicePixels="True"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    WindowStartupLocation="CenterScreen">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <wpfui:TitleBar
+            x:Name="_titleBar"
+            Grid.Row="0"
+            MinimizeToTray="False"
+            UseSnapLayout="True" />
+
+        <Grid Grid.Row="0" Margin="14,0,150,0" IsHitTestVisible="False">
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                <Image
+                    Width="16"
+                    Height="16"
+                    Margin="0,0,8,0"
+                    RenderOptions.BitmapScalingMode="HighQuality"
+                    Source="pack://application:,,,/Assets/icon.ico" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    Text="Acer Toolkit" />
+                <Border
+                    x:Name="_deviceBadge"
+                    Margin="10,0,0,0"
+                    Padding="8,2,8,3"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    CornerRadius="4">
+                    <TextBlock
+                        x:Name="_deviceBadgeText"
+                        FontSize="11"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="12,6,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <wpfui:NavigationStore
+                x:Name="_navigation"
+                Grid.Column="0"
+                Margin="0,0,12,12"
+                Frame="{Binding ElementName=_frame}"
+                SelectedPageIndex="0"
+                TransitionDuration="120"
+                TransitionType="FadeInWithSlide">
+                <wpfui:NavigationStore.Items>
+                    <wpfui:NavigationItem
+                        Content="Dashboard"
+                        Icon="Home24"
+                        PageTag="dashboard"
+                        PageType="{x:Type pages:DashboardPage}" />
+                    <wpfui:NavigationItem
+                        Content="Fans"
+                        Icon="WeatherDuststorm24"
+                        PageTag="fans"
+                        PageType="{x:Type pages:FansPage}" />
+                    <wpfui:NavigationItem
+                        Content="Keyboard"
+                        Icon="Keyboard24"
+                        PageTag="keyboard"
+                        PageType="{x:Type pages:KeyboardPage}" />
+                    <wpfui:NavigationItem
+                        Content="Battery"
+                        Icon="Battery1024"
+                        PageTag="battery"
+                        PageType="{x:Type pages:BatteryPage}" />
+                    <wpfui:NavigationItem
+                        Content="Actions"
+                        Icon="Flash24"
+                        PageTag="actions"
+                        PageType="{x:Type pages:ActionsPage}" />
+                </wpfui:NavigationStore.Items>
+                <wpfui:NavigationStore.Footer>
+                    <wpfui:NavigationItem
+                        Content="Settings"
+                        Icon="Settings24"
+                        PageTag="settings"
+                        PageType="{x:Type pages:SettingsPage}" />
+                    <wpfui:NavigationItem
+                        Content="About"
+                        Icon="Info24"
+                        PageTag="about"
+                        PageType="{x:Type pages:AboutPage}" />
+                </wpfui:NavigationStore.Footer>
+            </wpfui:NavigationStore>
+
+            <Border
+                Grid.Column="1"
+                Margin="0,0,12,12"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                ClipToBounds="True"
+                CornerRadius="6">
+                <Frame x:Name="_frame" Margin="24,0,0,0" />
+            </Border>
+
+            <wpfui:Snackbar
+                x:Name="_snackbar"
+                Grid.Column="1"
+                MinWidth="320"
+                Margin="0,0,12,24"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Timeout="3500" />
+        </Grid>
+
+        <Border
+            x:Name="_warningBar"
+            Grid.Row="2"
+            Padding="8,5,8,6"
+            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+            Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                <wpfui:SymbolIcon
+                    Margin="0,0,6,0"
+                    Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                    Symbol="Warning24" />
+                <TextBlock
+                    x:Name="_warningText"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <Border
+            x:Name="_errorBar"
+            Grid.Row="3"
+            Padding="8,5,8,6"
+            Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+            Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                <wpfui:SymbolIcon
+                    Margin="0,0,6,0"
+                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                    Symbol="DismissCircle24" />
+                <TextBlock
+                    x:Name="_errorText"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</wpfui:UiWindow>

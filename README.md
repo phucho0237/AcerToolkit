@@ -37,7 +37,6 @@ The downloads aren't code-signed yet, so Windows SmartScreen may say "Windows pr
 
 ### Laptop and Windows
 
-| | |
 | --- | --- |
 | **Laptop** | Acer Nitro 5 **AN515-57**. Other models aren't supported. |
 | **Windows** | Windows 10 version 2004 or later, or Windows 11, 64-bit. |

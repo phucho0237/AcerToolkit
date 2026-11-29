@@ -61,6 +61,17 @@ body:
       label: 7. Display and graphics
       options: [Pass, Fail, Partly, Not tried]
   - type: dropdown
+    id: bootlogo
+    attributes:
+      label: 7.6 / 7.7. Boot logo
+      description: Is there a Boot logo card under Settings → Firmware, and did your picture show at power-on?
+      options: [Card shown and picture worked, Card shown and not tried, Card shown but picture didn't show, No Boot logo card]
+  - type: dropdown
+    id: overclock
+    attributes:
+      label: 7.5. GPU overclock
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
     id: app
     attributes:
       label: 8. App behaviour

@@ -1,6 +1,6 @@
 # Testing Acer Toolkit on a Nitro 5 AN515-57
 
-Acer Toolkit's hardware code follows OpenSense's measurements of the AN515-57, but this build has **not yet been run on one**. This list says what to try, what should happen, and what to send back. It takes about 30–45 minutes, and the optional parts take longer.
+Acer Toolkit's hardware code follows OpenSense's measurements of the AN515-57, but this build has **not yet been run on one**. This list says what to try, what should happen, and what to send back. It takes about 45–60 minutes, and the optional parts take longer.
 
 Report with the **[test report form](https://github.com/phucho0237/AcerToolkit/issues/new?template=test-report.yml)**, or open an issue and paste the same details.
 
@@ -21,6 +21,8 @@ Report with the **[test report form](https://github.com/phucho0237/AcerToolkit/i
 | 1.2 | Look at the keyboard right after the first start. | The lighting **did not change**: the app keeps your current lighting as Preset 1. |
 | 1.3 | Open every page in the left rail. | Nothing crashes. Cards you'd expect (fans, keyboard, battery) are shown, not hidden. |
 | 1.4 | Click the **AN515-57** badge in the title bar. | **About your device** opens: model, BIOS, CPU, GPU and its memory, RAM, drives, screen (resolution and Hz) and battery look right. The serial shows as dots until you click the eye. |
+| 1.5 | In **About your device**: look at the **Acer firmware** card, then click a copy button and **Check warranty**. | The card says **Found (AcerGamingFunction)** and lists the power modes and features. Copy pastes the value; Check warranty opens Acer's warranty page. Send a screenshot of this window with your report (the serial stays hidden). |
+| 1.6 | About page → **About your device** → **Open**. | The same window opens. |
 
 If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and settings folder → `log.txt`).
 
@@ -51,6 +53,8 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 4.3 | **Custom**, CPU and GPU boost at 50%. | Fans clearly faster than Auto. Changing the sliders changes the speed. |
 | 4.4 | **Curve**, then run a game or benchmark. | Fan speed follows the curve as the temperature rises. The dot on each curve shows the current point. |
 | 4.4b | On a curve: double-click empty space, then right-click the new point. | A point is added where you clicked, then removed. You can't go below 2 points or above 12. |
+| 4.4c | Click a point, press the arrow keys, then **Delete**. Then double-click a point. | Left/Right move it by 1 °C, Up/Down by 10%, never past its neighbours; Delete removes it; a double-click on a point removes it too. |
+| 4.4d | Make a curve with 4 or more points, close Acer Toolkit from the tray and start it again. | The curve is the same, and the fans still follow it (4.4). |
 | 4.5 | **CoolBoost** on, then off. | Fans faster with it on. |
 | 4.6 | While on **Max**, exit from the tray. | The fans go back to Auto, the firmware's normal behaviour. |
 
@@ -84,8 +88,11 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 7.2 | LCD overdrive on, then off. | No error, and the setting is remembered after reopening the app. |
 | 7.3 | Turn off screens. | The screen goes black until you move the mouse. |
 | 7.4 | **Optional, needs a restart:** GPU mode → Discrete only, restart, then set it back to Hybrid and restart. | Only if the option is shown. After the restart, the NVIDIA GPU drives the display. Setting it back restores Hybrid. |
-| 7.5 | **Optional:** Dashboard → **GPU overclock**: click **Read limits from the driver**, turn it on, set Performance core +100 MHz, switch to Performance and run a game. | The GPU core clock in a game is about 100 MHz higher (check with HWiNFO or GPU-Z). Turning it off puts the offset back to 0. |
-| 7.6 | **Optional, needs restarts:** Settings → Firmware → **Boot logo** → **Choose picture…** with any PNG or JPEG, then restart. Afterwards **Restore Acer logo** and restart again. | Your picture shows at power-on instead of the Acer logo; after restoring, the Acer logo is back. If the card isn't shown, say so in the report. |
+| 7.5 | **Optional:** Dashboard → **GPU overclock**: click **Read limits from the driver**, turn it on, set Performance core +100 MHz, switch to Performance and run a game. | The card shows the driver's limits. The GPU core clock in a game is about 100 MHz higher (check with HWiNFO or GPU-Z). |
+| 7.5b | With 7.5 still on: switch to Balanced (offsets 0), then back to Performance. Then sleep and wake the laptop, and run the game again. | The extra 100 MHz goes away in Balanced and comes back in Performance, and is still there after sleep. |
+| 7.5c | Turn the overclock off; then turn it on again and exit from the tray. Unplug the adapter and leave the laptop idle for a minute. | Both times the offset goes back to 0 (HWiNFO or GPU-Z). While idle the NVIDIA GPU still goes to sleep (Task Manager → GPU 1 idle), as in 2.2. |
+| 7.6 | Settings → Firmware: is there a **Boot logo** card? | It should be there on the AN515-57. **Say in the report whether it is**, even if you skip 7.7. |
+| 7.7 | **Optional, needs restarts:** **Boot logo** → **Choose picture…** with a large PNG or phone photo, then restart. Afterwards **Restore Acer logo** and restart again. | The card says it converted the picture and shows a preview. Your picture shows at power-on, centred on black; after restoring, the Acer logo is back. If the picture doesn't show, try a small GIF and say which worked. |
 
 ## 8. App behaviour
 

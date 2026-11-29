@@ -8,18 +8,32 @@ A lightweight, open-source replacement for NitroSense on the **Acer Nitro 5 AN51
 
 | Page | What it does |
 | --- | --- |
-| **Dashboard** | Live CPU/GPU utilisation, clocks, temperatures and fan speeds. Quick controls for power mode, fan mode, CoolBoost, Windows power plan, GPU mode, charge limit, USB charging, refresh rate, LCD overdrive, keyboard preset, Windows key lock and backlight auto-off. |
-| **Fans** | Auto / Max / Custom (a fixed boost per fan) / Curve (your own temperature curve for each fan, driven live). Anti-throttle runs the fans at full speed near the throttling point. 5-minute temperature and RPM charts. |
+| **Dashboard** | Live CPU/GPU utilisation, clocks, temperatures and fan speeds. Quick controls for power mode, fan mode, CoolBoost, Windows power plan, GPU mode, **GPU overclock** (NVIDIA core and memory offsets for each power mode), charge limit, USB charging, refresh rate, LCD overdrive, keyboard preset, Windows key lock and backlight auto-off. |
+| **Fans** | Auto / Max / Custom (a fixed boost per fan) / Curve (your own temperature curve for each fan, driven live: drag points, double-click to add one, double-click or right-click to remove one, 2 to 12 points). Anti-throttle runs the fans at full speed near the throttling point. 5-minute temperature and RPM charts. |
 | **Keyboard** | 4-zone RGB with Off plus 4 presets. Static (a colour per zone), Breathing, Neon, Wave, Shifting, Zoom, Meteor and Twinkling effects, with brightness, speed and direction. Includes a live preview, a read-back from the keyboard, backlight auto-off and Windows key lock. |
 | **Battery** | Charge, power draw, voltage, capacity, health, cycle count and time remaining. 80% charge limit, battery calibration, and USB charging while the laptop is off (10/20/30%). |
 | **Actions** | Rules that run when the adapter is plugged in or out, an app starts or closes, the laptop wakes, or Acer Toolkit starts. They can change the power mode, fans, CoolBoost, keyboard preset, refresh rate, overdrive, charge limit and power plan. |
-| **Settings** | Light/dark/system theme, °C/°F, on-screen notices, start with Windows (scheduled task, no UAC prompt), tray behaviour, the Mode key cycle, the NitroSense key, matching the Windows power mode, a power plan per mode, PawnIO and NVIDIA sensors, the boot animation, diagnostics and reset. |
+| **Settings** | Light/dark/system theme, °C/°F, on-screen notices, start with Windows (scheduled task, no UAC prompt), tray behaviour, the Mode key cycle, the NitroSense key, matching the Windows power mode, a power plan per mode, PawnIO (off until you install it and turn it on) and NVIDIA sensors, the boot animation, **your own boot logo** (Change Logo), diagnostics and reset. |
+| **About** | Version and credits, and **About your device**: model, serial number, BIOS, processor, graphics, memory, drives, screens and battery, with a warranty check. Also opened by clicking the model in the title bar. |
 
 Other features:
 
 - **Tray icon:** right-click for the power mode, fan mode and keyboard presets.
 - **Hardware keys:** the NitroSense key shows or hides the window, and the mode key steps through the power modes.
 - **On-screen notices:** a short notice appears whenever a mode changes.
+- **Preview mode:** set `ACERTOOLKIT_PREVIEW=1` to see every card on a PC without the Acer firmware. Nothing is sent to the hardware.
+
+### Compared with OpenSense
+
+Everything OpenSense does on the AN515-57 is here. Some OpenSense features are for other models, so they're left out: the AN515-57 firmware doesn't have them.
+
+| OpenSense feature | Why it's not in Acer Toolkit |
+| --- | --- |
+| Faster firmware fan table, DustDefender | Only on other Nitro models; the AN515-57 firmware answers "no". |
+| Fn lock | Only the ANV16 firmware has it. |
+| Light bars, lid logo, per-key RGB, MagForce keys | The AN515-57 has a 4-zone keyboard and no other lights. |
+| BIOS settings page | Only the 2025 Predators offer BIOS settings to Windows. |
+| 36 languages, auto-update | Not yet; English only, and updates come from the Releases page. |
 
 ## Download
 
@@ -68,7 +82,7 @@ If it says **Not found** on an AN515-57, the BIOS's WMI interface isn't loaded. 
 | | |
 | --- | --- |
 | **NVIDIA graphics driver** | Recommended. It provides the GPU temperature, load, clocks and power shown on the Dashboard. Without it, the GPU temperature comes from the firmware. |
-| **[PawnIO](https://pawnio.eu/)** | Optional. A signed driver for a precise CPU package temperature. Without it, the firmware's coarser CPU sensor is used. |
+| **[PawnIO](https://pawnio.eu/)** | Optional, and off by default. A signed driver for a precise CPU package temperature: [download it](https://github.com/namazso/PawnIO.Setup/releases/latest) (Settings → Sensors has the link), then turn it on in Settings. Without it, the firmware's coarser CPU sensor is used. |
 
 ## Build
 

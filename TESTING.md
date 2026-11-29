@@ -20,6 +20,7 @@ Report with the **[test report form](https://github.com/phucho0237/AcerToolkit/i
 | 1.1 | Look at the title bar and the bottom of the window. | The badge reads **AN515-57**. There is **no red bar** saying the firmware wasn't found. |
 | 1.2 | Look at the keyboard right after the first start. | The lighting **did not change**: the app keeps your current lighting as Preset 1. |
 | 1.3 | Open every page in the left rail. | Nothing crashes. Cards you'd expect (fans, keyboard, battery) are shown, not hidden. |
+| 1.4 | Click the **AN515-57** badge in the title bar. | **About your device** opens: model, BIOS, CPU, GPU and its memory, RAM, drives, screen (resolution and Hz) and battery look right. The serial shows as dots until you click the eye. |
 
 If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and settings folder → `log.txt`).
 
@@ -29,7 +30,8 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 |---|---|---|
 | 2.1 | Compare CPU/GPU temperature and both fan RPMs with NitroSense or HWiNFO. | Within a few °C and a few hundred RPM. |
 | 2.2 | Unplug the adapter and leave the laptop idle for a minute. | The GPU shows as sleeping or "-". The NVIDIA GPU is **not kept awake** by Acer Toolkit (Task Manager → Performance → GPU 1 is idle). |
-| 2.3 | Optional: install [PawnIO](https://pawnio.eu/) and restart Acer Toolkit. | Settings shows PawnIO as installed, and the CPU temperature moves more smoothly. |
+| 2.3 | Settings → Sensors → **Precise CPU temperature (PawnIO)**. | The switch is **off and greyed out**, with **Download PawnIO** and **Check again** buttons. |
+| 2.4 | Optional: click **Download PawnIO**, install it, click **Check again**, then turn the switch on. | The buttons go away, the switch turns on, and the CPU temperature moves more smoothly. |
 
 ## 3. Power modes
 
@@ -48,6 +50,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 4.2 | Fan mode **Auto**. | The fans settle back to normal. |
 | 4.3 | **Custom**, CPU and GPU boost at 50%. | Fans clearly faster than Auto. Changing the sliders changes the speed. |
 | 4.4 | **Curve**, then run a game or benchmark. | Fan speed follows the curve as the temperature rises. The dot on each curve shows the current point. |
+| 4.4b | On a curve: double-click empty space, then right-click the new point. | A point is added where you clicked, then removed. You can't go below 2 points or above 12. |
 | 4.5 | **CoolBoost** on, then off. | Fans faster with it on. |
 | 4.6 | While on **Max**, exit from the tray. | The fans go back to Auto, the firmware's normal behaviour. |
 
@@ -81,6 +84,8 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 7.2 | LCD overdrive on, then off. | No error, and the setting is remembered after reopening the app. |
 | 7.3 | Turn off screens. | The screen goes black until you move the mouse. |
 | 7.4 | **Optional, needs a restart:** GPU mode → Discrete only, restart, then set it back to Hybrid and restart. | Only if the option is shown. After the restart, the NVIDIA GPU drives the display. Setting it back restores Hybrid. |
+| 7.5 | **Optional:** Dashboard → **GPU overclock**: click **Read limits from the driver**, turn it on, set Performance core +100 MHz, switch to Performance and run a game. | The GPU core clock in a game is about 100 MHz higher (check with HWiNFO or GPU-Z). Turning it off puts the offset back to 0. |
+| 7.6 | **Optional, needs restarts:** Settings → Firmware → **Boot logo** → **Choose picture…** with any PNG or JPEG, then restart. Afterwards **Restore Acer logo** and restart again. | Your picture shows at power-on instead of the Acer logo; after restoring, the Acer logo is back. If the card isn't shown, say so in the report. |
 
 ## 8. App behaviour
 

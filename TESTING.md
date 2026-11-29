@@ -8,7 +8,7 @@ Report with the **[test report form](https://github.com/phucho0237/AcerToolkit/i
 
 1. Write down your NitroSense settings (power mode, fan mode, keyboard colours), so you can put them back.
 2. **Close NitroSense completely**: its window, and its tray icon if it has one. Both apps drive the same firmware, so they fight if both run.
-3. Download `AcerToolkit-<version>-Setup.msi` from the [Releases](https://github.com/phucho0237/AcerToolkit/releases) page and install it (or unzip the `-portable.zip` and run `AcerToolkit.exe`). Accept the administrator prompt.
+3. Download `AcerToolkit-<version>-Setup.exe` from the [Releases](https://github.com/phucho0237/AcerToolkit/releases) page and install it (or unzip the `-portable.zip` and run `AcerToolkit.exe`). Accept the administrator prompt.
 4. Open **Settings → Troubleshooting → Copy diagnostics** and paste the result into your report. **This is the most useful single thing you can send.**
 
 **If anything goes wrong** (fans stuck, lights off, something odd): right-click the tray icon → **Exit**. That hands the fans back to the firmware. A restart, or opening NitroSense, also puts everything back.
@@ -97,7 +97,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 
 | # | Do | Expected |
 |---|---|---|
-| 9.1 | Run `-Setup.msi` and leave "Start Acer Toolkit" ticked at the end. | It installs to `C:\Program Files\Acer Toolkit`, an **Acer Toolkit** Start menu entry appears, and the app starts after the administrator prompt. |
+| 9.1 | Run `-Setup.exe`, install, then click **Launch** at the end. | It installs to `C:\Program Files\Acer Toolkit`, an **Acer Toolkit** Start menu entry appears, and the app starts after the administrator prompt. |
 | 9.2 | When a newer release is out, install it while the old one is running. | The old version closes and the new one replaces it. There's still only one Acer Toolkit in Settings → Apps, and your settings are kept. |
 | 9.3 | With Start with Windows on and fans on **Max**, uninstall from Settings → Apps. | The app closes and the fans go back to Auto. `C:\Program Files\Acer Toolkit` is gone. After a restart, nothing starts at sign-in. |
 

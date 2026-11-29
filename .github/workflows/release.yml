@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a tag such as v1.0.0 builds the app and publishes a GitHub release with three downloads:
-#   AcerToolkit-<version>-Setup.msi      installer (runtime included), Program Files + Start menu
+#   AcerToolkit-<version>-Setup.exe      installer (runtime included), Program Files + Start menu
 #   AcerToolkit-<version>-portable.zip   runtime included, nothing to install
 #   AcerToolkit-<version>.zip            needs the .NET 10 Desktop Runtime (small)
 # A tag with a suffix (v1.1.0-beta.1) is published as a pre-release.
@@ -46,7 +46,7 @@ jobs:
       - name: Installer
         shell: pwsh
         run: |
-          dotnet build installer/AcerToolkit.Installer.wixproj -c Release -nologo `
+          dotnet build installer/bundle/AcerToolkit.Bundle.wixproj -c Release -nologo `
             "-p:Version=${{ steps.version.outputs.version }}" "-p:AppDir=$PWD/out/portable/"
 
       - name: Package
@@ -54,11 +54,11 @@ jobs:
         run: |
           $v = "${{ steps.version.outputs.version }}"
           New-Item -ItemType Directory dist | Out-Null
-          Copy-Item installer/bin/Release/AcerToolkit-Setup.msi "dist/AcerToolkit-$v-Setup.msi"
+          Copy-Item installer/bundle/bin/Release/AcerToolkit-Setup.exe "dist/AcerToolkit-$v-Setup.exe"
           foreach ($dir in 'out/app', 'out/portable') { Copy-Item LICENSE, README.md, TESTING.md $dir }
           Compress-Archive out/app/* "dist/AcerToolkit-$v.zip"
           Compress-Archive out/portable/* "dist/AcerToolkit-$v-portable.zip"
-          Get-ChildItem dist/*.zip, dist/*.msi | ForEach-Object {
+          Get-ChildItem dist/*.zip, dist/*.exe | ForEach-Object {
             "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
           } | Set-Content dist/SHA256SUMS.txt
 
@@ -71,14 +71,16 @@ jobs:
             For the **Acer Nitro 5 AN515-57** only.
 
             **Which download?**
-            - `AcerToolkit-${{ steps.version.outputs.version }}-Setup.msi`: **recommended.** Installs to Program Files with a Start menu shortcut, and updates an older version in place. Uninstall from Windows Settings → Apps.
+            - `AcerToolkit-${{ steps.version.outputs.version }}-Setup.exe`: **recommended.** Installs to Program Files with a Start menu shortcut, and updates an older version in place. Uninstall from Windows Settings → Apps.
             - `AcerToolkit-${{ steps.version.outputs.version }}-portable.zip`: no install; unzip and run `AcerToolkit.exe`.
             - `AcerToolkit-${{ steps.version.outputs.version }}.zip`: smaller, needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
 
-            Close NitroSense before starting Acer Toolkit. Windows asks for administrator rights because the Acer firmware needs them.
+            No Acer app is needed, but close NitroSense before starting Acer Toolkit. Windows asks for administrator rights because the Acer firmware needs them. See [Requirements](https://github.com/${{ github.repository }}#requirements).
+
+            The downloads aren't code-signed yet; if SmartScreen warns, click **More info → Run anyway**.
 
             **Testing this build?** Follow [TESTING.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/TESTING.md) and report with the [test report form](https://github.com/${{ github.repository }}/issues/new?template=test-report.yml).
           files: |
-            dist/*.msi
+            dist/*.exe
             dist/*.zip
             dist/SHA256SUMS.txt

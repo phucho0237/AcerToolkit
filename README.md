@@ -25,20 +25,50 @@ Other features:
 
 Get the latest build from [Releases](https://github.com/phucho0237/AcerToolkit/releases):
 
-- `AcerToolkit-<version>-Setup.msi`: **recommended.** Installs to Program Files with a Start menu shortcut, and updates an older version in place. Uninstalling from Settings → Apps closes the app, hands the fans back to the firmware and removes the autostart task. Your settings stay in `%LocalAppData%\AcerToolkit`.
+- `AcerToolkit-<version>-Setup.exe`: **recommended.** Installs to Program Files with a Start menu shortcut, and updates an older version in place. Uninstalling from Settings → Apps closes the app, hands the fans back to the firmware and removes the autostart task. Your settings stay in `%LocalAppData%\AcerToolkit`.
 - `AcerToolkit-<version>-portable.zip`: unzip and run. Nothing to install.
 - `AcerToolkit-<version>.zip`: a smaller download that needs the .NET 10 Desktop Runtime.
+
+The downloads aren't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 
 **Testers:** [TESTING.md](TESTING.md) lists what to check, and the [test report form](https://github.com/phucho0237/AcerToolkit/issues/new?template=test-report.yml) is where to send results.
 
 ## Requirements
 
-- Windows 10 or 11, x64
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-- Administrator rights. The Acer WMI methods need them; with autostart enabled, Acer Toolkit starts elevated through a scheduled task.
-- Optional: [PawnIO](https://pawnio.eu/), for the precise CPU package temperature. Without it, the firmware's sensor is used.
+### Laptop and Windows
 
-Close NitroSense (or uninstall it) before using Acer Toolkit, since both drive the same firmware.
+| | |
+| --- | --- |
+| **Laptop** | Acer Nitro 5 **AN515-57**. Other models aren't supported. |
+| **Windows** | Windows 10 version 2004 or later, or Windows 11, 64-bit. |
+| **Rights** | An administrator account: the Acer firmware only answers administrators. With **Start with Windows** on, Acer Toolkit starts elevated through a scheduled task, so there's no UAC prompt at sign-in. |
+| **.NET** | Nothing for `Setup.exe` or the portable zip; they include it. The small zip needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). |
+
+### Acer software
+
+**You don't need to install any Acer app.** Acer Toolkit talks to the laptop's firmware directly, through the `AcerGamingFunction` interface that the BIOS provides and Windows loads with its own built-in drivers. This is the same interface NitroSense uses.
+
+| Acer software | What to do |
+| --- | --- |
+| **NitroSense** | **Close it before using Acer Toolkit**, and stop it starting with Windows (Task Manager → Startup apps), or uninstall it. Both apps drive the same fans and lights, so they fight if both run. If NitroSense stays installed, the NitroSense key may open it as well as Acer Toolkit. |
+| Acer Care Center, Acer Quick Access, other Acer utilities | Not needed. They can stay installed. |
+| Acer drivers from Windows Update or Acer's support site | Keep them as they are. Acer Toolkit doesn't depend on them. |
+| **BIOS** | Any BIOS that NitroSense works with should be fine. If something doesn't work, include your BIOS version in the report; it's in the diagnostics. |
+
+To check that the firmware interface is there, run this in PowerShell:
+
+```powershell
+if (Get-CimClass -Namespace root/WMI -ClassName AcerGamingFunction -ErrorAction SilentlyContinue) { "Acer gaming interface found" } else { "Not found" }
+```
+
+If it says **Not found** on an AN515-57, the BIOS's WMI interface isn't loaded. Update the BIOS from Acer's support site, or reinstall NitroSense once to see whether NitroSense itself works.
+
+### Other drivers and software
+
+| | |
+| --- | --- |
+| **NVIDIA graphics driver** | Recommended. It provides the GPU temperature, load, clocks and power shown on the Dashboard. Without it, the GPU temperature comes from the firmware. |
+| **[PawnIO](https://pawnio.eu/)** | Optional. A signed driver for a precise CPU package temperature. Without it, the firmware's coarser CPU sensor is used. |
 
 ## Build
 
@@ -54,16 +84,16 @@ To make a single folder that you can copy anywhere:
 dotnet publish src\AcerToolkit.WPF -c Release -o publish
 ```
 
-To build the installer, publish the self-contained app, then build the WiX project. The WiX toolset comes from NuGet, so there's nothing to install:
+To build the installer, publish the self-contained app, then build the setup project. The WiX toolset comes from NuGet, so there's nothing to install:
 
 ```powershell
 dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 ```powershell
-dotnet build installer\AcerToolkit.Installer.wixproj -c Release
+dotnet build installer\bundle\AcerToolkit.Bundle.wixproj -c Release
 ```
 
-This writes `installer\bin\Release\AcerToolkit-Setup.msi`.
+This writes `installer\bundle\bin\Release\AcerToolkit-Setup.exe`. It wraps the MSI that `installer\AcerToolkit.Installer.wixproj` builds, at `installer\bin\Release\AcerToolkit-Setup.msi`.
 
 `AcerToolkit.exe --selftest <folder>` opens every page, saves a screenshot of each into the folder, writes the result to the log and exits. Use it as a quick UI check after a change.
 
@@ -72,7 +102,7 @@ This writes `installer\bin\Release\AcerToolkit-Setup.msi`.
 GitHub Actions does the work:
 
 - **Every push to `main` and every pull request** builds the app and runs the UI self-test. The app and screenshots of every page are attached to the run as artifacts ([Build workflow](.github/workflows/build.yml)).
-- **Pushing a version tag** builds the installer and both zips and publishes a GitHub release with SHA-256 checksums ([Release workflow](.github/workflows/release.yml)):
+- **Pushing a version tag** builds `Setup.exe` and both zips and publishes a GitHub release with SHA-256 checksums ([Release workflow](.github/workflows/release.yml)):
 
 ```powershell
 git tag v1.0.0-beta.1

@@ -1,0 +1,22 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    Builds AcerToolkit-Setup.exe: a small setup program around AcerToolkit-Setup.msi (built by the referenced project).
+      dotnet build installer\bundle\AcerToolkit.Bundle.wixproj -c Release -p:Version=1.2.3 -p:AppDir=..\out\portable\
+  -->
+  <PropertyGroup>
+    <OutputType>Bundle</OutputType>
+    <OutputName>AcerToolkit-Setup</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+    <MsiVersion>$([System.Text.RegularExpressions.Regex]::Match($(Version), '^\d+(\.\d+){0,2}').Value)</MsiVersion>
+    <DefineConstants>MsiVersion=$(MsiVersion);RepoDir=$(MSBuildThisFileDirectory)..\..\</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Bal.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AcerToolkit.Installer.wixproj" />
+  </ItemGroup>
+</Project>

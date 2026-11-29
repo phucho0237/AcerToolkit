@@ -13,6 +13,8 @@
     <AppDir Condition="'$(AppDir)' == ''">..\out\portable\</AppDir>
     <DefineConstants>MsiVersion=$(MsiVersion);AppDir=$(AppDir);RepoDir=$(MSBuildThisFileDirectory)..\</DefineConstants>
     <SuppressIces>ICE43;ICE57;ICE61</SuppressIces>
+    <!-- The Setup.exe bundle in bundle\ is its own project. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bundle\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

@@ -9,3 +9,5 @@ tools/IconGen/
 installer/bin/
 installer/obj/
 out/
+installer/bundle/bin/
+installer/bundle/obj/

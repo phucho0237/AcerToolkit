@@ -1,0 +1,35 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+
+  <!--
+    AcerToolkit-Setup.exe. It runs AcerToolkit-Setup.msi underneath, so installing, upgrading and uninstalling behave
+    exactly like the MSI (closing the app and removing the autostart task on uninstall). Only the bundle is listed in
+    Settings > Apps.
+  -->
+  <Bundle
+      Name="Acer Toolkit"
+      Manufacturer="AcerToolkit contributors"
+      Version="$(MsiVersion)"
+      UpgradeCode="6F8673C9-402C-4E09-B9D2-2BA30D2EDE7B"
+      IconSourceFile="$(RepoDir)src\AcerToolkit.WPF\Assets\icon.ico"
+      AboutUrl="https://github.com/phucho0237/AcerToolkit"
+      HelpUrl="https://github.com/phucho0237/AcerToolkit/issues"
+      UpdateUrl="https://github.com/phucho0237/AcerToolkit/releases"
+      DisableModify="yes">
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication
+          Theme="rtfLargeLicense"
+          LicenseFile="$(sys.SOURCEFILEDIR)..\License.rtf"
+          LogoFile="$(sys.SOURCEFILEDIR)Logo.png"
+          ShowVersion="yes"
+          SuppressOptionsUI="yes"
+          SuppressRepair="yes"
+          LaunchTarget="[ProgramFiles64Folder]Acer Toolkit\AcerToolkit.exe" />
+    </BootstrapperApplication>
+
+    <Chain>
+      <MsiPackage Id="AcerToolkit" SourceFile="$(AcerToolkit.Installer.TargetPath)" Visible="no" />
+    </Chain>
+  </Bundle>
+</Wix>

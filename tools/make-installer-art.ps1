@@ -47,4 +47,9 @@ $g.Dispose()
 $bitmap.Save((Join-Path $out 'Banner.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp)
 $bitmap.Dispose()
 
-Write-Host "Wrote Dialog.bmp and Banner.bmp to $out"
+# Logo for the Setup.exe window (top left).
+$logo = Get-IconImage 64
+$logo.Save((Join-Path $out 'bundle/Logo.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+$logo.Dispose()
+
+Write-Host "Wrote Dialog.bmp, Banner.bmp and bundle/Logo.png under $out"

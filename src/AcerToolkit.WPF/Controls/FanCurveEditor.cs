@@ -8,7 +8,8 @@ namespace AcerToolkit.WPF.Controls;
 
 /// <summary>
 /// A fan curve: temperature (X) against boost over Auto (Y). Points are dragged with the mouse; each stays between its
-/// neighbours, and boosts snap to the firmware's 10 % steps.
+/// neighbours, and boosts snap to the firmware's 10 % steps. Double-click adds a point (up to 12); double-click or
+/// right-click on a point removes it (down to 2). A clicked point can be moved with the arrow keys and removed with Delete.
 /// </summary>
 public sealed class FanCurveEditor : FrameworkElement
 {
@@ -16,7 +17,11 @@ public sealed class FanCurveEditor : FrameworkElement
     private const double PointRadius = 6;
     private const double Left = 44, Right = 14, Top = 12, Bottom = 30;
 
+    /// <summary>Points a curve may have, as in OpenSense.</summary>
+    public const int MinPoints = 2, MaxPoints = 12;
+
     private List<CurvePoint> _points = FanSettings.DefaultCurve();
+    private int _selected = -1;
     private int _dragging = -1;
     private int _hover = -1;
     private double? _currentTemperature;
@@ -32,6 +37,7 @@ public sealed class FanCurveEditor : FrameworkElement
         set
         {
             _points = [.. value.OrderBy(p => p.Temperature)];
+            _selected = -1;
             InvalidateVisual();
         }
     }
@@ -81,11 +87,115 @@ public sealed class FanCurveEditor : FrameworkElement
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        _dragging = HitTest(e.GetPosition(this));
+        Focus();
+        var position = e.GetPosition(this);
+        var hit = HitTest(position);
+        if (e.ClickCount == 2)
+        {
+            // Double-click: on a point removes it, anywhere else adds one there.
+            if (hit >= 0)
+                RemovePoint(hit);
+            else
+                AddPoint(position);
+            e.Handled = true;
+            return;
+        }
+        _selected = hit;
+        _dragging = hit;
         if (_dragging >= 0)
         {
             CaptureMouse();
             e.Handled = true;
+        }
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+    {
+        var hit = HitTest(e.GetPosition(this));
+        if (hit >= 0)
+        {
+            RemovePoint(hit);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Adds a point under the mouse, its boost kept between its neighbours' so the curve only goes up.</summary>
+    private void AddPoint(Point position)
+    {
+        if (!IsEnabled || _points.Count >= MaxPoints)
+            return;
+        var (t, b) = FromScreen(position);
+        var plot = Plot;
+        if (position.X < plot.Left - PointRadius || position.X > plot.Right + PointRadius || position.Y < plot.Top - PointRadius || position.Y > plot.Bottom + PointRadius)
+            return;
+        var temperature = (int)Math.Round(Math.Clamp(t, MinTemperature, MaxTemperature));
+        if (_points.Any(p => Math.Abs(p.Temperature - temperature) < 1))
+            return;
+        var below = _points.LastOrDefault(p => p.Temperature < temperature);
+        var above = _points.FirstOrDefault(p => p.Temperature > temperature);
+        var boost = (int)(Math.Round(Math.Clamp(b, 0, 100) / 10) * 10);
+        boost = Math.Clamp(boost, below?.Boost ?? 0, above?.Boost ?? 100);
+        var point = new CurvePoint(temperature, boost);
+        _points = [.. _points.Append(point).OrderBy(p => p.Temperature)];
+        _selected = _points.IndexOf(point);
+        _hover = _selected;
+        InvalidateVisual();
+        CurveChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RemovePoint(int index)
+    {
+        if (!IsEnabled || index < 0 || index >= _points.Count || _points.Count <= MinPoints)
+            return;
+        _points.RemoveAt(index);
+        _selected = -1;
+        _hover = -1;
+        _dragging = -1;
+        Cursor = Cursors.Arrow;
+        InvalidateVisual();
+        CurveChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Delete removes the selected point; the arrow keys move it by a degree or a 10 % step.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (_selected < 0 || _selected >= _points.Count || !IsEnabled)
+            return;
+        var p = _points[_selected];
+        switch (e.Key)
+        {
+            case Key.Delete or Key.Back:
+                RemovePoint(_selected);
+                e.Handled = true;
+                return;
+            case Key.Left or Key.Right:
+            {
+                var low = _selected > 0 ? _points[_selected - 1].Temperature + 1 : (int)MinTemperature;
+                var high = _selected < _points.Count - 1 ? _points[_selected + 1].Temperature - 1 : (int)MaxTemperature;
+                p = p with { Temperature = Math.Clamp(p.Temperature + (e.Key == Key.Left ? -1 : 1), low, high) };
+                break;
+            }
+            case Key.Up or Key.Down:
+            {
+                var low = _selected > 0 ? _points[_selected - 1].Boost : 0;
+                var high = _selected < _points.Count - 1 ? _points[_selected + 1].Boost : 100;
+                p = p with { Boost = Math.Clamp(p.Boost + (e.Key == Key.Down ? -10 : 10), low, high) };
+                break;
+            }
+            case Key.Escape:
+                _selected = -1;
+                InvalidateVisual();
+                return;
+            default:
+                return;
+        }
+        e.Handled = true;
+        if (p != _points[_selected])
+        {
+            _points[_selected] = p;
+            InvalidateVisual();
+            CurveChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -206,9 +316,9 @@ public sealed class FanCurveEditor : FrameworkElement
         for (var i = 0; i < _points.Count; i++)
         {
             var s = ToScreen(_points[i].Temperature, _points[i].Boost);
-            var r = i == _hover || i == _dragging ? PointRadius + 2 : PointRadius;
-            dc.DrawEllipse(background, linePen, s, r, r);
-            if (i == _hover || i == _dragging)
+            var r = i == _hover || i == _dragging || i == _selected ? PointRadius + 2 : PointRadius;
+            dc.DrawEllipse(i == _selected ? accent : background, linePen, s, r, r);
+            if (i == _hover || i == _dragging || i == _selected)
             {
                 var label = new FormattedText($"{_points[i].Temperature}° → {_points[i].Boost}%", CultureInfo.CurrentCulture,
                     FlowDirection.LeftToRight, typeface, 11, (TryFindResource("TextFillColorPrimaryBrush") as Brush) ?? Brushes.White, dpi);

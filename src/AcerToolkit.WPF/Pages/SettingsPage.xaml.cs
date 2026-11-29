@@ -64,19 +64,23 @@ public partial class SettingsPage : UiPage
         _nitroKey.IsChecked = s.NitroSenseKeyOpensApp;
         _modeKey.IsChecked = s.ModeKeyCyclesPowerMode;
         _syncWindows.IsChecked = s.SyncWindowsPowerMode;
-        _pawn.IsChecked = s.UsePawnIO;
         _nvidia.IsChecked = s.UseNvidiaSensors;
-
-        var installed = _controller.Sensors.PawnIOInstalled;
-        _pawn.IsEnabled = installed;
-        _pawnGet.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
-        _pawnHeader.Warning = installed ? "" : "PawnIO isn't installed. Install it, then restart Acer Toolkit.";
+        ShowPawnIO();
 
         BuildModeCycle();
         BuildPlans();
         _loading = false;
     }
 
+    /// <summary>The PawnIO switch works once PawnIO is installed; until then the card offers the download.</summary>
+    private void ShowPawnIO()
+    {
+        var installed = _controller.Sensors.PawnIOInstalled;
+        _pawn.IsEnabled = installed;
+        _pawn.IsChecked = installed && Settings.UsePawnIO;
+        _pawnGet.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+        _pawnHeader.Warning = installed ? "" : "PawnIO isn't installed. Download and install it, then click Check again.";
+    }
 
     private void BuildModeCycle()
     {
@@ -203,8 +207,21 @@ public partial class SettingsPage : UiPage
         }
     }
 
+    /// <summary>PawnIO's official installer (signed, from its author's GitHub).</summary>
+    private const string PawnIODownload = "https://github.com/namazso/PawnIO.Setup/releases/latest";
+
     private void PawnIO_Click(object sender, RoutedEventArgs e) =>
-        Process.Start(new ProcessStartInfo("https://pawnio.eu/") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo(PawnIODownload) { UseShellExecute = true });
+
+    private void PawnIOCheck_Click(object sender, RoutedEventArgs e)
+    {
+        _loading = true;
+        ShowPawnIO();
+        _loading = false;
+        MainWindow.Toast("PawnIO", _controller.Sensors.PawnIOInstalled
+            ? "PawnIO is installed. Turn the switch on to use it."
+            : "PawnIO still isn't installed.", error: !_controller.Sensors.PawnIOInstalled);
+    }
 
     private void CopyDiagnostics_Click(object sender, RoutedEventArgs e)
     {

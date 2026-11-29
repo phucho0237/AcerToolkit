@@ -23,7 +23,8 @@ internal sealed unsafe class PawnIOModule : IDisposable
         _handle = handle;
     }
 
-    public static bool IsInstalled => Shared.Value is not null;
+    /// <summary>PawnIO is installed. Only looks at the files: the driver library is loaded once the user turns PawnIO on.</summary>
+    public static bool IsInstalled => Library.InstallDirectory() is not null;
 
     /// <summary>Opens an executor and loads the embedded module <paramref name="name"/> (e.g. "IntelMSR").</summary>
     public static PawnIOModule? TryOpen(string name)
@@ -111,7 +112,7 @@ internal sealed unsafe class PawnIOModule : IDisposable
             }
         }
 
-        private static string? InstallDirectory()
+        public static string? InstallDirectory()
         {
             using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
             using var key = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");

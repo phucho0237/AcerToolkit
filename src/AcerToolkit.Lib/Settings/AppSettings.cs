@@ -138,7 +138,8 @@ public sealed class AppSettings
     public List<OperatingMode> ModeKeyCycle { get; set; } = [OperatingMode.Quiet, OperatingMode.Balanced, OperatingMode.Performance];
 
     // Sensors
-    public bool UsePawnIO { get; set; } = true;
+    /// <summary>Off by default: PawnIO is a kernel driver the user installs and turns on themselves.</summary>
+    public bool UsePawnIO { get; set; }
     public bool UseNvidiaSensors { get; set; } = true;
 
     // Power

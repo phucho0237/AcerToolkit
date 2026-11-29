@@ -106,14 +106,20 @@
                 <controls:CardHeader
                     x:Name="_pawnHeader"
                     Title="Precise CPU temperature (PawnIO)"
-                    Subtitle="Reads the CPU package temperature through the signed PawnIO driver instead of the coarser firmware sensor." />
+                    Subtitle="Off by default. Reads the CPU package temperature through PawnIO, a signed driver you install yourself, instead of the coarser firmware sensor." />
             </wpfui:CardControl.Header>
             <StackPanel Orientation="Horizontal">
-                <wpfui:Button
-                    x:Name="_pawnGet"
-                    Margin="0,0,12,0"
-                    Click="PawnIO_Click"
-                    Content="Get PawnIO" />
+                <StackPanel x:Name="_pawnGet" Margin="0,0,12,0" Orientation="Horizontal">
+                    <wpfui:Button
+                        Click="PawnIO_Click"
+                        Content="Download PawnIO"
+                        Icon="ArrowDownload24" />
+                    <wpfui:Button
+                        Margin="8,0,0,0"
+                        Click="PawnIOCheck_Click"
+                        Content="Check again"
+                        Icon="ArrowSync24" />
+                </StackPanel>
                 <wpfui:ToggleSwitch x:Name="_pawn" Click="Toggle_Click" />
             </StackPanel>
         </wpfui:CardControl>

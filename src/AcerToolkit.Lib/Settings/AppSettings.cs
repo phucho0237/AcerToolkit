@@ -174,11 +174,15 @@ public sealed class SettingsStore
 
     public AppSettings Settings { get; private set; }
 
+    /// <summary>No settings file existed at start: nothing has been chosen yet.</summary>
+    public bool IsFirstRun { get; }
+
     public event Action? Saved;
 
     public SettingsStore(string? path = null)
     {
         FilePath = path ?? Path.Combine(Log.Directory, "settings.json");
+        IsFirstRun = !File.Exists(FilePath);
         Settings = Load();
     }
 

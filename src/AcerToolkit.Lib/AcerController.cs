@@ -36,6 +36,7 @@ public sealed class AcerController : IDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool? _lastOnAc;
     private bool _started;
+    private bool _adoptedLighting;
 
     public AcerController(SettingsStore store)
     {
@@ -97,8 +98,7 @@ public sealed class AcerController : IDisposable
         _lastOnAc = PowerSource.IsOnAc();
 
         _processes.Changed += OnProcessChanged;
-        if (Settings.Automation.Any(r => r.Trigger is AutomationTrigger.AppStarted or AutomationTrigger.AppClosed))
-            _processes.Start();
+        AutomationChanged();
 
         _ = Task.Run(async () =>
         {
@@ -127,8 +127,21 @@ public sealed class AcerController : IDisposable
                 ApplyPowerMode(wanted, notify: false);
             if (Capabilities.FanControl)
                 Fans.Apply(Sensors.Latest);
-            if (Capabilities.RgbKeyboard && Settings.Keyboard.ApplyOnStartup)
+            if (Capabilities.RgbKeyboard && Store.IsFirstRun && !_adoptedLighting)
+            {
+                // First start: keep what the keyboard shows (set by NitroSense or the firmware) as preset 1.
+                _adoptedLighting = true;
+                if (Keyboard.Read() is { } current)
+                {
+                    Settings.Keyboard.Presets[0] = current;
+                    Settings.Keyboard.ActivePreset = 1;
+                    Store.Save();
+                }
+            }
+            else if (Capabilities.RgbKeyboard && Settings.Keyboard.ApplyOnStartup)
+            {
                 ApplyKeyboardPreset(Settings.Keyboard.ActivePreset, notify: false);
+            }
         });
         StateChanged?.Invoke();
     }

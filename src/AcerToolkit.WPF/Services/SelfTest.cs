@@ -31,6 +31,26 @@ public static class SelfTest
                 Capture(window, Path.Combine(folder, $"{page}.png"));
             Log.Write($"Self-test: {page} {(failures == before ? "OK" : "FAILED")}");
         }
+        {
+            // The "About your device" window. Shown modeless so the test can carry on; the serial stays masked.
+            var before = failures;
+            try
+            {
+                var device = new DeviceInfoWindow { Owner = Application.Current.MainWindow };
+                device.Show();
+                await device.LoadAsync();
+                await Task.Delay(800);
+                if (folder is not null)
+                    Capture(device, Path.Combine(folder, "device.png"));
+                device.Close();
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Self-test: device window", ex);
+                failures++;
+            }
+            Log.Write($"Self-test: device {(failures == before ? "OK" : "FAILED")}");
+        }
         Log.Write($"Self-test finished: {(failures == 0 ? "all pages OK" : $"{failures} error(s)")}");
         Application.Current.DispatcherUnhandledException -= OnError;
         App.Current.Quit(failures == 0 ? 0 : 1);

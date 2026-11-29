@@ -55,6 +55,13 @@
             </Grid>
         </Border>
 
+        <wpfui:CardControl Icon="Laptop24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="About your device" Subtitle="Serial number, BIOS, processor, graphics, memory, drives, screens and battery, with a warranty check. Clicking the model in the title bar opens it too." />
+            </wpfui:CardControl.Header>
+            <wpfui:Button Click="DeviceInfo_Click" Content="Open" />
+        </wpfui:CardControl>
+
         <TextBlock Style="{StaticResource GroupTitle}" Text="Credits" />
 
         <wpfui:CardControl Icon="Code24">

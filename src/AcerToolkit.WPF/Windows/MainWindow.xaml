@@ -30,9 +30,10 @@
             MinimizeToTray="False"
             UseSnapLayout="True" />
 
-        <Grid Grid.Row="0" Margin="14,0,150,0" IsHitTestVisible="False">
+        <Grid Grid.Row="0" Margin="14,0,150,0">
             <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                 <Image
+                    IsHitTestVisible="False"
                     Width="16"
                     Height="16"
                     Margin="0,0,8,0"
@@ -42,14 +43,30 @@
                     VerticalAlignment="Center"
                     FontSize="12"
                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    IsHitTestVisible="False"
                     Text="Acer Toolkit" />
                 <Border
                     x:Name="_deviceBadge"
                     Margin="10,0,0,0"
                     Padding="8,2,8,3"
                     VerticalAlignment="Center"
-                    Background="{DynamicResource ControlFillColorDefaultBrush}"
-                    CornerRadius="4">
+                    Cursor="Hand"
+                    CornerRadius="4"
+                    Focusable="True"
+                    KeyDown="DeviceBadge_KeyDown"
+                    MouseLeftButtonUp="DeviceBadge_Click"
+                    ToolTip="About your device"
+                    WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                     <TextBlock
                         x:Name="_deviceBadgeText"
                         FontSize="11"

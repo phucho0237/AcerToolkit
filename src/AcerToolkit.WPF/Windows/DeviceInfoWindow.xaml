@@ -1,0 +1,83 @@
+<wpfui:UiWindow
+    x:Class="AcerToolkit.WPF.Windows.DeviceInfoWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="About your device"
+    Width="980"
+    Height="640"
+    MinWidth="980"
+    MinHeight="420"
+    ExtendsContentIntoTitleBar="True"
+    Icon="pack://application:,,,/Assets/icon.ico"
+    ResizeMode="CanResize"
+    ShowInTaskbar="False"
+    SnapsToDevicePixels="True"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    WindowStartupLocation="CenterOwner">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <wpfui:TitleBar
+            Grid.Row="0"
+            CanMaximize="False"
+            ShowMaximize="False"
+            ShowMinimize="False"
+            UseSnapLayout="False" />
+
+        <StackPanel
+            Grid.Row="0"
+            Margin="14,0,150,0"
+            VerticalAlignment="Center"
+            IsHitTestVisible="False"
+            Orientation="Horizontal">
+            <wpfui:SymbolIcon
+                Margin="0,0,8,0"
+                FontSize="16"
+                Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
+                Symbol="Laptop24" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="12"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="About your device" />
+        </StackPanel>
+
+        <ScrollViewer
+            Grid.Row="1"
+            Padding="16,8,16,16"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="_column1" Grid.Column="0" />
+                <StackPanel x:Name="_column2" Grid.Column="2" />
+                <StackPanel x:Name="_column3" Grid.Column="4" />
+                <StackPanel
+                    x:Name="_loading"
+                    Grid.ColumnSpan="5"
+                    Margin="0,120,0,0"
+                    HorizontalAlignment="Center">
+                    <wpfui:ProgressRing IsIndeterminate="True" />
+                    <TextBlock
+                        Margin="0,12,0,0"
+                        HorizontalAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="Reading your device…" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</wpfui:UiWindow>

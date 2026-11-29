@@ -112,6 +112,33 @@ public static unsafe partial class Display
         return [.. rates];
     }
 
+    /// <summary>A screen attached to the desktop and its current mode.</summary>
+    /// <param name="MonitorInterface">The monitor's device interface path (\\?\DISPLAY#...), used to find its EDID name in WMI.</param>
+    public sealed record ActiveDisplay(string DeviceName, string Adapter, string? MonitorInterface, int Width, int Height, int RefreshRate, bool Primary);
+
+    public static IReadOnlyList<ActiveDisplay> ActiveDisplays()
+    {
+        const uint EDD_GET_DEVICE_INTERFACE_NAME = 0x1;
+        var list = new List<ActiveDisplay>();
+        var adapter = new DisplayDevice { cb = Marshal.SizeOf<DisplayDevice>() };
+        for (uint i = 0; EnumDisplayDevices(null, i, ref adapter, 0); i++)
+        {
+            if ((adapter.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) != 0)
+            {
+                var mode = NewMode();
+                if (EnumDisplaySettings(adapter.DeviceName, ENUM_CURRENT_SETTINGS, ref mode))
+                {
+                    var monitor = new DisplayDevice { cb = Marshal.SizeOf<DisplayDevice>() };
+                    var path = EnumDisplayDevices(adapter.DeviceName, 0, ref monitor, EDD_GET_DEVICE_INTERFACE_NAME) ? monitor.DeviceID : null;
+                    list.Add(new ActiveDisplay(adapter.DeviceName, adapter.DeviceString, path, (int)mode.dmPelsWidth, (int)mode.dmPelsHeight,
+                        (int)mode.dmDisplayFrequency, (adapter.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE) != 0));
+                }
+            }
+            adapter = new DisplayDevice { cb = Marshal.SizeOf<DisplayDevice>() };
+        }
+        return list;
+    }
+
     public static bool SetRefreshRate(int hz)
     {
         if (PrimaryDevice() is not { } name)

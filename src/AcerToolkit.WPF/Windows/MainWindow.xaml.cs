@@ -83,4 +83,12 @@ public partial class MainWindow : UiWindow
     }
 
     public static void Navigate(string tag) => _instance?._navigation.Navigate(tag);
+
+    private void DeviceBadge_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => DeviceInfoWindow.ShowFor(this);
+
+    private void DeviceBadge_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Space)
+            DeviceInfoWindow.ShowFor(this);
+    }
 }

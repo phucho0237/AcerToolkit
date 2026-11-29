@@ -43,6 +43,8 @@ public partial class AboutPage : UiPage
         }
     }
 
+    private void DeviceInfo_Click(object sender, RoutedEventArgs e) => Windows.DeviceInfoWindow.ShowFor(Window.GetWindow(this));
+
     private void Link_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: string url })

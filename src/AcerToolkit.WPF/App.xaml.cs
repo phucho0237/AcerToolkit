@@ -40,6 +40,33 @@ public partial class App : Application
             return;
         }
 
+        // The self-test is a UI check that may run next to a normal instance, so it skips the single-instance handshake.
+        var selfTest = Array.FindIndex(e.Args, a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase));
+        if (selfTest < 0 && !StartSingleInstance())
+        {
+            Shutdown();
+            return;
+        }
+
+        Log.Write($"Acer Toolkit {AppServices.Version} starting");
+        try
+        {
+            Start(selfTest < 0 && e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase)));
+            if (selfTest >= 0)
+                _ = SelfTest.RunAsync(selfTest + 1 < e.Args.Length ? e.Args[selfTest + 1] : null);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Startup failed: {ex}");
+            System.Windows.MessageBox.Show($"Acer Toolkit couldn't start:\n\n{ex.Message}\n\nDetails are in {Log.FilePath}.", "Acer Toolkit",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    /// <summary>Takes the single-instance mutex and listens for the show and quit signals. False when another instance runs.</summary>
+    private bool StartSingleInstance()
+    {
         _mutex = new Mutex(true, MutexName, out var first);
         if (!first)
         {
@@ -52,8 +79,9 @@ public partial class App : Application
             catch (WaitHandleCannotBeOpenedException)
             {
             }
-            Shutdown();
-            return;
+            _mutex.Dispose();
+            _mutex = null;
+            return false;
         }
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (_, _) => Dispatcher.BeginInvoke(() => AppServices.ShowMainWindow()),
@@ -72,22 +100,7 @@ public partial class App : Application
         {
             Log.Write("The installer's quit signal is unavailable", ex);
         }
-
-        Log.Write($"Acer Toolkit {AppServices.Version} starting");
-        try
-        {
-            var selfTest = Array.FindIndex(e.Args, a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase));
-            Start(selfTest < 0 && e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase)));
-            if (selfTest >= 0)
-                _ = SelfTest.RunAsync(selfTest + 1 < e.Args.Length ? e.Args[selfTest + 1] : null);
-        }
-        catch (Exception ex)
-        {
-            Log.Write($"Startup failed: {ex}");
-            System.Windows.MessageBox.Show($"Acer Toolkit couldn't start:\n\n{ex.Message}\n\nDetails are in {Log.FilePath}.", "Acer Toolkit",
-                MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown(1);
-        }
+        return true;
     }
 
     private void Start(bool minimized)

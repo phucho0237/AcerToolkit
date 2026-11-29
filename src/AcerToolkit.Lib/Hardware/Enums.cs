@@ -49,6 +49,9 @@ public enum MiscSetting : byte
     /// <summary>The firmware's animation and sound at power-on: 1 on, 0 off.</summary>
     BootAnimation = 0x06,
 
+    /// <summary>The BIOS setup's switch for a custom boot logo: 1 shows the picture in \EFI\OEM, 0 hides it.</summary>
+    CustomBootLogo = 0x08,
+
     GpuModeSupport = 0x09,
     SupportedOperatingModes = 0x0A,
     OperatingMode = 0x0B,

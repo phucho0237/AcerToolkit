@@ -100,6 +100,15 @@ public sealed class AcerDevice(IWmiTransport transport)
 
     public bool SetBootAnimation(bool on) => SetMisc(MiscSetting.BootAnimation, on ? (byte)1 : (byte)0);
 
+    public bool? GetCustomBootLogo() => GetMisc(MiscSetting.CustomBootLogo) switch
+    {
+        0 => false,
+        1 => true,
+        _ => null,
+    };
+
+    public bool SetCustomBootLogo(bool on) => SetMisc(MiscSetting.CustomBootLogo, on ? (byte)1 : (byte)0);
+
     public byte? GetMisc(MiscSetting setting) =>
         Get(GamingClass, "GetGamingMiscSetting", MiscGetInput(setting)) is { } output ? MiscValue(output) : null;
 

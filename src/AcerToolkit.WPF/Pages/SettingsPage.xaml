@@ -140,6 +140,8 @@
             <wpfui:ToggleSwitch x:Name="_bootAnimation" Click="BootAnimation_Click" />
         </wpfui:CardControl>
 
+        <controls:BootLogoCard x:Name="_bootLogoCard" />
+
         <TextBlock Style="{StaticResource GroupTitle}" Text="Troubleshooting" />
 
         <wpfui:CardControl Icon="DocumentCopy24">

@@ -28,7 +28,17 @@ public static class SelfTest
             MainWindow.Navigate(page);
             await Task.Delay(1200);
             if (folder is not null && Application.Current.MainWindow is { } window)
+            {
                 Capture(window, Path.Combine(folder, $"{page}.png"));
+                // Long pages: the bottom too.
+                if (FindScrollViewer(window) is { ScrollableHeight: > 40 } scroller)
+                {
+                    scroller.ScrollToEnd();
+                    await Task.Delay(400);
+                    Capture(window, Path.Combine(folder, $"{page}-end.png"));
+                    scroller.ScrollToHome();
+                }
+            }
             Log.Write($"Self-test: {page} {(failures == before ? "OK" : "FAILED")}");
         }
         {
@@ -54,6 +64,21 @@ public static class SelfTest
         Log.Write($"Self-test finished: {(failures == 0 ? "all pages OK" : $"{failures} error(s)")}");
         Application.Current.DispatcherUnhandledException -= OnError;
         App.Current.Quit(failures == 0 ? 0 : 1);
+    }
+
+    /// <summary>The scroller of the page in the frame (the deepest vertical one with room to scroll).</summary>
+    private static System.Windows.Controls.ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        System.Windows.Controls.ScrollViewer? found = null;
+        void Walk(DependencyObject node)
+        {
+            if (node is System.Windows.Controls.ScrollViewer { ScrollableHeight: > 0 } s)
+                found = s;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                Walk(VisualTreeHelper.GetChild(node, i));
+        }
+        Walk(root);
+        return found;
     }
 
     private static void Capture(Window window, string path)

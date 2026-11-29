@@ -1,6 +1,7 @@
 using AcerToolkit.Lib.Automation;
 using AcerToolkit.Lib.Features;
 using AcerToolkit.Lib.Hardware;
+using AcerToolkit.Lib.Hardware.Boot;
 using AcerToolkit.Lib.Monitoring;
 using AcerToolkit.Lib.Platform;
 using AcerToolkit.Lib.Power;
@@ -340,6 +341,119 @@ public sealed class AcerController : IDisposable
     public Task<bool?> GetBootAnimationAsync() => RunAsync(Device.GetBootAnimation);
 
     public Task<bool> SetBootAnimationAsync(bool on) => RunAsync(() => Device.SetBootAnimation(on));
+
+    // --- boot logo (OpenSense's "Change logo") ------------------------------------------------
+
+    private readonly SemaphoreSlim _bootLogoGate = new(1, 1);
+    private IBootLogoStore? _bootLogo;
+    private bool _bootLogoOpened;
+
+    /// <summary>The firmware shows a picture from \EFI\OEM at power-on (SMBIOS record or BIOS setup switch).</summary>
+    public bool BootLogoSupported => Capabilities.CustomBootLogoRecord || Capabilities.CustomBootLogoSwitch;
+
+    /// <summary>The EFI system partition's \EFI\OEM folder, found on first use; null when there is none.</summary>
+    private IBootLogoStore? BootLogoStore()
+    {
+        if (!_bootLogoOpened)
+        {
+            _bootLogoOpened = true;
+            _bootLogo = BootLogoFolder.OpenSystemPartition(Log.Write);
+        }
+        return _bootLogo;
+    }
+
+    public async Task<BootLogoState> GetBootLogoAsync()
+    {
+        if (!BootLogoSupported)
+            return BootLogoState.None;
+        await _bootLogoGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(() =>
+            {
+                var screen = InternalScreen.ReadNativeResolution();
+                if (BootLogoStore() is not { } store)
+                    return new BootLogoState(false, null, null, screen);
+                try
+                {
+                    return store.Read() is { } current
+                        ? new BootLogoState(true, current.Format, current.Data, screen)
+                        : new BootLogoState(false, null, null, screen);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Log.Write("Could not read the boot logo", ex);
+                    return new BootLogoState(false, null, null, screen);
+                }
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            _bootLogoGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Puts <paramref name="image"/> (a GIF or baseline JPEG that passes <see cref="BootLogoRules"/>) in \EFI\OEM, and turns
+    /// the BIOS setup's switch for it on, so the next power-on shows it.
+    /// </summary>
+    public async Task<BootLogoResult> SetBootLogoAsync(byte[] image)
+    {
+        if (!BootLogoSupported || !Ready)
+            return BootLogoResult.Unsupported;
+        BootLogoResult result;
+        await _bootLogoGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            result = await Task.Run(() =>
+            {
+                if (BootLogoStore() is not { } store)
+                    return BootLogoResult.Unsupported;
+                var screen = InternalScreen.ReadNativeResolution();
+                var problem = BootLogoRules.Check(image, screen, out var parsed);
+                if (problem != BootLogoProblem.None)
+                    return problem switch
+                    {
+                        BootLogoProblem.FileTooLarge => BootLogoResult.FileTooLarge,
+                        BootLogoProblem.TooManyPixels => BootLogoResult.TooManyPixels,
+                        BootLogoProblem.ColorDepth => BootLogoResult.ColorDepth,
+                        BootLogoProblem.NotBaseline => BootLogoResult.NotBaseline,
+                        _ => BootLogoResult.NotGifOrJpeg,
+                    };
+                return screen is null ? BootLogoResult.ScreenUnknown : store.Write(parsed!, image);
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            _bootLogoGate.Release();
+        }
+        Log.Write($"Boot logo of {image.Length} bytes: {result}");
+        if (result == BootLogoResult.Done && Capabilities.CustomBootLogoSwitch)
+        {
+            // The BIOS setup's switch: on by default, but the picture stays hidden while it is off.
+            var shown = await RunAsync(() => Device.GetCustomBootLogo() != false || Device.SetCustomBootLogo(true)).ConfigureAwait(false);
+            Log.Write($"The firmware shows the custom boot logo: {shown}");
+        }
+        return result;
+    }
+
+    /// <summary>Removes the custom picture, so Acer's logo shows again.</summary>
+    public async Task<bool> RestoreBootLogoAsync()
+    {
+        if (!BootLogoSupported || !Ready)
+            return false;
+        await _bootLogoGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var ok = await Task.Run(() => BootLogoStore()?.Restore() ?? false).ConfigureAwait(false);
+            Log.Write($"Boot logo restored to Acer's: {ok}");
+            return ok;
+        }
+        finally
+        {
+            _bootLogoGate.Release();
+        }
+    }
 
     public Task<GpuMode?> GetGpuModeAsync() => RunAsync(Device.GetGpuMode);
 

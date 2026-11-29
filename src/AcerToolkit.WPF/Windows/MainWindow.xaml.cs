@@ -21,7 +21,12 @@ public partial class MainWindow : UiWindow
         var machine = controller.Machine;
         _deviceBadgeText.Text = string.IsNullOrWhiteSpace(machine.Model) ? "Unknown device" : machine.Model;
 
-        if (!controller.Ready)
+        if (!controller.Ready && AcerToolkit.Lib.Hardware.DeviceCapabilities.PreviewRequested)
+        {
+            _warningText.Text = "Preview mode: every feature is shown, but nothing is sent to the hardware (this PC has no Acer gaming firmware).";
+            _warningBar.Visibility = Visibility.Visible;
+        }
+        else if (!controller.Ready)
         {
             _errorText.Text = controller.Capabilities.AccessDenied
                 ? "Acer Toolkit needs administrator rights to talk to the firmware. Restart it as administrator."

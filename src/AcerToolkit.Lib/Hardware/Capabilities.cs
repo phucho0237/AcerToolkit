@@ -24,9 +24,43 @@ public sealed record DeviceCapabilities
     public bool UsbCharging { get; init; }
     public bool BatteryBoostFlag { get; init; }
     public bool BootAnimation { get; init; }
+
+    /// <summary>The BIOS setup has a switch for showing a custom boot logo (misc setting 0x08 answers 0 or 1).</summary>
+    public bool CustomBootLogoSwitch { get; init; }
+
+    /// <summary>The gaming SMBIOS record 0x0D says the firmware shows a custom boot logo from FIOEM.</summary>
+    public bool CustomBootLogoRecord { get; init; }
+
+    /// <summary>The gaming interface version from SMBIOS, e.g. 2.83.</summary>
+    public double? GamingInterfaceVersion { get; init; }
     public string Diagnostics { get; init; } = "";
 
     public bool HasSensor(SensorId id) => Sensors.Contains(id);
+
+    /// <summary>
+    /// <c>ACERTOOLKIT_PREVIEW=1</c> on a PC without the Acer firmware: every card is shown so the UI can be looked at, but
+    /// <see cref="FirmwarePresent"/> stays false, so nothing is sent to the hardware.
+    /// </summary>
+    public static bool PreviewRequested => Environment.GetEnvironmentVariable("ACERTOOLKIT_PREVIEW") == "1";
+
+    private static DeviceCapabilities Preview { get; } = new()
+    {
+        Sensors = Enum.GetValues<SensorId>(),
+        FanControl = true,
+        CoolBoost = true,
+        OperatingModes = [OperatingMode.Quiet, OperatingMode.Balanced, OperatingMode.Performance, OperatingMode.Turbo],
+        GpuSwitch = true,
+        RgbKeyboard = true,
+        BacklightAutoOff = true,
+        WindowsKeyLock = true,
+        LcdOverdrive = true,
+        BatteryChargeLimit = true,
+        BatteryCalibration = true,
+        UsbCharging = true,
+        BootAnimation = true,
+        CustomBootLogoRecord = true,
+        Diagnostics = "Preview mode (ACERTOOLKIT_PREVIEW=1): AcerGamingFunction is not present, every feature is shown but none is sent to the hardware.",
+    };
 
     public static DeviceCapabilities Probe(AcerDevice device)
     {
@@ -37,7 +71,7 @@ public sealed record DeviceCapabilities
         try
         {
             if (!device.IsPresent)
-                return new DeviceCapabilities { Diagnostics = "AcerGamingFunction is not present: this is not an Acer gaming laptop, or its WMI driver is missing." };
+                return PreviewRequested ? Preview : new DeviceCapabilities { Diagnostics = "AcerGamingFunction is not present: this is not an Acer gaming laptop, or its WMI driver is missing." };
 
             // Sensors: the AN515-57 answers 0x227000000 → CPU temp, CPU fan, system temp, GPU fan, GPU temp.
             var sensorsRaw = device.Raw(GamingClass, "GetGamingSysInfo", SupportedSensorsQuery);
@@ -116,6 +150,10 @@ public sealed record DeviceCapabilities
 
             var bootRaw = device.Raw(GamingClass, "GetGamingMiscSetting", MiscGetInput(MiscSetting.BootAnimation));
             Log($"misc BootAnimation = {Hex(bootRaw)}");
+            var customLogoRaw = device.Raw(GamingClass, "GetGamingMiscSetting", MiscGetInput(MiscSetting.CustomBootLogo));
+            Log($"misc CustomBootLogo = {Hex(customLogoRaw)}");
+            var smbios = AcerSmbios.Read();
+            Log($"SMBIOS gaming interface {smbios.GamingVersion?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "absent"}, records: {string.Join(" ", smbios.GamingRecords.Select(r => $"{r.Id:X2}={r.Value:X}"))}");
 
             var caps = new DeviceCapabilities
             {
@@ -134,10 +172,13 @@ public sealed record DeviceCapabilities
                 UsbCharging = usbRaw is { } u && IsOk(u),
                 BatteryBoostFlag = boostRaw is { } b && IsOk(b),
                 BootAnimation = bootRaw is { } br && IsOk(br) && MiscValue(br) is 0 or 1,
+                CustomBootLogoSwitch = customLogoRaw is { } cl && IsOk(cl) && MiscValue(cl) is 0 or 1,
+                CustomBootLogoRecord = smbios.Gaming(GamingRecord.CustomBootLogo) == 1,
+                GamingInterfaceVersion = smbios.GamingVersion,
             };
             Log($"=> fans={caps.FanControl} coolBoost={caps.CoolBoost} modes=[{string.Join(", ", caps.OperatingModes)}] gpuSwitch={caps.GpuSwitch}");
             Log($"=> rgb={caps.RgbKeyboard} autoOff={caps.BacklightAutoOff} winKey={caps.WindowsKeyLock} overdrive={caps.LcdOverdrive}");
-            Log($"=> chargeLimit={caps.BatteryChargeLimit} calibration={caps.BatteryCalibration} usbCharging={caps.UsbCharging} bootAnimation={caps.BootAnimation}");
+            Log($"=> chargeLimit={caps.BatteryChargeLimit} calibration={caps.BatteryCalibration} usbCharging={caps.UsbCharging} bootAnimation={caps.BootAnimation} customBootLogo record={caps.CustomBootLogoRecord} switch={caps.CustomBootLogoSwitch}");
             return caps with { Diagnostics = log.ToString() };
         }
         catch (AcerWmiAccessDeniedException)

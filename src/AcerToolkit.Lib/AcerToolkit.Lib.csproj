@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>AcerToolkit.Lib</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.0" />
+  </ItemGroup>
+
+  <!-- Signed PawnIO module from https://github.com/namazso/PawnIO.Modules (LGPL-2.1), used to read the CPU's own thermal sensor. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Monitoring\PawnIO\*.bin" LogicalName="PawnIO.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

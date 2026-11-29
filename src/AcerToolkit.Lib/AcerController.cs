@@ -1,0 +1,446 @@
+using AcerToolkit.Lib.Automation;
+using AcerToolkit.Lib.Features;
+using AcerToolkit.Lib.Hardware;
+using AcerToolkit.Lib.Monitoring;
+using AcerToolkit.Lib.Platform;
+using AcerToolkit.Lib.Power;
+using AcerToolkit.Lib.Settings;
+using Microsoft.Win32;
+
+namespace AcerToolkit.Lib;
+
+public enum NotificationKind
+{
+    PowerMode,
+    Fans,
+    Keyboard,
+    Battery,
+    Display,
+    Info,
+    Warning,
+}
+
+/// <summary>Something worth a short on-screen notice (the OSD).</summary>
+public sealed record AppNotification(NotificationKind Kind, string Title, string? Message = null);
+
+/// <summary>
+/// The heart of Acer Toolkit: owns the firmware connection, the sensors, the fan and keyboard controllers, reacts to the
+/// firmware's keys, power changes and automation rules, and applies the user's settings. Every firmware call goes
+/// through here, off the UI thread.
+/// </summary>
+public sealed class AcerController : IDisposable
+{
+    private readonly WmiTransport _transport = new();
+    private readonly WmiFirmwareEvents _events = new();
+    private readonly ProcessWatcher _processes = new();
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private bool? _lastOnAc;
+    private bool _started;
+
+    public AcerController(SettingsStore store)
+    {
+        Store = store;
+        Machine = MachineInfo.Read();
+        Device = new AcerDevice(_transport);
+        Capabilities = DeviceCapabilities.Probe(Device);
+        Log.Write($"Machine: {Machine.Manufacturer} {Machine.Model}, BIOS {Machine.BiosVersion}, {Machine.Cpu}, {Machine.Gpu}");
+        Log.Write("Capabilities:\n" + Capabilities.Diagnostics);
+        Sensors = new SensorService(Capabilities.FirmwarePresent ? Device : null, Capabilities,
+            () => Settings.UsePawnIO, () => Settings.UseNvidiaSensors);
+        Fans = new FanController(Device, () => Settings.Fans);
+        Keyboard = new KeyboardController(Device);
+    }
+
+    public SettingsStore Store { get; }
+    public AppSettings Settings => Store.Settings;
+    public MachineInfo Machine { get; }
+    public AcerDevice Device { get; }
+    public DeviceCapabilities Capabilities { get; }
+    public SensorService Sensors { get; }
+    public FanController Fans { get; }
+    public KeyboardController Keyboard { get; }
+
+    public bool Ready => Capabilities.FirmwarePresent;
+
+    /// <summary>The power mode last set or read.</summary>
+    public OperatingMode? PowerMode { get; private set; }
+
+    /// <summary>Raised (on a worker thread) for anything worth an OSD.</summary>
+    public event Action<AppNotification>? Notified;
+
+    /// <summary>Raised (on a worker thread) when a setting changed from outside the page showing it (a key, a rule).</summary>
+    public event Action? StateChanged;
+
+    /// <summary>Raised (on a worker thread) when the power source changed.</summary>
+    public event Action<bool>? PowerSourceChanged;
+
+    public void Start()
+    {
+        if (_started)
+            return;
+        _started = true;
+
+        Sensors.Updated += snapshot =>
+        {
+            if (Ready && Capabilities.FanControl)
+                Fans.OnSensors(snapshot);
+        };
+        Sensors.Start();
+
+        if (!Ready)
+            return;
+
+        _events.Raised += OnFirmwareEvent;
+        Log.Write(_events.Start() ? "Listening to firmware events" : "Firmware events unavailable");
+
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        _lastOnAc = PowerSource.IsOnAc();
+
+        _processes.Changed += OnProcessChanged;
+        if (Settings.Automation.Any(r => r.Trigger is AutomationTrigger.AppStarted or AutomationTrigger.AppClosed))
+            _processes.Start();
+
+        _ = Task.Run(async () =>
+        {
+            await ApplyStartupStateAsync();
+            await RunAutomationAsync(AutomationTrigger.Startup);
+            var onAc = PowerSource.IsOnAc();
+            if (onAc is not null)
+                await RunAutomationAsync(onAc.Value ? AutomationTrigger.AcConnected : AutomationTrigger.AcDisconnected);
+        });
+    }
+
+    /// <summary>The automation rules changed: (re)start the process watcher if a rule needs it.</summary>
+    public void AutomationChanged()
+    {
+        _processes.Dispose();
+        if (Settings.Automation.Any(r => r.Enabled && r.Trigger is AutomationTrigger.AppStarted or AutomationTrigger.AppClosed))
+            _processes.Start();
+    }
+
+    private async Task ApplyStartupStateAsync()
+    {
+        await RunAsync(() =>
+        {
+            PowerMode = Capabilities.OperatingModes.Count > 0 ? Device.GetOperatingMode() : null;
+            if (Settings.PowerMode is { } wanted && Capabilities.OperatingModes.Contains(wanted) && wanted != PowerMode)
+                ApplyPowerMode(wanted, notify: false);
+            if (Capabilities.FanControl)
+                Fans.Apply(Sensors.Latest);
+            if (Capabilities.RgbKeyboard && Settings.Keyboard.ApplyOnStartup)
+                ApplyKeyboardPreset(Settings.Keyboard.ActivePreset, notify: false);
+        });
+        StateChanged?.Invoke();
+    }
+
+    // --- serialised execution ---------------------------------------------------------------
+
+    /// <summary>Runs a firmware action on a worker thread, one at a time.</summary>
+    public async Task RunAsync(Action action)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await Task.Run(action).ConfigureAwait(false);
+        }
+        catch (AcerWmiAccessDeniedException ex)
+        {
+            Log.Write("Access denied", ex);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<T> RunAsync<T>(Func<T> read)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(read).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private void Notify(NotificationKind kind, string title, string? message = null) =>
+        Notified?.Invoke(new AppNotification(kind, title, message));
+
+    // --- power mode -------------------------------------------------------------------------
+
+    public static string Name(OperatingMode mode) => mode switch
+    {
+        OperatingMode.Quiet => "Quiet",
+        OperatingMode.Balanced => "Balanced",
+        OperatingMode.Performance => "Performance",
+        OperatingMode.Turbo => "Turbo",
+        _ => mode.ToString(),
+    };
+
+    public Task SetPowerModeAsync(OperatingMode mode) => RunAsync(() =>
+    {
+        ApplyPowerMode(mode, notify: true);
+        Store.Update(s => s.PowerMode = mode);
+    });
+
+    private void ApplyPowerMode(OperatingMode mode, bool notify)
+    {
+        if (!Device.SetOperatingMode(mode))
+        {
+            Log.Write($"Power mode {mode} refused by the firmware");
+            if (notify)
+                Notify(NotificationKind.Warning, "Power mode", $"The firmware refused {Name(mode)}");
+            return;
+        }
+        PowerMode = mode;
+        Log.Write($"Power mode: {mode}");
+
+        if (Settings.SyncWindowsPowerMode)
+        {
+            PowerPlans.SetWindowsPowerMode(mode switch
+            {
+                OperatingMode.Quiet => WindowsPowerMode.BestPowerEfficiency,
+                OperatingMode.Balanced => WindowsPowerMode.Balanced,
+                _ => WindowsPowerMode.BestPerformance,
+            });
+        }
+        if (Settings.PowerPlanForMode.TryGetValue(mode, out var plan) && plan != Guid.Empty)
+            PowerPlans.Activate(plan);
+
+        if (notify)
+            Notify(NotificationKind.PowerMode, Name(mode), "Power mode");
+    }
+
+    /// <summary>The Mode key: the next mode of the cycle.</summary>
+    public Task CyclePowerModeAsync()
+    {
+        var cycle = Settings.ModeKeyCycle.Where(Capabilities.OperatingModes.Contains).ToList();
+        if (cycle.Count == 0)
+            cycle = [.. Capabilities.OperatingModes];
+        if (cycle.Count == 0)
+            return Task.CompletedTask;
+        var index = PowerMode is { } current ? cycle.IndexOf(current) : -1;
+        var next = cycle[(index + 1) % cycle.Count];
+        return SetPowerModeAsync(next).ContinueWith(_ => StateChanged?.Invoke(), TaskScheduler.Default);
+    }
+
+    // --- fans -------------------------------------------------------------------------------
+
+    public Task SetFanModeAsync(FanMode mode, bool notify = false) => RunAsync(() =>
+    {
+        Store.Update(s => s.Fans.Mode = mode);
+        Fans.Apply(Sensors.Latest);
+        if (notify)
+            Notify(NotificationKind.Fans, $"Fans: {mode}");
+    });
+
+    public Task ApplyFansAsync() => RunAsync(() => Fans.Apply(Sensors.Latest));
+
+    public Task<bool?> GetCoolBoostAsync() => RunAsync(Device.GetCoolBoost);
+
+    public Task SetCoolBoostAsync(bool on) => RunAsync(() =>
+    {
+        if (Device.SetCoolBoost(on))
+            Log.Write($"CoolBoost: {on}");
+    });
+
+    // --- keyboard ---------------------------------------------------------------------------
+
+    public Task ApplyKeyboardPresetAsync(int preset, bool notify = true) => RunAsync(() => ApplyKeyboardPreset(preset, notify));
+
+    private void ApplyKeyboardPreset(int preset, bool notify)
+    {
+        var presets = Settings.Keyboard.Presets;
+        if (preset <= 0 || preset > presets.Count)
+        {
+            var current = presets.Count > 0 ? presets[Math.Clamp(Settings.Keyboard.ActivePreset, 1, presets.Count) - 1] : new KeyboardLighting();
+            Keyboard.TurnOff(current);
+            preset = 0;
+        }
+        else
+        {
+            Keyboard.Apply(presets[preset - 1]);
+        }
+        Store.Update(s => s.Keyboard.ActivePreset = preset);
+        if (notify)
+            Notify(NotificationKind.Keyboard, preset == 0 ? "Keyboard backlight off" : $"Keyboard preset {preset}");
+    }
+
+    public Task ApplyLightingAsync(KeyboardLighting lighting) => RunAsync(() => Keyboard.Apply(lighting));
+
+    public Task<KeyboardLighting?> ReadLightingAsync() => RunAsync(Keyboard.Read);
+
+    // --- keyboard and display toggles ------------------------------------------------------
+
+    public Task<(bool? WinKeyEnabled, bool? Overdrive)> GetProfileAsync() => RunAsync(() =>
+    {
+        var profile = Device.GetGamingProfile();
+        return profile is { } p
+            ? (KeyboardProtocol.WindowsKeyValue(p), KeyboardProtocol.LcdOverdriveSupported(p) ? KeyboardProtocol.LcdOverdriveValue(p) : (bool?)null)
+            : ((bool?)null, (bool?)null);
+    });
+
+    public Task SetWindowsKeyEnabledAsync(bool enabled) => RunAsync(() =>
+    {
+        if (Device.SetWindowsKeyEnabled(enabled))
+            Notify(NotificationKind.Keyboard, enabled ? "Windows key unlocked" : "Windows key locked");
+    });
+
+    public Task SetLcdOverdriveAsync(bool on) => RunAsync(() =>
+    {
+        if (Device.SetLcdOverdrive(on))
+            Notify(NotificationKind.Display, on ? "Overdrive on" : "Overdrive off");
+    });
+
+    public Task<bool?> GetBacklightAutoOffAsync() => RunAsync(() =>
+        Device.GetBacklightTimeout() is { } t ? t.TimeoutSeconds > 0 : (bool?)null);
+
+    public Task SetBacklightAutoOffAsync(bool on) => RunAsync(() =>
+    {
+        var brightness = Device.GetBacklightTimeout()?.Brightness ?? 100;
+        Device.SetBacklightTimeout(brightness, on ? KeyboardProtocol.AutoOffSeconds : 0);
+    });
+
+    // --- battery ----------------------------------------------------------------------------
+
+    public Task<BatteryHealthStatus?> GetBatteryHealthAsync() => RunAsync(Device.GetBatteryHealth);
+
+    public Task<bool> SetChargeLimitAsync(bool on) => RunAsync(() =>
+    {
+        var ok = Device.SetBatteryFunction(BatteryFunction.HealthMode, on);
+        if (ok)
+            Notify(NotificationKind.Battery, on ? "Charge limit on" : "Charge limit off", on ? "Charging stops at 80%" : "Charging to 100%");
+        return ok;
+    });
+
+    public Task<bool> SetCalibrationAsync(bool on) => RunAsync(() => Device.SetBatteryFunction(BatteryFunction.Calibration, on));
+
+    public Task<UsbChargingState?> GetUsbChargingAsync() => RunAsync(Device.GetUsbCharging);
+
+    public Task<bool> SetUsbChargingAsync(bool on, int floor) => RunAsync(() => Device.SetUsbCharging(on, floor));
+
+    // --- system -----------------------------------------------------------------------------
+
+    public Task<bool?> GetBootAnimationAsync() => RunAsync(Device.GetBootAnimation);
+
+    public Task<bool> SetBootAnimationAsync(bool on) => RunAsync(() => Device.SetBootAnimation(on));
+
+    public Task<GpuMode?> GetGpuModeAsync() => RunAsync(Device.GetGpuMode);
+
+    public Task<bool> SetGpuModeAsync(GpuMode mode) => RunAsync(() => Device.SetGpuMode(mode));
+
+    public Task<bool> SetRefreshRateAsync(int hz) => Task.Run(() =>
+    {
+        var ok = Display.SetRefreshRate(hz);
+        if (ok)
+            Notify(NotificationKind.Display, $"{hz} Hz", "Refresh rate");
+        return ok;
+    });
+
+    // --- events -----------------------------------------------------------------------------
+
+    private void OnFirmwareEvent(FirmwareEvent e)
+    {
+        Log.Write($"Firmware event: {e}");
+        if (e.ModeKeyPressed && Settings.ModeKeyCyclesPowerMode && Capabilities.OperatingModes.Count > 0)
+            _ = CyclePowerModeAsync();
+    }
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        switch (e.Mode)
+        {
+            case PowerModes.Resume:
+                Log.Write("Resumed from sleep");
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(3));
+                    await ApplyStartupStateAsync();
+                    await RunAutomationAsync(AutomationTrigger.Resume);
+                });
+                break;
+            case PowerModes.StatusChange:
+                var onAc = PowerSource.IsOnAc();
+                if (onAc is { } ac && ac != _lastOnAc)
+                {
+                    _lastOnAc = ac;
+                    Log.Write(ac ? "Adapter plugged in" : "On battery");
+                    PowerSourceChanged?.Invoke(ac);
+                    _ = RunAutomationAsync(ac ? AutomationTrigger.AcConnected : AutomationTrigger.AcDisconnected);
+                }
+                break;
+        }
+    }
+
+    private void OnProcessChanged(string name, bool started)
+    {
+        var trigger = started ? AutomationTrigger.AppStarted : AutomationTrigger.AppClosed;
+        var rules = Settings.Automation.Where(r => r.Enabled && r.Trigger == trigger
+            && r.Processes.Any(p => string.Equals(Normalize(p), Normalize(name), StringComparison.OrdinalIgnoreCase))).ToList();
+        if (rules.Count > 0)
+            _ = RunRulesAsync(rules);
+
+        static string Normalize(string process) =>
+            Path.GetFileNameWithoutExtension(process.Trim().Trim('"'));
+    }
+
+    public Task RunAutomationAsync(AutomationTrigger trigger)
+    {
+        if (!Settings.AutomationEnabled)
+            return Task.CompletedTask;
+        var rules = Settings.Automation.Where(r => r.Enabled && r.Trigger == trigger).ToList();
+        return rules.Count == 0 ? Task.CompletedTask : RunRulesAsync(rules);
+    }
+
+    public async Task RunRulesAsync(IReadOnlyList<AutomationRule> rules)
+    {
+        if (!Settings.AutomationEnabled)
+            return;
+        foreach (var rule in rules)
+            await RunRuleAsync(rule);
+        StateChanged?.Invoke();
+    }
+
+    public async Task RunRuleAsync(AutomationRule rule)
+    {
+        Log.Write($"Automation: {rule.Name} ({rule.Trigger})");
+        if (rule.PowerMode is { } mode && Capabilities.OperatingModes.Contains(mode))
+            await SetPowerModeAsync(mode);
+        if (rule.FanMode is { } fan && Capabilities.FanControl)
+            await SetFanModeAsync(fan);
+        if (rule.CoolBoost is { } cool && Capabilities.CoolBoost)
+            await SetCoolBoostAsync(cool);
+        if (rule.KeyboardPreset is { } preset && Capabilities.RgbKeyboard)
+            await ApplyKeyboardPresetAsync(preset, notify: false);
+        if (rule.LcdOverdrive is { } od && Capabilities.LcdOverdrive)
+            await SetLcdOverdriveAsync(od);
+        if (rule.ChargeLimit is { } limit && Capabilities.BatteryChargeLimit)
+            await SetChargeLimitAsync(limit);
+        if (rule.RefreshRate is { } hz)
+            await SetRefreshRateAsync(hz);
+        if (rule.PowerPlan is { } plan && plan != Guid.Empty)
+            PowerPlans.Activate(plan);
+    }
+
+    public void Dispose()
+    {
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        _events.Dispose();
+        _processes.Dispose();
+        Sensors.Dispose();
+        if (Ready && Capabilities.FanControl)
+        {
+            try
+            {
+                Fans.Release();
+            }
+            catch (AcerWmiException)
+            {
+            }
+        }
+        _transport.Dispose();
+    }
+}

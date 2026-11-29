@@ -40,6 +40,10 @@ public partial class App : Application
             return;
         }
 
+        // --preview: every card on a PC without the Acer firmware (an environment variable may not survive the UAC prompt).
+        if (e.Args.Any(a => a.Equals("--preview", StringComparison.OrdinalIgnoreCase)))
+            Environment.SetEnvironmentVariable("ACERTOOLKIT_PREVIEW", "1");
+
         // The self-test is a UI check that may run next to a normal instance, so it skips the single-instance handshake.
         var selfTest = Array.FindIndex(e.Args, a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase));
         if (selfTest < 0 && !StartSingleInstance())

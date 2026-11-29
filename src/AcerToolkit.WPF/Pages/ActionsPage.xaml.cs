@@ -105,7 +105,7 @@ public partial class ActionsPage : UiPage
         if (rule.KeyboardPreset is { } preset)
             actions.Add(preset == 0 ? "keyboard off" : $"keyboard preset {preset}");
         if (rule.RefreshRate is { } hz)
-            actions.Add($"{hz} Hz");
+            actions.Add(RateName(hz));
         if (rule.LcdOverdrive is { } od)
             actions.Add($"overdrive {(od ? "on" : "off")}");
         if (rule.ChargeLimit is { } limit)
@@ -211,8 +211,13 @@ public partial class ActionsPage : UiPage
         }
         var rates = Display.RefreshRates();
         if (rates.Count > 1 || rule.RefreshRate is not null)
-            body.Children.Add(Row("Refresh rate", Choice(rates.Union(rule.RefreshRate is { } r ? [r] : []).Order().Select(hz => ($"{hz} Hz", (object?)hz)),
-                rule.RefreshRate, v => rule.RefreshRate = (int?)v, Changed)));
+        {
+            // Highest and Lowest follow whatever the screen offers, e.g. 144 and 60 Hz on the AN515-57's panel.
+            var choices = new[] { AutomationRule.HighestRefreshRate, AutomationRule.LowestRefreshRate }
+                .Concat(rates.Union(rule.RefreshRate is { } r and > 0 ? [r] : []).OrderDescending())
+                .Select(hz => (RateName(hz), (object?)hz));
+            body.Children.Add(Row("Refresh rate", Choice(choices, rule.RefreshRate, v => rule.RefreshRate = (int?)v, Changed)));
+        }
         if (caps.LcdOverdrive)
             body.Children.Add(Row("LCD overdrive", OnOff(rule.LcdOverdrive, v => rule.LcdOverdrive = v, Changed)));
         if (caps.BatteryChargeLimit)
@@ -265,6 +270,13 @@ public partial class ActionsPage : UiPage
     }
 
     /// <summary>A combo box whose first item, "Don't change", stands for null.</summary>
+    private static string RateName(int hz) => hz switch
+    {
+        AutomationRule.HighestRefreshRate => AcerController.ResolveRefreshRate(hz) is { } h ? $"Highest ({h} Hz)" : "Highest",
+        AutomationRule.LowestRefreshRate => AcerController.ResolveRefreshRate(hz) is { } l ? $"Lowest ({l} Hz)" : "Lowest",
+        _ => $"{hz} Hz",
+    };
+
     private static ComboBox Choice(IEnumerable<(string Label, object? Value)> options, object? current, Action<object?> set, Action changed)
     {
         var combo = new ComboBox { MinWidth = 240 };

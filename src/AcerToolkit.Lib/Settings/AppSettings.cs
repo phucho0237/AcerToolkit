@@ -104,6 +104,9 @@ public enum AutomationTrigger
 /// <summary>When <see cref="Trigger"/> happens, apply every action that is set.</summary>
 public sealed class AutomationRule
 {
+    /// <summary><see cref="RefreshRate"/> values that pick the screen's own highest or lowest rate.</summary>
+    public const int HighestRefreshRate = 0, LowestRefreshRate = -1;
+
     public Guid Id { get; set; } = Guid.NewGuid();
     public bool Enabled { get; set; } = true;
     public string Name { get; set; } = "";
@@ -115,6 +118,7 @@ public sealed class AutomationRule
     public OperatingMode? PowerMode { get; set; }
     public FanMode? FanMode { get; set; }
     public int? KeyboardPreset { get; set; }
+    /// <summary>In Hz, or <see cref="HighestRefreshRate"/> / <see cref="LowestRefreshRate"/> for whatever the screen offers.</summary>
     public int? RefreshRate { get; set; }
     public bool? LcdOverdrive { get; set; }
     public bool? CoolBoost { get; set; }
@@ -169,11 +173,14 @@ public sealed class AppSettings
     public KeyboardSettings Keyboard { get; set; } = new();
 
     // Automation
+    /// <summary>Which one-time fixes to saved settings have run (see <see cref="SettingsStore"/>).</summary>
+    public int SettingsVersion { get; set; }
+
     public bool AutomationEnabled { get; set; } = true;
     public List<AutomationRule> Automation { get; set; } =
     [
-        new() { Name = "Plugged in", Trigger = AutomationTrigger.AcConnected, Enabled = false, PowerMode = OperatingMode.Balanced },
-        new() { Name = "On battery", Trigger = AutomationTrigger.AcDisconnected, Enabled = false, PowerMode = OperatingMode.Quiet, RefreshRate = 60 },
+        new() { Name = "Plugged in", Trigger = AutomationTrigger.AcConnected, Enabled = false, PowerMode = OperatingMode.Balanced, RefreshRate = AutomationRule.HighestRefreshRate },
+        new() { Name = "On battery", Trigger = AutomationTrigger.AcDisconnected, Enabled = false, PowerMode = OperatingMode.Quiet, RefreshRate = AutomationRule.LowestRefreshRate },
     ];
 }
 
@@ -202,6 +209,31 @@ public sealed class SettingsStore
         FilePath = path ?? Path.Combine(Log.Directory, "settings.json");
         IsFirstRun = !File.Exists(FilePath);
         Settings = Load();
+        if (Migrate(Settings))
+            Save();
+    }
+
+    public const int CurrentVersion = 2;
+
+    /// <summary>
+    /// One-time fixes to settings saved by older versions. 2: the shipped "Plugged in" rule didn't undo the "On battery"
+    /// rule's 60 Hz, so the screen stayed at 60 Hz on AC (issue #1); it now goes back to the highest rate.
+    /// </summary>
+    private static bool Migrate(AppSettings settings)
+    {
+        if (settings.SettingsVersion >= CurrentVersion)
+            return false;
+        if (settings.SettingsVersion < 2)
+        {
+            var lowersRate = settings.Automation.Any(r => r.Trigger == AutomationTrigger.AcDisconnected && r.RefreshRate is not null);
+            foreach (var rule in settings.Automation.Where(r => r.Trigger == AutomationTrigger.AcConnected && r.Name == "Plugged in" && r.RefreshRate is null))
+            {
+                if (lowersRate)
+                    rule.RefreshRate = AutomationRule.HighestRefreshRate;
+            }
+        }
+        settings.SettingsVersion = CurrentVersion;
+        return true;
     }
 
     private AppSettings Load()

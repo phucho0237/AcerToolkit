@@ -88,6 +88,8 @@ public sealed class AcerController : IDisposable
                 Fans.OnSensors(snapshot);
             if (Ready)
                 SyncGpuClocks(snapshot);
+            if (_lastOnAc is not null)
+                CheckPowerSource();
         };
         Sensors.Start();
 
@@ -529,6 +531,15 @@ public sealed class AcerController : IDisposable
 
     public Task<bool> SetGpuModeAsync(GpuMode mode) => RunAsync(() => Device.SetGpuMode(mode));
 
+    /// <summary>A rule's refresh rate in Hz: <see cref="AutomationRule.HighestRefreshRate"/> and <see cref="AutomationRule.LowestRefreshRate"/> pick from what the screen offers.</summary>
+    public static int? ResolveRefreshRate(int wanted)
+    {
+        if (wanted > 0)
+            return wanted;
+        var rates = Display.RefreshRates();
+        return rates.Count == 0 ? null : wanted == AutomationRule.HighestRefreshRate ? rates.Max() : rates.Min();
+    }
+
     public Task<bool> SetRefreshRateAsync(int hz) => Task.Run(() =>
     {
         var ok = Display.SetRefreshRate(hz);
@@ -561,16 +572,29 @@ public sealed class AcerController : IDisposable
                 });
                 break;
             case PowerModes.StatusChange:
-                var onAc = PowerSource.IsOnAc();
-                if (onAc is { } ac && ac != _lastOnAc)
-                {
-                    _lastOnAc = ac;
-                    Log.Write(ac ? "Adapter plugged in" : "On battery");
-                    PowerSourceChanged?.Invoke(ac);
-                    _ = RunAutomationAsync(ac ? AutomationTrigger.AcConnected : AutomationTrigger.AcDisconnected);
-                }
+                CheckPowerSource();
                 break;
         }
+    }
+
+    private readonly object _powerSourceGate = new();
+
+    /// <summary>
+    /// Runs the "Plugged in" or "On battery" rules when the adapter comes or goes. Called on Windows' power event and on
+    /// every sensor tick, because the event can come before the plug state changes and then not come again (issue #1).
+    /// </summary>
+    private void CheckPowerSource()
+    {
+        bool ac;
+        lock (_powerSourceGate)
+        {
+            if (PowerSource.IsOnAc() is not { } now || now == _lastOnAc)
+                return;
+            _lastOnAc = ac = now;
+        }
+        Log.Write(ac ? "Adapter plugged in" : "On battery");
+        PowerSourceChanged?.Invoke(ac);
+        _ = RunAutomationAsync(ac ? AutomationTrigger.AcConnected : AutomationTrigger.AcDisconnected);
     }
 
     private void OnProcessChanged(string name, bool started)
@@ -617,7 +641,7 @@ public sealed class AcerController : IDisposable
             await SetLcdOverdriveAsync(od);
         if (rule.ChargeLimit is { } limit && Capabilities.BatteryChargeLimit)
             await SetChargeLimitAsync(limit);
-        if (rule.RefreshRate is { } hz)
+        if (rule.RefreshRate is { } wanted && ResolveRefreshRate(wanted) is { } hz)
             await SetRefreshRateAsync(hz);
         if (rule.PowerPlan is { } plan && plan != Guid.Empty)
             PowerPlans.Activate(plan);

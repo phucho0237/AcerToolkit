@@ -101,7 +101,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 8.1 | Press the **NitroSense key** (next to the numpad). | The window shows or hides. |
 | 8.2 | Close the window. | It hides to the tray. The tray menu changes the power mode, fans and presets. |
 | 8.3 | Settings → Start with Windows on, then restart. | Acer Toolkit starts **without a UAC prompt**, and your settings are applied. |
-| 8.4 | Actions: enable "On battery" and "Plugged in", then unplug and plug the adapter. | The rules run, with a notice for the power mode change. |
+| 8.4 | Actions: enable "On battery" and "Plugged in", then unplug the adapter, wait 10 s, and plug it back in. Do it twice. | Unplugged: Quiet and the lowest refresh rate (60 Hz), with notices. Plugged in: Balanced and back to the **highest** rate (144 Hz), with notices, every time. |
 | 8.5 | Add a rule "App starts → Performance" for `notepad`, then open Notepad. | The power mode switches. |
 | 8.6 | Leave it running for a few hours or overnight. | No crash. In Task Manager, Acer Toolkit uses under 1% CPU. |
 

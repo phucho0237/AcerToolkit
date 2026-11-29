@@ -1,0 +1,77 @@
+name: Test report (Nitro 5 AN515-57)
+description: Results from following TESTING.md on a real laptop.
+title: "Test report: <version>"
+labels: [test-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Follow [TESTING.md](https://github.com/phucho0237/AcerToolkit/blob/main/TESTING.md) and fill in what you tried.
+        Leave a section as "not tried" if you skipped it.
+  - type: input
+    id: version
+    attributes:
+      label: Acer Toolkit version
+      description: Shown in About, for example 1.0.0-beta.1.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings → Troubleshooting → Copy diagnostics, then paste here.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: startup
+    attributes:
+      label: 1. Start-up
+      options: [Pass, Fail, Not tried]
+    validations:
+      required: true
+  - type: dropdown
+    id: sensors
+    attributes:
+      label: 2. Sensors
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: power
+    attributes:
+      label: 3. Power modes
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: fans
+    attributes:
+      label: 4. Fans
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: keyboard
+    attributes:
+      label: 5. Keyboard
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: battery
+    attributes:
+      label: 6. Battery
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: display
+    attributes:
+      label: 7. Display and graphics
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: app
+    attributes:
+      label: 8. App behaviour
+      options: [Pass, Fail, Partly, Not tried]
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Anything that failed or looked odd, with the check number (for example "5.1, zones 2 and 3 are swapped"). Include benchmark scores from 3.2.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag log.txt here, or paste the end of it (Settings → Log and settings folder).

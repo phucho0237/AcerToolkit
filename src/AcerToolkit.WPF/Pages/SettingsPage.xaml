@@ -72,7 +72,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <controls:CardHeader Title="Mode key changes the power mode" Subtitle="Fn+F (the mode key) steps through the power modes ticked below." />
+                    <controls:CardHeader Title="Mode key changes the power mode" Subtitle="The laptop's Mode key steps through the power modes ticked below." />
                     <wpfui:ToggleSwitch
                         x:Name="_modeKey"
                         Grid.Column="1"

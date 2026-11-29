@@ -1,0 +1,48 @@
+name: Build
+
+# Every push and pull request: build, run the UI self-test, and upload the app as a workflow artifact.
+on:
+  push:
+    branches: [main]
+    tags-ignore: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build AcerToolkit.sln -c Release -nologo
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          $version = "0.0.0-ci.${{ github.run_number }}"
+          dotnet publish src/AcerToolkit.WPF -c Release -nologo -o out/app `
+            -p:Version=$version -p:PublishSingleFile=true -p:DebugType=none
+
+      - name: UI self-test
+        shell: pwsh
+        run: ./build/selftest.ps1 -Exe out/app/AcerToolkit.exe -Screenshots out/screenshots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcerToolkit-ci-${{ github.run_number }}
+          path: out/app
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ github.run_number }}
+          path: out/screenshots
+          if-no-files-found: ignore

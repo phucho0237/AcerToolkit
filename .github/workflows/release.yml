@@ -1,0 +1,74 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 builds the app and publishes a GitHub release with two downloads:
+#   AcerToolkit-<version>.zip            needs the .NET 10 Desktop Runtime (small)
+#   AcerToolkit-<version>-portable.zip   runtime included, nothing to install
+# A tag with a suffix (v1.1.0-beta.1) is published as a pre-release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Version from the tag
+        id: version
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$($version.Contains('-').ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          $common = @('-c', 'Release', '-nologo', "-p:Version=$v", '-p:PublishSingleFile=true', '-p:DebugType=none')
+          dotnet publish src/AcerToolkit.WPF @common -o out/app -p:SelfContained=false
+          dotnet publish src/AcerToolkit.WPF @common -o out/portable -p:SelfContained=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+
+      - name: UI self-test
+        shell: pwsh
+        run: ./build/selftest.ps1 -Exe out/app/AcerToolkit.exe
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          New-Item -ItemType Directory dist | Out-Null
+          foreach ($dir in 'out/app', 'out/portable') { Copy-Item LICENSE, README.md, TESTING.md $dir }
+          Compress-Archive out/app/* "dist/AcerToolkit-$v.zip"
+          Compress-Archive out/portable/* "dist/AcerToolkit-$v-portable.zip"
+          Get-ChildItem dist/*.zip | ForEach-Object {
+            "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Acer Toolkit ${{ steps.version.outputs.version }}
+          prerelease: ${{ steps.version.outputs.prerelease }}
+          generate_release_notes: true
+          body: |
+            For the **Acer Nitro 5 AN515-57** only.
+
+            **Which download?**
+            - `AcerToolkit-${{ steps.version.outputs.version }}-portable.zip`: unzip and run `AcerToolkit.exe`. Nothing else to install.
+            - `AcerToolkit-${{ steps.version.outputs.version }}.zip`: smaller, needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+            Close NitroSense before starting Acer Toolkit. Windows asks for administrator rights because the Acer firmware needs them.
+
+            **Testing this build?** Follow [TESTING.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/TESTING.md) and report with the [test report form](https://github.com/${{ github.repository }}/issues/new?template=test-report.yml).
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS.txt

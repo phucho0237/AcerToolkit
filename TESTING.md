@@ -1,0 +1,102 @@
+# Testing Acer Toolkit on a Nitro 5 AN515-57
+
+Acer Toolkit's hardware code follows OpenSense's measurements of the AN515-57, but this build has **not yet been run on one**. This list says what to try, what should happen, and what to send back. It takes about 30–45 minutes, and the optional parts take longer.
+
+Report with the **[test report form](https://github.com/phucho0237/AcerToolkit/issues/new?template=test-report.yml)**, or open an issue and paste the same details.
+
+## Before you start
+
+1. Write down your NitroSense settings (power mode, fan mode, keyboard colours), so you can put them back.
+2. **Close NitroSense completely**: its window, and its tray icon if it has one. Both apps drive the same firmware, so they fight if both run.
+3. Download the `-portable.zip` from the [Releases](https://github.com/phucho0237/AcerToolkit/releases) page, unzip it into a folder, and run `AcerToolkit.exe`. Accept the administrator prompt.
+4. Open **Settings → Troubleshooting → Copy diagnostics** and paste the result into your report. **This is the most useful single thing you can send.**
+
+**If anything goes wrong** (fans stuck, lights off, something odd): right-click the tray icon → **Exit**. That hands the fans back to the firmware. A restart, or opening NitroSense, also puts everything back.
+
+## 1. Start-up: must pass
+
+| # | Do | Expected |
+|---|---|---|
+| 1.1 | Look at the title bar and the bottom of the window. | The badge reads **AN515-57**. There is **no red bar** saying the firmware wasn't found. |
+| 1.2 | Look at the keyboard right after the first start. | The lighting **did not change**: the app keeps your current lighting as Preset 1. |
+| 1.3 | Open every page in the left rail. | Nothing crashes. Cards you'd expect (fans, keyboard, battery) are shown, not hidden. |
+
+If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and settings folder → `log.txt`).
+
+## 2. Sensors (Dashboard)
+
+| # | Do | Expected |
+|---|---|---|
+| 2.1 | Compare CPU/GPU temperature and both fan RPMs with NitroSense or HWiNFO. | Within a few °C and a few hundred RPM. |
+| 2.2 | Unplug the adapter and leave the laptop idle for a minute. | The GPU shows as sleeping or "-". The NVIDIA GPU is **not kept awake** by Acer Toolkit (Task Manager → Performance → GPU 1 is idle). |
+| 2.3 | Optional: install [PawnIO](https://pawnio.eu/) and restart Acer Toolkit. | Settings shows PawnIO as installed, and the CPU temperature moves more smoothly. |
+
+## 3. Power modes
+
+| # | Do | Expected |
+|---|---|---|
+| 3.1 | Dashboard → Power mode: try each mode listed (Quiet, Balanced, Performance, and Turbo if shown). | A notice appears, and the mode sticks when you leave the page and come back. |
+| 3.2 | Run a CPU benchmark (for example Cinebench) in **Quiet**, then in **Performance**. | Clearly higher CPU power or score in Performance. Write both scores in your report. |
+| 3.3 | Press the laptop's **Mode** key a few times. | The mode steps through the ones ticked in Settings, with a notice each time. |
+| 3.4 | Turbo, if listed: try it on battery, then plugged in. | It works plugged in. On battery it may be refused, and that's fine. |
+
+## 4. Fans
+
+| # | Do | Expected |
+|---|---|---|
+| 4.1 | Fans → Fan mode **Max**. | Both fans spin up to full within a few seconds, around 5000+ RPM. |
+| 4.2 | Fan mode **Auto**. | The fans settle back to normal. |
+| 4.3 | **Custom**, CPU and GPU boost at 50%. | Fans clearly faster than Auto. Changing the sliders changes the speed. |
+| 4.4 | **Curve**, then run a game or benchmark. | Fan speed follows the curve as the temperature rises. The dot on each curve shows the current point. |
+| 4.5 | **CoolBoost** on, then off. | Fans faster with it on. |
+| 4.6 | While on **Max**, exit from the tray. | The fans go back to Auto, the firmware's normal behaviour. |
+
+## 5. Keyboard
+
+| # | Do | Expected |
+|---|---|---|
+| 5.1 | Static effect: give zones 1–4 four different colours. | The colours land **left to right**: zone 4 is the numpad. Tell us if the order or the colours are off. |
+| 5.2 | Try every effect (Breathing, Neon, Wave, Shifting, Zoom, Meteor, Twinkling), changing speed and direction. | Each effect shows, speed changes it, and direction flips Wave and Shifting. |
+| 5.3 | Brightness 0 / 25 / 50 / 75 / 100. | Five distinct levels, with 0 off. |
+| 5.4 | Click **Off**, then **Preset 2**. | The lights go off, then come back as Preset 2. |
+| 5.5 | **Read from keyboard**. | The page shows what the keyboard displays. |
+| 5.6 | Backlight auto-off on, then don't type for 30 s. | The backlight turns off, and comes back when you type. |
+| 5.7 | Windows key lock on. | The Windows key does nothing. Off brings it back. |
+| 5.8 | Sleep the laptop, then wake it. | The lighting is restored, if "Restore lighting at start" is on. |
+
+## 6. Battery
+
+| # | Do | Expected |
+|---|---|---|
+| 6.1 | Battery page. | Percentage, health, cycles and capacity look sensible and match Windows or BatteryInfoView. |
+| 6.2 | Battery charge limit on, with the adapter in and the battery above 80%. | The battery stops charging ("Plugged in, not charging"). Off resumes charging. |
+| 6.3 | USB charging "Until 30%", then shut down with a phone plugged into the USB port marked for power-off charging (try each port if unsure). | The phone charges while the laptop is off. |
+| 6.4 | **Optional, takes hours:** battery calibration. | Only if you're willing. It runs a full charge, drain and charge. |
+
+## 7. Display and graphics
+
+| # | Do | Expected |
+|---|---|---|
+| 7.1 | Refresh rate: switch between the listed rates. | The screen changes rate, which you can confirm in Windows display settings. |
+| 7.2 | LCD overdrive on, then off. | No error, and the setting is remembered after reopening the app. |
+| 7.3 | Turn off screens. | The screen goes black until you move the mouse. |
+| 7.4 | **Optional, needs a restart:** GPU mode → Discrete only, restart, then set it back to Hybrid and restart. | Only if the option is shown. After the restart, the NVIDIA GPU drives the display. Setting it back restores Hybrid. |
+
+## 8. App behaviour
+
+| # | Do | Expected |
+|---|---|---|
+| 8.1 | Press the **NitroSense key** (next to the numpad). | The window shows or hides. |
+| 8.2 | Close the window. | It hides to the tray. The tray menu changes the power mode, fans and presets. |
+| 8.3 | Settings → Start with Windows on, then restart. | Acer Toolkit starts **without a UAC prompt**, and your settings are applied. |
+| 8.4 | Actions: enable "On battery" and "Plugged in", then unplug and plug the adapter. | The rules run, with a notice for the power mode change. |
+| 8.5 | Add a rule "App starts → Performance" for `notepad`, then open Notepad. | The power mode switches. |
+| 8.6 | Leave it running for a few hours or overnight. | No crash. In Task Manager, Acer Toolkit uses under 1% CPU. |
+
+## What to send back
+
+- Diagnostics text (step 4 of *Before you start*).
+- The pass/fail result for each section, with a sentence about anything odd.
+- `log.txt` (Settings → Log and settings folder), especially after a failure.
+- Screenshots of anything that looks wrong.
+- Your BIOS version, which is in the diagnostics.

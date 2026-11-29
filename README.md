@@ -25,6 +25,7 @@ Other features:
 
 Get the latest build from [Releases](https://github.com/phucho0237/AcerToolkit/releases):
 
+- `AcerToolkit-<version>-Setup.msi`: **recommended.** Installs to Program Files with a Start menu shortcut, and updates an older version in place. Uninstalling from Settings → Apps closes the app, hands the fans back to the firmware and removes the autostart task. Your settings stay in `%LocalAppData%\AcerToolkit`.
 - `AcerToolkit-<version>-portable.zip`: unzip and run. Nothing to install.
 - `AcerToolkit-<version>.zip`: a smaller download that needs the .NET 10 Desktop Runtime.
 
@@ -53,6 +54,17 @@ To make a single folder that you can copy anywhere:
 dotnet publish src\AcerToolkit.WPF -c Release -o publish
 ```
 
+To build the installer, publish the self-contained app, then build the WiX project. The WiX toolset comes from NuGet, so there's nothing to install:
+
+```powershell
+dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+```powershell
+dotnet build installer\AcerToolkit.Installer.wixproj -c Release
+```
+
+This writes `installer\bin\Release\AcerToolkit-Setup.msi`.
+
 `AcerToolkit.exe --selftest <folder>` opens every page, saves a screenshot of each into the folder, writes the result to the log and exits. Use it as a quick UI check after a change.
 
 ## Releasing
@@ -60,7 +72,7 @@ dotnet publish src\AcerToolkit.WPF -c Release -o publish
 GitHub Actions does the work:
 
 - **Every push to `main` and every pull request** builds the app and runs the UI self-test. The app and screenshots of every page are attached to the run as artifacts ([Build workflow](.github/workflows/build.yml)).
-- **Pushing a version tag** builds both zips and publishes a GitHub release with SHA-256 checksums ([Release workflow](.github/workflows/release.yml)):
+- **Pushing a version tag** builds the installer and both zips and publishes a GitHub release with SHA-256 checksums ([Release workflow](.github/workflows/release.yml)):
 
 ```powershell
 git tag v1.0.0-beta.1

@@ -65,6 +65,11 @@ body:
     attributes:
       label: 8. App behaviour
       options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: installer
+    attributes:
+      label: 9. Installer
+      options: [Pass, Fail, Partly, Not tried, Used the portable zip]
   - type: textarea
     id: details
     attributes:

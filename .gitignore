@@ -6,3 +6,6 @@ obj/
 publish/
 artifacts/
 tools/IconGen/
+installer/bin/
+installer/obj/
+out/

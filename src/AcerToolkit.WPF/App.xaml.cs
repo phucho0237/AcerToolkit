@@ -1,3 +1,4 @@
+using System.IO;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -16,6 +17,8 @@ public partial class App : Application
     private Mutex? _mutex;
     private EventWaitHandle? _showEvent;
     private RegisteredWaitHandle? _showWait;
+    private EventWaitHandle? _quitEvent;
+    private RegisteredWaitHandle? _quitWait;
 
     public static new App Current => (App)Application.Current;
 
@@ -30,6 +33,12 @@ public partial class App : Application
             Log.Write("Unobserved task exception", args.Exception);
             args.SetObserved();
         };
+
+        if (InstallerCommands.TryRun(e.Args))
+        {
+            Shutdown();
+            return;
+        }
 
         _mutex = new Mutex(true, MutexName, out var first);
         if (!first)
@@ -49,6 +58,20 @@ public partial class App : Application
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (_, _) => Dispatcher.BeginInvoke(() => AppServices.ShowMainWindow()),
             null, Timeout.Infinite, executeOnlyOnce: false);
+        try
+        {
+            // Creating a Global\ object needs administrator rights, which the app normally has.
+            _quitEvent = new EventWaitHandle(false, EventResetMode.ManualReset, InstallerCommands.QuitEventName);
+            _quitWait = ThreadPool.RegisterWaitForSingleObject(_quitEvent, (_, _) => Dispatcher.BeginInvoke(() =>
+            {
+                Log.Write("Asked to quit by the installer");
+                Quit();
+            }), null, Timeout.Infinite, executeOnlyOnce: true);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or WaitHandleCannotBeOpenedException)
+        {
+            Log.Write("The installer's quit signal is unavailable", ex);
+        }
 
         Log.Write($"Acer Toolkit {AppServices.Version} starting");
         try
@@ -112,6 +135,8 @@ public partial class App : Application
         AppServices.Controller?.Dispose();
         _showWait?.Unregister(null);
         _showEvent?.Dispose();
+        _quitWait?.Unregister(null);
+        _quitEvent?.Dispose();
         try
         {
             _mutex?.ReleaseMutex();

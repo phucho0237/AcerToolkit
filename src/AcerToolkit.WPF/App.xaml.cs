@@ -24,7 +24,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
-        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Write("Unhandled exception", (Exception)args.ExceptionObject);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Write($"Unhandled exception: {args.ExceptionObject}");
         TaskScheduler.UnobservedTaskException += (_, args) =>
         {
             Log.Write("Unobserved task exception", args.Exception);
@@ -51,8 +51,24 @@ public partial class App : Application
             null, Timeout.Infinite, executeOnlyOnce: false);
 
         Log.Write($"Acer Toolkit {AppServices.Version} starting");
-        var minimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            var selfTest = Array.FindIndex(e.Args, a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase));
+            Start(selfTest < 0 && e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase)));
+            if (selfTest >= 0)
+                _ = SelfTest.RunAsync(selfTest + 1 < e.Args.Length ? e.Args[selfTest + 1] : null);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Startup failed: {ex}");
+            System.Windows.MessageBox.Show($"Acer Toolkit couldn't start:\n\n{ex.Message}\n\nDetails are in {Log.FilePath}.", "Acer Toolkit",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
 
+    private void Start(bool minimized)
+    {
         var store = new SettingsStore();
         AppServices.Store = store;
         ThemeService.Apply(store.Settings.Theme);
@@ -83,12 +99,12 @@ public partial class App : Application
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        Log.Write("UI exception", e.Exception);
+        Log.Write($"UI exception: {e.Exception}");
         e.Handled = true;
     }
 
     /// <summary>Leaves for good: hands the fans back, removes the tray icon.</summary>
-    public void Quit()
+    public void Quit(int exitCode = 0)
     {
         Log.Write("Exiting");
         AppServices.Keys?.Dispose();
@@ -103,6 +119,6 @@ public partial class App : Application
         catch (ApplicationException)
         {
         }
-        Shutdown();
+        Shutdown(exitCode);
     }
 }

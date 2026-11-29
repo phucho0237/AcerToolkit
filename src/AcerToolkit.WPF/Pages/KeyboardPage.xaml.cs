@@ -31,6 +31,7 @@ public partial class KeyboardPage : UiPage
         _applyOnStartupCard.Visibility = caps.RgbKeyboard ? Visibility.Visible : Visibility.Collapsed;
         _autoOffCard.Visibility = caps.BacklightAutoOff ? Visibility.Visible : Visibility.Collapsed;
         _winKeyCard.Visibility = caps.WindowsKeyLock ? Visibility.Visible : Visibility.Collapsed;
+        GroupVisibility.Update(_root);
 
         foreach (var effect in KeyboardProtocol.Effects)
             _effect.Items.Add(new ComboBoxItem { Content = effect.ToString(), Tag = effect });

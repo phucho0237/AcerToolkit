@@ -24,7 +24,18 @@ public static class ThemeService
             AppTheme.Light => false,
             _ => SystemUsesDarkTheme(),
         };
-        Theme.Apply(IsDark ? ThemeType.Dark : ThemeType.Light, BackgroundType.Mica, false);
+        var type = IsDark ? ThemeType.Dark : ThemeType.Light;
+        if (Application.Current.MainWindow is null)
+        {
+            // Before the main window exists Theme.Apply throws (it applies the backdrop to the main window), so just
+            // swap the theme dictionary; the window applies its own Mica backdrop when it opens.
+            if (Application.Current.Resources.MergedDictionaries.OfType<Wpf.Ui.Markup.ThemesDictionary>().FirstOrDefault() is { } themes)
+                themes.Theme = type;
+        }
+        else
+        {
+            Theme.Apply(type, BackgroundType.Mica, false);
+        }
         var accent = AcerRed;
         Accent.Apply(accent, accent, accent, accent);
         Applied?.Invoke();

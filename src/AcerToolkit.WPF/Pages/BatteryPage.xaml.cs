@@ -6,6 +6,7 @@ using AcerToolkit.Lib;
 using AcerToolkit.Lib.Battery;
 using AcerToolkit.Lib.Hardware;
 using AcerToolkit.Lib.Power;
+using AcerToolkit.WPF.Controls;
 using AcerToolkit.WPF.Services;
 using AcerToolkit.WPF.Windows;
 using Wpf.Ui.Common;
@@ -36,6 +37,7 @@ public partial class BatteryPage : UiPage
         _usbCharging.Items.Add(new ComboBoxItem { Content = "Off", Tag = 0 });
         foreach (var floor in AcerProtocol.UsbChargingFloors)
             _usbCharging.Items.Add(new ComboBoxItem { Content = $"Until {floor}%", Tag = floor });
+        _batteryIcon.Foreground = new System.Windows.Media.SolidColorBrush(ThemeService.AcerRed);
 
         for (var i = 0; i < DetailNames.Length; i++)
         {
@@ -43,7 +45,16 @@ public partial class BatteryPage : UiPage
                 _details.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var cell = new StackPanel { Margin = new Thickness(0, 6, 12, 6) };
             cell.Children.Add(new TextBlock { Text = DetailNames[i], Style = (Style)FindResource("SensorLabel") });
-            var value = new TextBlock { Text = "-", Style = (Style)FindResource("SensorValue"), TextTrimming = TextTrimming.CharacterEllipsis };
+            var value = new TextBlock
+            {
+                Text = "-",
+                Style = (Style)FindResource("SensorValue"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                FontSize = 15,
+                Margin = new Thickness(0, 2, 0, 0),
+                Foreground = (System.Windows.Media.Brush)FindResource("TextFillColorPrimaryBrush"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
             cell.Children.Add(value);
             Grid.SetRow(cell, i / 3);
             Grid.SetColumn(cell, i % 3);

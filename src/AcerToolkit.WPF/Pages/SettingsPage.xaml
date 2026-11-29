@@ -7,7 +7,7 @@
     Title="Settings"
     Scrollable="True">
 
-    <StackPanel Margin="0,0,16,16">
+    <StackPanel x:Name="_root" Margin="0,0,16,16">
         <TextBlock Style="{StaticResource PageTitle}" Text="Settings" />
 
         <TextBlock Margin="0,0,0,8" Style="{StaticResource GroupTitle}" Text="Appearance" />

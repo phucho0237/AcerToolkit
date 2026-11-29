@@ -7,6 +7,7 @@ using AcerToolkit.Lib.Hardware;
 using AcerToolkit.Lib.Platform;
 using AcerToolkit.Lib.Power;
 using AcerToolkit.Lib.Settings;
+using AcerToolkit.WPF.Controls;
 using AcerToolkit.WPF.Services;
 using AcerToolkit.WPF.Windows;
 using Wpf.Ui.Controls;
@@ -33,6 +34,7 @@ public partial class SettingsPage : UiPage
         var caps = _controller.Capabilities;
         _modeKeyCard.Visibility = caps.OperatingModes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         _bootAnimationCard.Visibility = caps.BootAnimation ? Visibility.Visible : Visibility.Collapsed;
+        GroupVisibility.Update(_root);
 
         Loaded += async (_, _) =>
         {

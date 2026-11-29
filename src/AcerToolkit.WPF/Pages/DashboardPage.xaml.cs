@@ -5,6 +5,7 @@ using AcerToolkit.Lib.Hardware;
 using AcerToolkit.Lib.Platform;
 using AcerToolkit.Lib.Power;
 using AcerToolkit.Lib.Settings;
+using AcerToolkit.WPF.Controls;
 using AcerToolkit.WPF.Services;
 using AcerToolkit.WPF.Windows;
 using Wpf.Ui.Controls;
@@ -23,6 +24,7 @@ public partial class DashboardPage : UiPage
         SizeChanged += (_, e) => Layout(e.NewSize.Width);
         Loaded += async (_, _) =>
         {
+            GroupVisibility.Update(_leftPanel, _rightPanel);
             _controller.StateChanged += OnStateChanged;
             _gpuTimer.Start();
             await RefreshAsync();

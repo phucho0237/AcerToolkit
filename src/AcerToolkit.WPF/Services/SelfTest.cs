@@ -1,0 +1,67 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using AcerToolkit.Lib;
+using AcerToolkit.WPF.Windows;
+
+namespace AcerToolkit.WPF.Services;
+
+/// <summary>
+/// <c>AcerToolkit.exe --selftest [folder]</c>: opens every page, logs any error, optionally saves a screenshot of each
+/// page to the folder, then exits. Exit code 0 when every page loaded.
+/// </summary>
+public static class SelfTest
+{
+    private static readonly string[] Pages = ["dashboard", "fans", "keyboard", "battery", "actions", "settings", "about"];
+
+    public static async Task RunAsync(string? folder)
+    {
+        var failures = 0;
+        void OnError(object? sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e) => failures++;
+        Application.Current.DispatcherUnhandledException += OnError;
+        Log.Write("Self-test started");
+        await Task.Delay(1500);
+        foreach (var page in Pages)
+        {
+            var before = failures;
+            MainWindow.Navigate(page);
+            await Task.Delay(1200);
+            if (folder is not null && Application.Current.MainWindow is { } window)
+                Capture(window, Path.Combine(folder, $"{page}.png"));
+            Log.Write($"Self-test: {page} {(failures == before ? "OK" : "FAILED")}");
+        }
+        Log.Write($"Self-test finished: {(failures == 0 ? "all pages OK" : $"{failures} error(s)")}");
+        Application.Current.DispatcherUnhandledException -= OnError;
+        App.Current.Quit(failures == 0 ? 0 : 1);
+    }
+
+    private static void Capture(Window window, string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var dpi = VisualTreeHelper.GetDpi(window);
+            var width = (int)(window.ActualWidth * dpi.DpiScaleX);
+            var height = (int)(window.ActualHeight * dpi.DpiScaleY);
+            var bitmap = new RenderTargetBitmap(width, height, dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            // Mica isn't part of the visual tree: paint the theme background under the content.
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.DrawRectangle(new SolidColorBrush(ThemeService.IsDark ? Color.FromRgb(0x20, 0x20, 0x20) : Color.FromRgb(0xF3, 0xF3, 0xF3)), null,
+                    new Rect(0, 0, window.ActualWidth, window.ActualHeight));
+                dc.DrawRectangle(new VisualBrush((Visual)window.Content), null, new Rect(0, 0, window.ActualWidth, window.ActualHeight));
+            }
+            bitmap.Render(visual);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using var file = File.Create(path);
+            encoder.Save(file);
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Self-test screenshot failed", ex);
+        }
+    }
+}

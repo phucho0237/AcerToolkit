@@ -8,3 +8,6 @@ artifacts/
 tools/IconGen/
 installer/bin/
 out/
+
+# Claude Code notes kept on this PC
+CLAUDE.local.md

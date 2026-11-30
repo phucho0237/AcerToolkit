@@ -35,6 +35,19 @@ public partial class UpdateWindow : UiWindow
         };
     }
 
+    /// <summary>
+    /// Empty space between the buttons and the bottom of the window, in pixels (the self-test checks it). SizeToContent
+    /// keeps room for a standard title bar the custom one replaces; the middle row takes that space, not the bottom.
+    /// </summary>
+    public double GapBelowFooter
+    {
+        get
+        {
+            var bottom = _footer.TranslatePoint(new Point(0, _footer.ActualHeight), _root).Y;
+            return _root.ActualHeight - bottom;
+        }
+    }
+
     /// <summary>Shows the prompt, or brings it forward when it's already open.</summary>
     public static void Prompt(UpdateInfo update)
     {

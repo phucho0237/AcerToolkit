@@ -72,6 +72,10 @@ public static class SelfTest
                 var prompt = new UpdateWindow(release);
                 prompt.Show();
                 await Task.Delay(800);
+                var gap = prompt.GapBelowFooter;
+                Log.Write($"Self-test: update window {prompt.ActualWidth:0}x{prompt.ActualHeight:0}, {gap:0.#} px below the buttons");
+                if (gap > 1)
+                    failures++;
                 if (folder is not null)
                     Capture(prompt, Path.Combine(folder, "update.png"));
                 prompt.Close();

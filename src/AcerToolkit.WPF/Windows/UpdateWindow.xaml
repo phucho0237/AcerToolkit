@@ -15,10 +15,10 @@
     WindowCornerPreference="Round"
     WindowStartupLocation="CenterScreen">
 
-    <Grid>
+    <Grid x:Name="_root">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -88,6 +88,7 @@
         </StackPanel>
 
         <Border
+            x:Name="_footer"
             Grid.Row="2"
             Padding="24,16"
             Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"

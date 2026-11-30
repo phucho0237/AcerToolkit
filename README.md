@@ -5,7 +5,7 @@ A lightweight, open-source replacement for **NitroSense** on the **Acer Nitro 5 
 [![Latest release](https://img.shields.io/github/v/release/phucho0237/AcerToolkit)](https://github.com/phucho0237/AcerToolkit/releases/latest)
 [![License](https://img.shields.io/github/license/phucho0237/AcerToolkit)](LICENSE)
 
-Fans, power modes, the RGB keyboard, battery care and more in one small app that talks to the laptop's firmware directly. The hardware protocol comes from [OpenSense](https://github.com/archivesteak/opensense); the look comes from [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit).
+Fans, power modes, the RGB keyboard, battery care and more in one small app that talks to the laptop's firmware directly. It builds on two open-source projects, [OpenSense](https://github.com/archivesteak/opensense) and [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit); see [Acknowledgements](#acknowledgements).
 
 > [!IMPORTANT]
 > Acer Toolkit is made for the **AN515-57 only**. On other laptops it starts, shows a warning and turns off whatever the firmware doesn't answer.
@@ -166,10 +166,36 @@ git push origin v1.1.0
 - `src/AcerToolkit.WPF`: the UI, built with WPF UI 2.1.
 - `installer/`: the WiX MSI and the `Setup.exe` bundle.
 
-## Credits and license
+## Acknowledgements
 
-- [OpenSense](https://github.com/archivesteak/opensense) (GPL-3.0): the Acer gaming WMI protocol, and the keyboard service's design.
-- [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit) (GPL-3.0): the UI design.
-- [WPF UI](https://github.com/lepoco/wpfui) (MIT), [PixiEditor ColorPicker](https://github.com/PixiEditor/ColorPicker) (MIT), and the [PawnIO](https://pawnio.eu/) IntelMSR module (LGPL-2.1).
+Acer Toolkit wouldn't exist without these two projects. Like Acer Toolkit, both are free software under the GNU General Public License v3.0.
 
-Acer Toolkit is licensed under the [GNU General Public License v3.0](LICENSE). It isn't affiliated with Acer. Acer, Nitro and NitroSense are trademarks of Acer Inc. Use it at your own risk.
+### OpenSense
+
+> [**OpenSense**](https://github.com/archivesteak/opensense) by **archivesteak**: an open-source replacement for NitroSense and PredatorSense on Acer Nitro and Predator laptops.
+> Licensed under the GNU General Public License v3.0 or later.
+
+Acer Toolkit's hardware support is adapted from OpenSense. That covers the Acer gaming WMI protocol (`AcerGamingFunction`) and, built on it, the power modes, fans, keyboard lighting, battery, sensors, GPU overclock, boot logo and NitroSense key. The keyboard service is modelled on OpenSense's service. Each source file adapted from OpenSense says so in its header.
+
+### Lenovo Legion Toolkit
+
+> [**Lenovo Legion Toolkit**](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit) (LLT), created by **Bartosz Cichecki** and maintained by the **LenovoLegionToolkit-Team**: a Windows utility for Lenovo gaming laptops that replaces Lenovo Vantage, Legion Zone and Legion Space.
+> Licensed under the GNU General Public License v3.0.
+
+Acer Toolkit's interface follows LLT's design: the layout and pages, the cards, the dashboard, the on-screen notices, and starting elevated at sign-in through a scheduled task.
+
+### Other components
+
+| Component | Author | Licence | Used for |
+| --- | --- | --- | --- |
+| [WPF UI](https://github.com/lepoco/wpfui) | lepo.co | MIT | Fluent controls and windows |
+| [PixiEditor ColorPicker](https://github.com/PixiEditor/ColorPicker) | PixiEditor | MIT | The keyboard colour picker |
+| [PawnIO](https://pawnio.eu/) IntelMSR module | namazso | LGPL-2.1 | The precise CPU temperature |
+
+## License
+
+Copyright © Acer Toolkit contributors.
+
+Acer Toolkit is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License v3.0](LICENSE). It is distributed in the hope that it will be useful, but **without any warranty**. Use it at your own risk.
+
+Acer Toolkit is an independent project. It isn't affiliated with or endorsed by Acer, Lenovo, or the authors of OpenSense or Lenovo Legion Toolkit. Acer, Nitro and NitroSense are trademarks of Acer Inc.; Lenovo and Legion are trademarks of Lenovo.

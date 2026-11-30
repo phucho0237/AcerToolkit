@@ -66,14 +66,14 @@
 
         <wpfui:CardControl Icon="Code24">
             <wpfui:CardControl.Header>
-                <controls:CardHeader Title="OpenSense" Subtitle="The Acer gaming WMI protocol, sensors, fans, keyboard and battery control are based on OpenSense (GPL-3.0)." />
+                <controls:CardHeader Title="OpenSense, by archivesteak" Subtitle="Acer Toolkit's hardware support is adapted from OpenSense: the Acer gaming WMI protocol, power modes, fans, keyboard lighting, battery, sensors, GPU overclock and boot logo, and the keyboard service. Used under the GNU GPL v3.0 or later." />
             </wpfui:CardControl.Header>
             <wpfui:Button Click="Link_Click" Content="GitHub" Tag="https://github.com/archivesteak/opensense" />
         </wpfui:CardControl>
 
         <wpfui:CardControl Icon="Heart24">
             <wpfui:CardControl.Header>
-                <controls:CardHeader Title="Lenovo Legion Toolkit" Subtitle="The look and layout follow Lenovo Legion Toolkit (GPL-3.0)." />
+                <controls:CardHeader Title="Lenovo Legion Toolkit, by Bartosz Cichecki and the LenovoLegionToolkit-Team" Subtitle="Acer Toolkit's interface follows the design of Lenovo Legion Toolkit: its layout, pages, cards and on-screen notices. Lenovo Legion Toolkit is licensed under the GNU GPL v3.0." />
             </wpfui:CardControl.Header>
             <wpfui:Button Click="Link_Click" Content="GitHub" Tag="https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit" />
         </wpfui:CardControl>
@@ -87,7 +87,7 @@
 
         <wpfui:CardControl Icon="DocumentText24">
             <wpfui:CardControl.Header>
-                <controls:CardHeader Title="License" Subtitle="Acer Toolkit is free software under the GNU General Public License v3.0. It comes with no warranty. Acer, Nitro and NitroSense are trademarks of Acer Inc.; this project is not affiliated with Acer." />
+                <controls:CardHeader Title="License" Subtitle="Acer Toolkit is free software under the GNU General Public License v3.0. It comes with no warranty. It is an independent project, not affiliated with or endorsed by Acer, Lenovo, or the authors of OpenSense or Lenovo Legion Toolkit. Acer, Nitro and NitroSense are trademarks of Acer Inc.; Lenovo and Legion are trademarks of Lenovo." />
             </wpfui:CardControl.Header>
             <wpfui:Button Click="Link_Click" Content="Source" Tag="https://github.com/phucho0237/AcerToolkit" />
         </wpfui:CardControl>

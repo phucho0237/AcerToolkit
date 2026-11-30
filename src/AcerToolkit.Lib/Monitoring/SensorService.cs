@@ -64,6 +64,7 @@ public sealed class SensorService : IDisposable
     private IntelPackageSensor? _intel;
     private bool _intelTried;
     private (double Pl1, double Pl2)? _powerLimits;
+    private bool _powerLimitsMissing;
     private Nvml? _nvml;
     private bool _nvmlTried;
     private PdhQuery? _pdh;
@@ -161,10 +162,15 @@ public sealed class SensorService : IDisposable
                 source = CpuTemperatureSource.PawnIO;
                 limit = _intel.Limit;
             }
-            if (_intel?.ReadPowerLimits() is { } power && power != _powerLimits)
+            if (_intel is not null)
             {
-                _powerLimits = power;
-                Log.Write($"CPU power limits: PL1 {power.Pl1:0.#} W, PL2 {power.Pl2:0.#} W");
+                var power = _intel.ReadPowerLimits();
+                if (power is not null && power != _powerLimits)
+                    Log.Write($"CPU power limits: PL1 {power.Value.Pl1:0.#} W, PL2 {power.Value.Pl2:0.#} W");
+                else if (power is null && !_powerLimitsMissing)
+                    Log.Write($"CPU power limits: not available, {_intel.PowerLimitsError}");
+                _powerLimitsMissing = power is null;
+                _powerLimits = power ?? _powerLimits;
             }
         }
         if (cpuTemp is null && Sensor(SensorId.CpuTemperature) is { } ec and > 0)

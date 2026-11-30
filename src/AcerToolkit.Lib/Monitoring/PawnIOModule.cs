@@ -186,10 +186,21 @@ internal sealed class IntelPackageSensor : IDisposable
     /// The package power limits PL1 (long term) and PL2 (short term) in watts, from the MSR. The firmware's power modes
     /// should move these; Intel DTT can also set limits elsewhere (MMIO), which this doesn't see.
     /// </summary>
+    /// <summary>Why <see cref="ReadPowerLimits"/> last returned null.</summary>
+    public string? PowerLimitsError { get; private set; }
+
     public (double Pl1, double Pl2)? ReadPowerLimits()
     {
-        if (_module.Call("ioctl_read_msr", RaplPowerUnit) is not { } unit || _module.Call("ioctl_read_msr", PackagePowerLimit) is not { } limit)
+        if (_module.Call("ioctl_read_msr", RaplPowerUnit) is not { } unit)
+        {
+            PowerLimitsError = "MSR 0x606 (power unit) can't be read";
             return null;
+        }
+        if (_module.Call("ioctl_read_msr", PackagePowerLimit) is not { } limit)
+        {
+            PowerLimitsError = "MSR 0x610 (package power limit) can't be read";
+            return null;
+        }
         var watts = 1.0 / (1 << (int)(unit & 0xF));
         return ((limit & 0x7FFF) * watts, ((limit >> 32) & 0x7FFF) * watts);
     }

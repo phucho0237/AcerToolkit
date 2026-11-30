@@ -36,6 +36,7 @@ public sealed class AcerController : IDisposable
     private readonly ProcessWatcher _processes = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool? _lastOnAc;
+    private int _fanChecks;
     private bool _started;
     private bool _adoptedLighting;
 
@@ -88,7 +89,11 @@ public sealed class AcerController : IDisposable
             if (Ready)
                 CheckPowerSource();
             if (Ready && Capabilities.FanControl)
+            {
                 Fans.OnSensors(snapshot);
+                if (++_fanChecks % 5 == 0)
+                    Fans.Verify(snapshot); // every 5 s
+            }
             if (Ready)
                 SyncGpuClocks(snapshot);
         };

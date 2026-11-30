@@ -24,6 +24,8 @@ public sealed class FanController
     private readonly Dictionary<FanId, double> _curveTemperature = [];
     private FanBehavior? _sentBehavior;
     private bool _antiThrottle;
+    /// <summary>Resets in a row that <see cref="Verify"/> undid; it gives up after 3 until the fans are next applied.</summary>
+    private int _verifyResets;
 
     public FanController(AcerDevice device, Func<FanSettings> settings)
     {
@@ -48,6 +50,7 @@ public sealed class FanController
     {
         lock (_gate)
         {
+            _verifyResets = 0;
             _sentBehavior = null;
             _sentBoost.Clear();
             _curveTemperature.Clear();
@@ -64,6 +67,35 @@ public sealed class FanController
             changed = Update(snapshot, force: false);
         if (changed)
             StateChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Reads back what the firmware does with the fans and sets them again if it changed them on its own: it puts them
+    /// back to Auto on a power mode change, and around a plug-in or unplug (issue #2).
+    /// </summary>
+    public void Verify(SensorSnapshot snapshot)
+    {
+        bool reset;
+        lock (_gate)
+        {
+            if (_sentBehavior is not { } sent || _verifyResets >= 3)
+                return;
+            var cpu = _device.GetFanBehavior(FanChannel.Cpu);
+            var gpu = _device.GetFanBehavior(FanChannel.Gpu);
+            reset = cpu is { } c && c != sent || gpu is { } g && g != sent;
+            if (!reset)
+            {
+                _verifyResets = 0;
+                return;
+            }
+            if (++_verifyResets == 3)
+                Log.Write("Fans: the firmware keeps changing them; no more checks until the fan mode is set again");
+            Log.Write($"Fans: the firmware switched them to {cpu?.ToString() ?? "?"}/{gpu?.ToString() ?? "?"}; setting {sent} again");
+            _sentBehavior = null;
+            _sentBoost.Clear();
+            Update(snapshot, force: true);
+        }
+        StateChanged?.Invoke();
     }
 
     private bool Update(SensorSnapshot snapshot, bool force)
@@ -182,9 +214,9 @@ public sealed class FanController
     {
         lock (_gate)
         {
-            var mode = _settings().Mode;
-            // Max and Custom are kept by the firmware on their own; a curve needs Acer Toolkit, so it falls back to Auto.
-            if (mode == FanMode.Curve || _antiThrottle)
+            // Always Auto: a fixed Custom speed or Max would stay without anything watching the temperature, and a curve
+            // needs Acer Toolkit. The fan mode comes back at the next start.
+            if (_sentBehavior is not FanBehavior.Auto || _antiThrottle)
                 _device.SetFanBehavior((FanChannel.Cpu, FanBehavior.Auto), (FanChannel.Gpu, FanBehavior.Auto));
             _antiThrottle = false;
             _sentBehavior = null;

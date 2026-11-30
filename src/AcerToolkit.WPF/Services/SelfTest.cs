@@ -69,12 +69,13 @@ public static class SelfTest
             {
                 var release = new AcerToolkit.Lib.Updates.UpdateInfo(new AcerToolkit.Lib.Updates.AppVersion(9, 9, 9, ""), "v9.9.9",
                     AcerToolkit.Lib.Updates.Updater.ReleasesPage, null, null);
-                var prompt = new UpdateWindow(release);
-                prompt.Show();
+                var prompt = UpdateWindow.Prompt(release);
                 await Task.Delay(800);
                 var gap = prompt.GapBelowFooter;
-                Log.Write($"Self-test: update window {prompt.ActualWidth:0}x{prompt.ActualHeight:0}, {gap:0.#} px below the buttons");
-                if (gap > 1)
+                var above = prompt.Owner == Application.Current.MainWindow;
+                Log.Write($"Self-test: update window {prompt.ActualWidth:0}x{prompt.ActualHeight:0}, {gap:0.#} px below the buttons, " +
+                    $"{(above ? "kept above" : "NOT kept above")} the main window");
+                if (gap > 1 || !above)
                     failures++;
                 if (folder is not null)
                     Capture(prompt, Path.Combine(folder, "update.png"));

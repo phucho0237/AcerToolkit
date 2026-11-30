@@ -5,6 +5,7 @@
     xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Update Acer Toolkit"
     Width="520"
+    MinHeight="0"
     ExtendsContentIntoTitleBar="True"
     Icon="pack://application:,,,/Assets/icon.ico"
     ResizeMode="NoResize"

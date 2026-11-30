@@ -36,8 +36,8 @@ public partial class UpdateWindow : UiWindow
     }
 
     /// <summary>
-    /// Empty space between the buttons and the bottom of the window, in pixels (the self-test checks it). SizeToContent
-    /// keeps room for a standard title bar the custom one replaces; the middle row takes that space, not the bottom.
+    /// Empty space between the buttons and the bottom of the window, in pixels (the self-test checks it). WPF-UI's window
+    /// style has a minimum height of 320, taller than this prompt, hence MinHeight="0" in the XAML.
     /// </summary>
     public double GapBelowFooter
     {
@@ -49,17 +49,43 @@ public partial class UpdateWindow : UiWindow
     }
 
     /// <summary>Shows the prompt, or brings it forward when it's already open.</summary>
-    public static void Prompt(UpdateInfo update)
+    public static UpdateWindow Prompt(UpdateInfo update)
     {
         if (_open is not null)
         {
             _open.Activate();
-            return;
+            return _open;
         }
         Log.Write($"Update: asking about {update.Version}");
         _open = new UpdateWindow(update);
+        if (Application.Current.MainWindow is MainWindow { IsVisible: true } main)
+        {
+            _open.Owner = main;
+            _open.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        }
         _open.Show();
         _open.Activate();
+        return _open;
+    }
+
+    /// <summary>Keeps the prompt above the main window, also when the window is opened after the prompt.</summary>
+    public static void KeepAbove(Window main)
+    {
+        if (_open is not null && _open.Owner != main && main.IsVisible)
+            _open.Owner = main;
+    }
+
+    /// <summary>
+    /// The main window is going to the tray: closing an owner closes the windows it owns, so the prompt is let go first
+    /// and stays open on its own.
+    /// </summary>
+    public static void Release(Window main)
+    {
+        if (_open is null || _open.Owner != main)
+            return;
+        _open.Owner = null;
+        _open.Show();
+        _open.WindowState = WindowState.Normal;
     }
 
     private void ShowProgress()

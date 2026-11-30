@@ -64,6 +64,7 @@ public partial class MainWindow : UiWindow
         if (_releasing)
             return;
         _releasing = true;
+        UpdateWindow.Release(this);
         Hide();
         Close();
     }
@@ -96,6 +97,7 @@ public partial class MainWindow : UiWindow
         if (_releasing || AppServices.Settings.MinimizeToTrayOnClose)
         {
             _releasing = true; // let it close: the app stays in the tray (ShutdownMode is OnExplicitShutdown)
+            UpdateWindow.Release(this);
             return;
         }
         e.Cancel = true;

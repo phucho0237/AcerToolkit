@@ -75,7 +75,7 @@ Send the results with the **[test report form](https://github.com/phucho0237/Ace
 | 5.6 | Turn on backlight auto-off, then don't type for 30 seconds. | The backlight turns off, and comes back when you type. |
 | 5.7 | Turn on Windows key lock. | The Windows key does nothing until you turn it off. |
 | 5.8 | Sleep and wake the laptop, then wait 15 seconds. | The active preset comes back and stays. |
-| 5.9 | Turn on **Start with Windows**. In `services.msc`, check that **Acer Toolkit** is *Running* and *Automatic*, and that its *Path to executable* is `AcerToolkit.Service.exe`. Then shut down and power on, restart, and sleep and wake. | The keyboard is red from power-on (that's the firmware) and switches to your preset while Windows is still loading, before the lock screen. **Send the log lines that start with "Keyboard service:"**, which say how long each step took. |
+| 5.9 | Turn on **Start with Windows**. In `services.msc`, check that **Acer Toolkit** is *Running* and *Automatic*, and that its *Path to executable* is `AcerToolkit.Service.exe`. Then shut down and power on, restart, and sleep and wake. | The keyboard is red from power-on (that's the firmware) and switches to your preset by the lock screen, after a shutdown too. The log has a "sending preset" line and four "sending it again" lines each time. **Send the log lines that start with "Keyboard service:"**, and say which of them the keys changed at, if you can tell. |
 
 ## 6. Battery
 

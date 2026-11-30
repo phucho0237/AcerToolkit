@@ -23,8 +23,22 @@ public static class Autostart
     {
         if (!EnableLogonTask(executable))
             return false;
-        InstallService(executable, settingsPath);
+        // Started now too, not only at the next boot, so it is running (and services.msc says so) straight away.
+        if (InstallService(executable, settingsPath))
+            StartService();
         return true;
+    }
+
+    private static void StartService()
+    {
+        try
+        {
+            ServiceManager.Start(KeyboardService.Name);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception or global::System.ServiceProcess.TimeoutException)
+        {
+            Log.Write("The keyboard service could not be started", ex);
+        }
     }
 
     /// <summary>

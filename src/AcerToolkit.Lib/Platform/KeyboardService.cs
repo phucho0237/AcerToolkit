@@ -36,12 +36,12 @@ public sealed class KeyboardService : ServiceBase
     private static readonly TimeSpan FirmwareWait = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// The keyboard may put its own lighting back a few seconds after a power-on, as it does after sleep: it's read once a
-    /// second for this long and the preset sent again if it changed.
+    /// When the preset is sent again after the first send, whatever the keyboard reads back (as OpenSense sends everything
+    /// again after waking). After a power-on from off, the firmware takes the first send, and reads it back, while the keys
+    /// still show its own red until a later write (issue #2: the app's, at sign-in, about 11 s later). A restart doesn't
+    /// need them, as the keyboard stays powered, but they do no harm.
     /// </summary>
-    private static readonly TimeSpan Watch = TimeSpan.FromSeconds(12);
-
-    private const int MaxResends = 3;
+    private static readonly TimeSpan[] Resends = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(9), TimeSpan.FromSeconds(15)];
 
     private readonly string _settingsPath;
     private readonly AutoResetEvent _wake = new(false);
@@ -152,7 +152,7 @@ public sealed class KeyboardService : ServiceBase
         }
     }
 
-    /// <param name="stop">Ends the wait for the firmware and the watch early.</param>
+    /// <param name="stop">Ends the wait for the firmware and the resends early.</param>
     private static void SendLighting(string settingsPath, string reason, Func<bool> stop)
     {
         var started = Stopwatch.StartNew();
@@ -177,19 +177,16 @@ public sealed class KeyboardService : ServiceBase
             $"after {started.Elapsed.TotalSeconds:0.0} s");
         controller.Apply(wanted);
 
-        var watch = Stopwatch.StartNew();
-        var resends = 0;
-        while (watch.Elapsed < Watch && !stop())
+        var sent = Stopwatch.StartNew();
+        foreach (var at in Resends)
         {
-            Thread.Sleep(1000);
-            if (controller.Read() is not { } shown || KeyboardController.SameLighting(shown, wanted))
-                continue;
-            if (++resends > MaxResends)
+            while (sent.Elapsed < at)
             {
-                Log.Write("Keyboard service: the keyboard keeps changing it back; leaving it to Acer Toolkit");
-                break;
+                if (stop())
+                    return;
+                Thread.Sleep(250);
             }
-            Log.Write($"Keyboard service: the keyboard changed it back after {watch.Elapsed.TotalSeconds:0} s; sending it again");
+            Log.Write($"Keyboard service: sending it again, {at.TotalSeconds:0} s after the first");
             controller.Apply(wanted);
         }
     }

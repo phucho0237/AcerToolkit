@@ -15,8 +15,8 @@ namespace AcerToolkit.WPF.Services;
 /// </summary>
 public sealed class UpdateService
 {
-    /// <summary>A few seconds after start, so the window and the firmware come first.</summary>
-    private static readonly TimeSpan FirstCheck = TimeSpan.FromSeconds(10);
+    /// <summary>Right after start: the check runs in the background and doesn't hold anything up.</summary>
+    private static readonly TimeSpan FirstCheck = TimeSpan.FromMilliseconds(200);
 
     /// <summary>At sign-in the network may not be up yet: a failed check is tried again soon.</summary>
     private static readonly TimeSpan Retry = TimeSpan.FromMinutes(2);

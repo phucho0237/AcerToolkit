@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: Acer Toolkit version
-      description: Shown in About, for example 1.0.0.
+      description: Shown in About, for example 1.1.0-beta.1.
     validations:
       required: true
   - type: textarea
@@ -24,70 +24,81 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: startup
+    id: installer
     attributes:
-      label: 1. Start-up
-      options: [Pass, Fail, Not tried]
+      label: 1. Install and the service
+      options: [Pass, Fail, Partly, Not tried, Used the portable zip]
     validations:
       required: true
   - type: dropdown
+    id: startup
+    attributes:
+      label: 2. Start-up
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: boot
+    attributes:
+      label: 3. Boot, restart and sleep
+      description: Did your keyboard preset, power mode and fan mode come back before the lock screen?
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
     id: sensors
     attributes:
-      label: 2. Sensors
+      label: 4. Sensors
       options: [Pass, Fail, Partly, Not tried]
   - type: dropdown
     id: power
     attributes:
-      label: 3. Power modes
+      label: 5. Power modes
       options: [Pass, Fail, Partly, Not tried]
   - type: dropdown
     id: fans
     attributes:
-      label: 4. Fans
+      label: 6. Fans
       options: [Pass, Fail, Partly, Not tried]
   - type: dropdown
     id: keyboard
     attributes:
-      label: 5. Keyboard
+      label: 7. Keyboard
       options: [Pass, Fail, Partly, Not tried]
   - type: dropdown
     id: battery
     attributes:
-      label: 6. Battery
+      label: 8. Battery
       options: [Pass, Fail, Partly, Not tried]
   - type: dropdown
     id: display
     attributes:
-      label: 7. Display and graphics
+      label: 9. Display and graphics
+      options: [Pass, Fail, Partly, Not tried]
+  - type: dropdown
+    id: overclock
+    attributes:
+      label: 9.5–9.7. GPU overclock
       options: [Pass, Fail, Partly, Not tried]
   - type: dropdown
     id: bootlogo
     attributes:
-      label: 7.8 / 7.9. Boot logo
+      label: 9.8 / 9.9. Boot logo
       description: Is there a Boot logo card under Settings → Firmware, and did your picture show at power-on?
       options: [Card shown and picture worked, Card shown and not tried, Card shown but picture didn't show, No Boot logo card]
   - type: dropdown
-    id: overclock
-    attributes:
-      label: 7.5–7.7. GPU overclock
-      options: [Pass, Fail, Partly, Not tried]
-  - type: dropdown
     id: app
     attributes:
-      label: 8. App behaviour
+      label: 10. App behaviour
       options: [Pass, Fail, Partly, Not tried]
   - type: dropdown
-    id: installer
+    id: updates
     attributes:
-      label: 9. Installer
-      options: [Pass, Fail, Partly, Not tried, Used the portable zip]
+      label: 11. Updates and uninstalling
+      options: [Pass, Fail, Partly, Not tried]
   - type: textarea
     id: details
     attributes:
       label: Details
-      description: Anything that failed or looked odd, with the check number (for example "5.1, zones 2 and 3 are swapped"). Include benchmark scores from 3.2.
+      description: Anything that failed or looked odd, with the check number (for example "7.1, zones 2 and 3 are swapped"). Include the benchmark scores from 5.2.
   - type: textarea
     id: log
     attributes:
-      label: Log
-      description: Drag log.txt here, or paste the end of it (Settings → Log and settings folder).
+      label: Logs
+      description: Drag both log.txt files here, or paste their ends (Settings → Troubleshooting → Logs and settings → Service, then App).

@@ -71,7 +71,12 @@ jobs:
           # download notes. A version without a section gets only the download notes.
           $v = '${{ steps.version.outputs.version }}'
           $changelog = (Get-Content CHANGELOG.md -Raw) -replace "`r", ''
-          $m = [regex]::Match($changelog, '(?ms)^## ' + [regex]::Escape($v) + '\b[^\n]*\n(.*?)(?=^## |\z)')
+          # A pre-release (1.0.2-beta.1) without its own section uses its version's (## 1.0.2).
+          $m = $null
+          foreach ($name in @($v, ($v -split '-')[0]) | Select-Object -Unique) {
+            $m = [regex]::Match($changelog, '(?ms)^## ' + [regex]::Escape($name) + '(?=[ \n])[^\n]*\n(.*?)(?=^## |\z)')
+            if ($m.Success) { break }
+          }
           $notes = if ($m.Success) { $m.Groups[1].Value.Trim() + "`n`n---`n`n" } else { '' }
           $notes += @'
           For the **Acer Nitro 5 AN515-57** only.

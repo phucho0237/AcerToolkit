@@ -9,16 +9,27 @@ using AcerToolkit.Lib.Updates;
 namespace AcerToolkit.WPF.Services;
 
 /// <summary>
-/// Looks for a newer release once a day (a minute after start, then every 24 hours), announces it once with a notice, and
-/// installs it when asked: Setup.exe for an installed copy, the zip's files for a portable one, then a restart.
+/// With automatic updates on, looks for a newer release each time Acer Toolkit starts (and once a day while it runs) and
+/// asks about it (<see cref="Windows.UpdateWindow"/>) unless the user skipped that version. Installs it when asked:
+/// Setup.exe for an installed copy, the zip's files for a portable one, then a restart.
 /// </summary>
 public sealed class UpdateService
 {
-    private static readonly TimeSpan FirstCheck = TimeSpan.FromMinutes(1);
+    /// <summary>A few seconds after start, so the window and the firmware come first.</summary>
+    private static readonly TimeSpan FirstCheck = TimeSpan.FromSeconds(10);
+
+    /// <summary>At sign-in the network may not be up yet: a failed check is tried again soon.</summary>
+    private static readonly TimeSpan Retry = TimeSpan.FromMinutes(2);
+
     private static readonly TimeSpan Interval = TimeSpan.FromHours(24);
+    private const int MaxRetries = 5;
 
     private readonly DispatcherTimer _timer = new();
     private bool _busy;
+    private int _retries;
+
+    /// <summary>The version already asked about since this start ("Update later" waits for the next start).</summary>
+    private AppVersion? _asked;
 
     public UpdateService()
     {
@@ -30,8 +41,13 @@ public sealed class UpdateService
         _timer.Tick += async (_, _) =>
         {
             _timer.Interval = Interval;
-            if (AppServices.Settings.CheckForUpdates)
-                await CheckAsync(announce: true);
+            if (!AppServices.Settings.CheckForUpdates)
+                return;
+            await CheckAsync(prompt: true);
+            if (Error is not null && _retries++ < MaxRetries)
+                _timer.Interval = Retry;
+            else if (Error is null)
+                _retries = 0;
         };
     }
 
@@ -51,6 +67,9 @@ public sealed class UpdateService
 
     public bool Busy => _busy;
 
+    /// <summary>The user chose "Skip this version" for <see cref="Available"/>.</summary>
+    public bool AvailableSkipped => Available is { } u && AppServices.Settings.SkippedUpdate == u.Version.ToString();
+
     /// <summary>Raised on the UI thread whenever anything above changed.</summary>
     public event Action? Changed;
 
@@ -60,7 +79,8 @@ public sealed class UpdateService
         _timer.Start();
     }
 
-    public async Task CheckAsync(bool announce)
+    /// <param name="prompt">Ask about a new version (not one skipped or already asked about since this start).</param>
+    public async Task CheckAsync(bool prompt)
     {
         if (_busy)
             return;
@@ -73,11 +93,10 @@ public sealed class UpdateService
             Available = await Updater.CheckAsync(Current, Flavor, settings.IncludeBetaUpdates || Current.IsPrerelease);
             LastChecked = DateTime.Now;
             Log.Write(Available is { } u ? $"Update: {u.Version} is available ({u.Asset?.Name ?? "no download for this copy"})" : $"Update: {Current} is the newest");
-            if (announce && Available is { } update && settings.AnnouncedUpdate != update.Version.ToString())
+            if (prompt && Available is { } update && !AvailableSkipped && update.Version != _asked)
             {
-                AppServices.Store.Update(s => s.AnnouncedUpdate = update.Version.ToString());
-                AppServices.Osd?.Show(new AppNotification(NotificationKind.Info, $"Acer Toolkit {update.Version} is available",
-                    "Update from the tray menu or Settings."));
+                _asked = update.Version;
+                Windows.UpdateWindow.Prompt(update);
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException
@@ -135,10 +154,18 @@ public sealed class UpdateService
         }
     }
 
-    /// <summary>Shows the update in Settings, from the tray menu.</summary>
-    public static void ShowInSettings()
+    /// <summary>"Skip this version": no more prompts until a newer one is out. Settings still offers it.</summary>
+    public void Skip(AppVersion version)
     {
-        AppServices.ShowMainWindow();
-        Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Windows.MainWindow.Navigate("settings"));
+        Log.Write($"Update: skipping {version}");
+        AppServices.Store.Update(s => s.SkippedUpdate = version.ToString());
+        Changed?.Invoke();
+    }
+
+    /// <summary>The prompt again, from the tray menu or Settings.</summary>
+    public void ShowPrompt()
+    {
+        if (Available is { } update)
+            Windows.UpdateWindow.Prompt(update);
     }
 }

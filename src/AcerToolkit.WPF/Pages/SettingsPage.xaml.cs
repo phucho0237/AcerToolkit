@@ -199,6 +199,7 @@ public partial class SettingsPage : UiPage
         _updateHeader.Subtitle = updates.Progress is { } p ? $"Downloading {available?.Version}: {p:0%}"
             : updates.Busy ? "Checking for updates…"
             : available is { Asset: null } ? $"Version {available.Version} is out, but has no {Updater.AssetName(updates.Flavor, available.Version)}. Download it from GitHub."
+            : updates.AvailableSkipped ? $"Version {available!.Version} is available. You skipped it, so Acer Toolkit doesn't ask about it; Update still installs it."
             : available is not null ? $"Version {available.Version} is available. {(updates.Flavor == Lib.Updates.AppFlavor.Installed ? "Its installer runs on its own" : "Its files replace these")}, then Acer Toolkit starts again."
             : updates.LastChecked is { } at ? $"This is the newest version. Checked at {at:t}."
             : "Not checked yet.";
@@ -216,7 +217,7 @@ public partial class SettingsPage : UiPage
 
     private async void Install_Click(object sender, RoutedEventArgs e) => await AppServices.Updates.InstallAsync();
 
-    private async void CheckNow_Click(object sender, RoutedEventArgs e) => await AppServices.Updates.CheckAsync(announce: false);
+    private async void CheckNow_Click(object sender, RoutedEventArgs e) => await AppServices.Updates.CheckAsync(prompt: false);
 
     private async void Autostart_Click(object sender, RoutedEventArgs e)
     {

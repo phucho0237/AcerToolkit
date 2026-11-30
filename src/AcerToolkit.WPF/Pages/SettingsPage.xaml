@@ -172,7 +172,7 @@
 
         <wpfui:CardControl Icon="CalendarClock24">
             <wpfui:CardControl.Header>
-                <controls:CardHeader Title="Check for updates automatically" Subtitle="Asks GitHub once a day whether a newer version is out. Nothing about you or this laptop is sent." />
+                <controls:CardHeader Title="Automatic updates" Subtitle="Checks GitHub each time Acer Toolkit starts, and once a day while it runs, and asks before installing a new version: Update now, Update later or Skip this version. Nothing about you or this laptop is sent." />
             </wpfui:CardControl.Header>
             <wpfui:ToggleSwitch x:Name="_checkUpdates" Click="Toggle_Click" />
         </wpfui:CardControl>

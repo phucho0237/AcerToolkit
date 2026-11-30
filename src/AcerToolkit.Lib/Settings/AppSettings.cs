@@ -154,12 +154,12 @@ public sealed class AppSettings
     public bool CompactDashboard { get; set; }
 
     // Updates
-    /// <summary>Asks GitHub once a day whether a newer release is out.</summary>
+    /// <summary>Automatic updates: asks GitHub at each start (and once a day) and offers a newer release.</summary>
     public bool CheckForUpdates { get; set; } = true;
     public bool IncludeBetaUpdates { get; set; }
 
-    /// <summary>The newest version already announced with a notice, so each one is announced once.</summary>
-    public string? AnnouncedUpdate { get; set; }
+    /// <summary>"Skip this version": no prompt for this one; a newer one is offered again.</summary>
+    public string? SkippedUpdate { get; set; }
 
     // Keys
     public bool ModeKeyCyclesPowerMode { get; set; } = true;

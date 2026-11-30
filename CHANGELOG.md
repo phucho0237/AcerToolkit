@@ -4,7 +4,7 @@
 
 ### New
 
-- **Updates:** Acer Toolkit asks GitHub once a day whether a newer release is out and shows a notice once. **Update** in Settings → Updates, or in the tray menu, downloads it, checks its SHA-256 against the release, installs it and restarts. An installed copy runs the new `Setup.exe` on its own. A portable copy has its files replaced in place. "Check for updates automatically" and "Include beta versions" are in Settings. Version 1.0.0 has no updater, so 1.0.1 itself still has to be downloaded by hand.
+- **Updates:** with **Automatic updates** on (the default), Acer Toolkit checks GitHub each time it starts, and once a day while it runs. When a newer release is out, it asks: **Update now**, **Update later** (asks again at the next start) or **Skip this version** (no more asks until a newer one). Update now downloads it, checks its SHA-256 against the release, installs it and restarts. An installed copy runs the new `Setup.exe` on its own. A portable copy has its files replaced in place. Settings → Updates has the switch, "Include beta versions", and Update for a skipped version. Version 1.0.0 has no updater, so 1.0.1 itself still has to be downloaded by hand.
 
 ### Fixed
 

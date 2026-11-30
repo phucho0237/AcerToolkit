@@ -62,11 +62,32 @@ public static class SelfTest
             }
             Log.Write($"Self-test: device {(failures == before ? "OK" : "FAILED")}");
         }
+        {
+            // The update prompt, for a made-up release; nothing is downloaded.
+            var before = failures;
+            try
+            {
+                var release = new AcerToolkit.Lib.Updates.UpdateInfo(new AcerToolkit.Lib.Updates.AppVersion(9, 9, 9, ""), "v9.9.9",
+                    AcerToolkit.Lib.Updates.Updater.ReleasesPage, null, null);
+                var prompt = new UpdateWindow(release);
+                prompt.Show();
+                await Task.Delay(800);
+                if (folder is not null)
+                    Capture(prompt, Path.Combine(folder, "update.png"));
+                prompt.Close();
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Self-test: update window", ex);
+                failures++;
+            }
+            Log.Write($"Self-test: update window {(failures == before ? "OK" : "FAILED")}");
+        }
         // ACERTOOLKIT_SELFTEST_UPDATES=check also asks GitHub for a newer release; =install then installs it (on a test copy).
         if (Environment.GetEnvironmentVariable("ACERTOOLKIT_SELFTEST_UPDATES") is "check" or "install")
         {
             var updates = AppServices.Updates;
-            await updates.CheckAsync(announce: false);
+            await updates.CheckAsync(prompt: false);
             var available = updates.Available;
             Log.Write($"Self-test: update check {(updates.Error is null ? "OK" : "FAILED")}: {updates.Flavor} {updates.Current}, " +
                 $"available {available?.Version.ToString() ?? "none"}, download {available?.Asset?.Name ?? "none"}, " +

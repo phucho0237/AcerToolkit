@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 (unreleased)
+
+### Fixed
+
+- The keyboard preset comes on sooner at the sign-in screen, closer to OpenSense ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)). The boot task now starts without loading the app's window code, sends the lighting after two firmware calls instead of the full check, and runs on the earliest events Windows logs at a power-on with Fast Startup. For 12 seconds afterwards it checks the keyboard every second and sends the preset again if the keyboard puts its own lighting back. The log says how long each step took.
+
 ## 1.0.1 (2026-11-30)
 
 **Updating from 1.0.0:** run the 1.0.1 `Setup.exe` over it (it replaces 1.0.0 and keeps your settings), or replace `AcerToolkit.exe` from the portable zip. From 1.0.1 on, Acer Toolkit updates itself.

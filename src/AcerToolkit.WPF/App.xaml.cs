@@ -29,12 +29,6 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        // The SYSTEM task at boot: the keyboard lighting only, no window and no single-instance handshake.
-        if (BootLighting.SettingsPathFrom(e.Args) is { } bootSettings)
-        {
-            Shutdown(BootLighting.Run(bootSettings));
-            return;
-        }
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Write($"Unhandled exception: {args.ExceptionObject}");

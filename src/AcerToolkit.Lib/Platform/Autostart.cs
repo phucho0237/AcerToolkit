@@ -90,7 +90,10 @@ public static class Autostart
 
     /// <summary>
     /// As SYSTEM (S-1-5-18), which needs no one signed in: at boot, and on waking, which also covers a power-on with
-    /// Fast Startup (Windows resumes from hibernation then, so the boot trigger doesn't fire).
+    /// Fast Startup (Windows resumes from hibernation then, so the boot trigger doesn't fire). For waking it listens for
+    /// the earliest events: Kernel-Boot 27 (logged as the system starts, also with Fast Startup) and Kernel-Power 107
+    /// (resumed); Power-Troubleshooter 1 comes seconds later and is kept as a fallback. Several may fire for one power-on:
+    /// a second run while the first is busy is ignored, and a later one just sends the same lighting.
     /// </summary>
     private static bool EnableBootTask(string executable, string settingsPath) => Create(BootTaskName, BootTaskXml(executable, settingsPath));
 
@@ -99,6 +102,8 @@ public static class Autostart
         const string wake = """
             <QueryList>
               <Query Id="0" Path="System">
+                <Select Path="System">*[System[Provider[@Name='Microsoft-Windows-Kernel-Boot'] and EventID=27]]</Select>
+                <Select Path="System">*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=107]]</Select>
                 <Select Path="System">*[System[Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and EventID=1]]</Select>
               </Query>
             </QueryList>

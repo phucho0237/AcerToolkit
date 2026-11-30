@@ -18,8 +18,13 @@ public static class BootLighting
     /// <summary>How long to wait for WMI, which may still be starting this early.</summary>
     private static readonly TimeSpan FirmwareWait = TimeSpan.FromSeconds(60);
 
-    /// <summary>The keyboard may restore its own lighting a few seconds after a power-on, as it does after sleep.</summary>
-    private static readonly TimeSpan CheckDelay = TimeSpan.FromSeconds(7);
+    /// <summary>
+    /// The keyboard may put its own lighting back a few seconds after a power-on, as it does after sleep: it's read once a
+    /// second for this long and the preset sent again if it changed.
+    /// </summary>
+    private static readonly TimeSpan Watch = TimeSpan.FromSeconds(12);
+
+    private const int MaxResends = 3;
 
     /// <summary>The settings path after <see cref="Argument"/>, or null when the argument isn't there.</summary>
     public static string? SettingsPathFrom(string[] args)
@@ -31,6 +36,7 @@ public static class BootLighting
     /// <returns>The process exit code.</returns>
     public static int Run(string settingsPath)
     {
+        var started = Stopwatch.StartNew();
         if (string.IsNullOrWhiteSpace(settingsPath) || !File.Exists(settingsPath))
             return 1;
         Log.UseDirectory(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!);
@@ -45,22 +51,32 @@ public static class BootLighting
                 return 0;
             var wanted = Wanted(keyboard);
 
-            using var transport = new WmiTransport();
-            var device = WaitForFirmware(transport);
-            if (device is null)
+            using var transport = WaitForFirmware();
+            if (transport is null)
             {
                 Log.Write("Boot lighting: the Acer firmware didn't answer");
                 return 1;
             }
 
-            var controller = new KeyboardController(device);
+            var controller = new KeyboardController(new AcerDevice(transport));
             var preset = keyboard.ActivePreset;
-            Log.Write($"Boot lighting: sending {(preset >= 1 && preset <= keyboard.Presets.Count ? $"preset {preset}" : "backlight off")}");
+            Log.Write($"Boot lighting: sending {(preset >= 1 && preset <= keyboard.Presets.Count ? $"preset {preset}" : "backlight off")}, " +
+                $"{started.Elapsed.TotalSeconds:0.0} s after starting");
             controller.Apply(wanted);
-            Thread.Sleep(CheckDelay);
-            if (controller.Read() is { } shown && !KeyboardController.SameLighting(shown, wanted))
+
+            var watch = Stopwatch.StartNew();
+            var resends = 0;
+            while (watch.Elapsed < Watch)
             {
-                Log.Write("Boot lighting: the keyboard changed it back; sending it again");
+                Thread.Sleep(1000);
+                if (controller.Read() is not { } shown || KeyboardController.SameLighting(shown, wanted))
+                    continue;
+                if (++resends > MaxResends)
+                {
+                    Log.Write("Boot lighting: the keyboard keeps changing it back; leaving it to Acer Toolkit");
+                    break;
+                }
+                Log.Write($"Boot lighting: the keyboard changed it back after {watch.Elapsed.TotalSeconds:0} s; sending it again");
                 controller.Apply(wanted);
             }
             return 0;
@@ -84,30 +100,30 @@ public static class BootLighting
         return off;
     }
 
-    /// <summary>The firmware, once it answers and has the RGB keyboard; null after <see cref="FirmwareWait"/>.</summary>
-    private static AcerDevice? WaitForFirmware(WmiTransport transport)
+    /// <summary>
+    /// A connection to the firmware once it answers with a keyboard backlight record; null after <see cref="FirmwareWait"/>.
+    /// Only that one call, not the app's full probe, so the lighting goes out as early as possible.
+    /// </summary>
+    private static WmiTransport? WaitForFirmware()
     {
         var deadline = DateTime.UtcNow + FirmwareWait;
         while (true)
         {
-            // A fresh transport each try: one that found nothing remembers that.
-            var probe = new WmiTransport();
+            // A fresh connection each try: one that found nothing remembers that.
+            var transport = new WmiTransport();
             try
             {
-                var capabilities = DeviceCapabilities.Probe(new AcerDevice(probe));
-                if (capabilities.FirmwarePresent)
-                    return capabilities.RgbKeyboard ? new AcerDevice(transport) : null;
+                var device = new AcerDevice(transport);
+                if (device.IsPresent && device.GetKeyboardBacklight() is not null)
+                    return transport;
             }
             catch (AcerWmiException)
             {
             }
-            finally
-            {
-                probe.Dispose();
-            }
+            transport.Dispose();
             if (DateTime.UtcNow >= deadline)
                 return null;
-            Thread.Sleep(2000);
+            Thread.Sleep(500);
         }
     }
 

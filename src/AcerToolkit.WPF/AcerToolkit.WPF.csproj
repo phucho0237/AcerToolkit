@@ -8,6 +8,8 @@
     <RootNamespace>AcerToolkit.WPF</RootNamespace>
     <AssemblyName>AcerToolkit</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Program.Main, not the one generated from App.xaml: the boot task runs before WPF starts. -->
+    <StartupObject>AcerToolkit.WPF.Program</StartupObject>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);WFO0003</NoWarn>

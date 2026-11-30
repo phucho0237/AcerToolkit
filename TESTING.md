@@ -72,7 +72,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 5.6 | Backlight auto-off on, then don't type for 30 s. | The backlight turns off, and comes back when you type. |
 | 5.7 | Windows key lock on. | The Windows key does nothing. Off brings it back. |
 | 5.8 | Sleep the laptop, then wake it, and wait 15 seconds. | The active preset is restored, if "Restore lighting at start" is on, and stays. |
-| 5.9 | With **Start with Windows** on (start Acer Toolkit once after updating, which adds the task), shut down, power on and wait at the sign-in screen. Then restart. | The active preset shows at the sign-in screen within about 15 s of Windows starting, both times, instead of the firmware's red. The log says "Boot lighting: sending preset N". |
+| 5.9 | With **Start with Windows** on (start Acer Toolkit once after updating, which adds the task), shut down, power on and wait at the sign-in screen. Then restart. | The active preset shows as the sign-in screen appears, both times, instead of the firmware's red. The log says "Boot lighting: sending preset N, X s after starting", and "the keyboard changed it back" if the keyboard reset it afterwards. Send these lines. |
 
 ## 6. Battery
 

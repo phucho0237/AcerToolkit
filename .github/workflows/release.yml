@@ -37,7 +37,9 @@ jobs:
           $common = @('-c', 'Release', '-nologo', "-p:Version=$v", '-p:PublishSingleFile=true', '-p:DebugType=none')
           dotnet publish src/AcerToolkit.WPF @common -o out/app -p:SelfContained=false
           dotnet publish src/AcerToolkit.WPF @common -o out/portable -p:SelfContained=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+            -p:IncludeNativeLibrariesForSelfExtract=true
+          # No EnableCompressionInSingleFile: compressed assemblies are unpacked into private memory, about 80 MB more
+          # in Task Manager. The zip and the MSI compress the exe for download anyway.
 
       - name: UI self-test
         shell: pwsh

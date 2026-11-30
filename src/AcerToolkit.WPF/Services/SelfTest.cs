@@ -21,6 +21,7 @@ public static class SelfTest
         void OnError(object? sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e) => failures++;
         Application.Current.DispatcherUnhandledException += OnError;
         Log.Write("Self-test started");
+        AppServices.ShowMainWindow(); // also when set to start in the tray
         await Task.Delay(1500);
         foreach (var page in Pages)
         {

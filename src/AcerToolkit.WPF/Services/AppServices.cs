@@ -22,8 +22,12 @@ public static class AppServices
 
     public static void ShowMainWindow()
     {
-        if (Application.Current.MainWindow is not { } window)
-            return;
+        // The window only exists while it's open (see MainWindow.ReleaseToTray): build it again when asked.
+        if (Application.Current.MainWindow is not Windows.MainWindow window)
+        {
+            window = new Windows.MainWindow();
+            Application.Current.MainWindow = window;
+        }
         if (!window.IsVisible)
             window.Show();
         if (window.WindowState == WindowState.Minimized)
@@ -34,10 +38,23 @@ public static class AppServices
         window.Focus();
     }
 
+    /// <summary>
+    /// After the window closed to the tray: once the UI is idle, one full compacting collection, so the memory its pages
+    /// held goes back to Windows instead of waiting in the heap for the next garbage collection.
+    /// </summary>
+    public static void ReleaseMemory() =>
+        Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () =>
+        {
+            System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        });
+
     public static void ToggleMainWindow()
     {
-        if (Application.Current.MainWindow is { IsVisible: true, IsActive: true } window && window.WindowState != WindowState.Minimized)
-            window.Hide();
+        if (Application.Current.MainWindow is Windows.MainWindow { IsVisible: true, IsActive: true } window && window.WindowState != WindowState.Minimized)
+            window.ReleaseToTray();
         else
             ShowMainWindow();
     }

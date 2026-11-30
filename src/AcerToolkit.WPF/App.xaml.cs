@@ -118,8 +118,6 @@ public partial class App : Application
         var controller = new AcerController(store);
         AppServices.Controller = controller;
 
-        var window = new MainWindow();
-        MainWindow = window;
         AppServices.Tray = new TrayIcon();
         AppServices.Osd = new OsdService();
         AppServices.Keys = new NitroSenseKey();
@@ -133,8 +131,9 @@ public partial class App : Application
         controller.Notified += n => Dispatcher.BeginInvoke(() => AppServices.Osd?.Show(n));
         controller.Start();
 
+        // Started to the tray: no window at all until it's opened, which saves its memory.
         if (!(minimized || store.Settings.StartMinimized))
-            window.Show();
+            AppServices.ShowMainWindow();
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

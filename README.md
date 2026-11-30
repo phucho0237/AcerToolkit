@@ -18,7 +18,7 @@ A lightweight, open-source replacement for NitroSense on the **Acer Nitro 5 AN51
 
 Other features:
 
-- **Tray icon:** right-click for the power mode, fan mode and keyboard presets.
+- **Tray icon:** right-click for the power mode, fan mode and keyboard presets. Closing the window to the tray frees its memory; it's built again when you open it.
 - **Hardware keys:** the NitroSense key shows or hides the window, and the mode key steps through the power modes.
 - **On-screen notices:** a short notice appears whenever a mode changes.
 - **Preview mode:** start `AcerToolkit.exe --preview` (or set `ACERTOOLKIT_PREVIEW=1`) to see every card on a PC without the Acer firmware. Nothing is sent to the hardware.
@@ -103,6 +103,9 @@ To build the installer, publish the self-contained app, then build the setup pro
 ```powershell
 dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
+
+Leave out `-p:EnableCompressionInSingleFile=true`: the exe gets smaller, but .NET then unpacks every assembly into memory, and Acer Toolkit uses about twice as much RAM (roughly 150 MB instead of 70 MB in Task Manager). The zip and the installer compress the exe for download anyway.
+
 ```powershell
 dotnet build installer\bundle\AcerToolkit.Bundle.wixproj -c Release
 ```

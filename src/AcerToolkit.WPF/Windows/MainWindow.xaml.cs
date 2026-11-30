@@ -45,11 +45,36 @@ public partial class MainWindow : UiWindow
         }
 
         Closing += OnClosing;
+        Closed += OnClosed;
         StateChanged += (_, _) =>
         {
             if (WindowState == WindowState.Minimized && AppServices.Settings.MinimizeToTrayOnClose)
-                Hide();
+                Dispatcher.BeginInvoke(ReleaseToTray);
         };
+    }
+
+    private bool _releasing;
+
+    /// <summary>
+    /// Going to the tray closes the window for real rather than hiding it: its pages, charts and render resources are
+    /// freed (about half of what Acer Toolkit holds), and <see cref="AppServices.ShowMainWindow"/> builds a new one.
+    /// </summary>
+    public void ReleaseToTray()
+    {
+        if (_releasing)
+            return;
+        _releasing = true;
+        Hide();
+        Close();
+    }
+
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        if (_instance == this)
+            _instance = null;
+        if (Application.Current.MainWindow == this)
+            Application.Current.MainWindow = null;
+        AppServices.ReleaseMemory();
     }
 
     private static bool IsNitroSenseRunning()
@@ -68,10 +93,9 @@ public partial class MainWindow : UiWindow
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (AppServices.Settings.MinimizeToTrayOnClose)
+        if (_releasing || AppServices.Settings.MinimizeToTrayOnClose)
         {
-            e.Cancel = true;
-            Hide();
+            _releasing = true; // let it close: the app stays in the tray (ShutdownMode is OnExplicitShutdown)
             return;
         }
         e.Cancel = true;

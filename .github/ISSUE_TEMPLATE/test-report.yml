@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: Acer Toolkit version
-      description: Shown in About, for example 1.0.0-beta.1.
+      description: Shown in About, for example 1.0.0.
     validations:
       required: true
   - type: textarea

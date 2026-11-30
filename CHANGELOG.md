@@ -37,4 +37,5 @@ The first stable release for the **Acer Nitro 5 AN515-57**, after seven betas te
 ### Known limits
 
 - On BIOS V1.22, Quiet and Turbo give about the same CPU score: the CPU's power limits don't change between modes ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
+- Not yet tried on the laptop: the GPU overclock and the `Setup.exe` installer (the tester used the portable zip).
 - English only. Updates come from the Releases page.

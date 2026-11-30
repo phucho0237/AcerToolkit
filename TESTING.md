@@ -1,6 +1,6 @@
 # Testing Acer Toolkit on a Nitro 5 AN515-57
 
-Acer Toolkit's hardware code follows OpenSense's measurements of the AN515-57, but this build has **not yet been run on one**. This list says what to try, what should happen, and what to send back. It takes about 45–60 minutes, and the optional parts take longer.
+Acer Toolkit 1.0.0 passed this list on an AN515-57 with BIOS V1.22 (see [Status](README.md#status) for the few open points). Use it to check a **new build**, a **different BIOS version**, or the parts not yet tried on a real laptop: the **GPU overclock (7.5)** and the **installer (9)**. It says what to try, what should happen, and what to send back. It takes about 45–60 minutes, and the optional parts take longer.
 
 Report with the **[test report form](https://github.com/phucho0237/AcerToolkit/issues/new?template=test-report.yml)**, or open an issue and paste the same details.
 
@@ -40,7 +40,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | # | Do | Expected |
 |---|---|---|
 | 3.1 | Dashboard → Power mode: try each mode listed (Quiet, Balanced, Performance, and Turbo if shown). | A notice appears, and the mode sticks when you leave the page and come back. |
-| 3.2 | Run a CPU benchmark (for example Cinebench) in **Quiet**, then in **Performance**. | Clearly higher CPU power or score in Performance. Write both scores in your report. With PawnIO on, the log has a "CPU power limits" line after each mode change: include those lines too, or the line saying why they aren't available. |
+| 3.2 | Run a CPU benchmark (for example Cinebench) in **Quiet**, then in **Performance**. | Higher CPU power or score in Performance. On BIOS V1.22 the scores are about the same, because the firmware leaves the CPU's power limits alone ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)); on another BIOS, a clear difference is worth reporting. Write both scores in your report. With PawnIO on, the log has a "CPU power limits" line at start and whenever the limits change: include those lines too, or the line saying why they aren't available. |
 | 3.3 | Press the laptop's **Mode** key a few times. | The mode steps through the ones ticked in Settings, with a notice each time. |
 | 3.4 | Turbo, if listed: try it on battery, then plugged in. | It works plugged in. On battery it may be refused, and that's fine. |
 

@@ -128,7 +128,7 @@ git tag v1.0.0-beta.1
 git push origin v1.0.0-beta.1
 ```
 
-A tag with a suffix such as `-beta.1` becomes a pre-release; a plain `v1.0.0` becomes a full release. The version shown in the app comes from the tag.
+A tag with a suffix such as `-beta.1` becomes a pre-release; a plain `v1.0.0` becomes a full release. The version shown in the app comes from the tag. The release text starts with that version's section of [CHANGELOG.md](CHANGELOG.md) (a `## 1.0.0 (date)` heading), so add it before tagging.
 
 ## Files
 

@@ -1,0 +1,40 @@
+# Changelog
+
+## 1.0.0 (2026-11-30)
+
+The first stable release for the **Acer Nitro 5 AN515-57**, after seven betas tested on a real laptop.
+
+### Features
+
+- **Dashboard:** live CPU/GPU load, clocks, temperatures and fan speeds, with quick controls for power mode, fans, CoolBoost, Windows power plan, GPU mode, charge limit, USB charging, refresh rate, overdrive and keyboard.
+- **Fans:** Auto, Max, Custom and Curve, with your own temperature curve for each fan. Double-click to add a point, double-click or right-click to remove one (2 to 12 points), and arrow keys and Delete for the selected point. Anti-throttle and 5-minute charts.
+- **Keyboard:** 4-zone RGB, 4 presets and 8 effects with live preview, read-back from the keyboard, backlight auto-off and Windows key lock.
+- **Battery:** health, cycles and power draw; 80% charge limit, calibration, and USB charging while off.
+- **Actions:** rules for plugging in or unplugging, apps starting or closing, waking and start-up. Refresh-rate rules can pick the screen's **Highest** or **Lowest** rate.
+- **GPU overclock:** NVIDIA core and memory clock offsets for each power mode, put back to 0 when Acer Toolkit closes.
+- **Boot logo:** replace Acer's power-on logo with your own picture, or put Acer's back.
+- **About your device:** model, serial, BIOS, processor, graphics, memory, drives, screens and battery, with a warranty check. Opened by clicking the model in the title bar.
+- **Tray icon**, the **NitroSense key** and **Mode key**, on-screen notices, start with Windows without a UAC prompt, and a Setup.exe installer.
+- **PawnIO** for a precise CPU temperature: optional and off by default, with a download link in Settings.
+- **Preview mode** (`--preview`) shows every card on a PC without the Acer firmware.
+
+### Fixed since the betas
+
+- The "Plugged in" rule now puts the refresh rate back after "On battery" lowered it to 60 Hz ([#1](https://github.com/phucho0237/AcerToolkit/issues/1)).
+- Fans stay on Max, Custom or your curve after a power mode change, a plug-in or a restart. The firmware used to reset them to Auto, and Acer Toolkit now reads them back every 5 seconds and sets them again ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
+- Exiting always hands the fans back to Auto, so they aren't left at a fixed speed with nothing watching the temperature.
+- The keyboard preset comes back after sleep, even when the keyboard restores its own lighting a few seconds after waking ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
+- A power mode the firmware switches by itself after a plug-in is set again.
+- Settings are no longer overwritten with defaults when the file is briefly locked at start-up.
+- The rules for the current power source run once at start-up, not twice.
+- A failed boot logo write keeps the previous logo.
+- Refused GPU offsets are no longer retried every second.
+
+### Memory
+
+- About **70 MB** in Task Manager instead of about 150 MB. The app is no longer packed with single-file compression, which unpacked everything into memory, and the window is freed while Acer Toolkit sits in the tray.
+
+### Known limits
+
+- On BIOS V1.22, Quiet and Turbo give about the same CPU score: the CPU's power limits don't change between modes ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
+- English only. Updates come from the Releases page.

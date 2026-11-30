@@ -43,13 +43,37 @@ public static class Updater
     /// <summary>The previous files of a portable copy, renamed aside while they were still running.</summary>
     private const string OldSuffix = ".acertoolkit-old";
 
+    /// <summary>Setup.exe's entry in Settings → Apps (Inno Setup adds "_is1" to the AppId).</summary>
+    private const string SetupUninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{456F75FE-04FC-40E0-838A-09E10EB1B508}_is1";
+
+    /// <summary>
+    /// Installed when Setup.exe put this copy here: the folder its Settings → Apps entry names (it lets you choose one), or
+    /// Program Files\Acer Toolkit, where the older installer always put it.
+    /// </summary>
     public static AppFlavor DetectFlavor(string exePath, bool selfContained)
     {
-        var installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Acer Toolkit");
         var exeDir = Path.GetDirectoryName(Path.GetFullPath(exePath)) ?? "";
-        if (string.Equals(exeDir.TrimEnd('\\'), installDir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+        var defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Acer Toolkit");
+        if (SameFolder(exeDir, defaultDir) || SetupFolder() is { } setupDir && SameFolder(exeDir, setupDir))
             return AppFlavor.Installed;
         return selfContained ? AppFlavor.Portable : AppFlavor.Lite;
+
+        static bool SameFolder(string a, string b) =>
+            string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? SetupFolder()
+    {
+        try
+        {
+            using var machine = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64);
+            using var key = machine.OpenSubKey(SetupUninstallKey);
+            return key?.GetValue("InstallLocation") is string { Length: > 0 } folder ? folder : null;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
     }
 
     public static string AssetName(AppFlavor flavor, AppVersion version) => flavor switch
@@ -153,13 +177,14 @@ public static class Updater
     }
 
     /// <summary>
-    /// Runs the new Setup.exe without questions (it closes this app through its own --quit step), then starts the
-    /// installed app again. The caller quits right after.
+    /// Runs the new Setup.exe without questions, showing only its progress (it closes this app through its own --quit
+    /// step and keeps the shortcuts chosen before), then starts the installed app again. The caller quits right after.
     /// </summary>
     public static void RunSetup(string setupPath, string exePath)
     {
         // cmd runs them one after the other; this process is elevated, so both are too, without a UAC prompt.
-        var args = $"/d /s /c \"\"{setupPath}\" /passive /norestart & start \"\" \"{exePath}\" {AfterUpdateArgument} {Environment.ProcessId}\"";
+        // Inno Setup's switches. Versions up to 1.0.2-beta.2 pass WiX's /passive, which Inno ignores: they get the wizard.
+        var args = $"/d /s /c \"\"{setupPath}\" /SILENT /SUPPRESSMSGBOXES /NORESTART & start \"\" \"{exePath}\" {AfterUpdateArgument} {Environment.ProcessId}\"";
         Log.Write($"Update: running {Path.GetFileName(setupPath)}");
         using var _ = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), args)
         {

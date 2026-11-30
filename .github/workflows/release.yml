@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a tag such as v1.0.0 builds the app and publishes a GitHub release with three downloads:
-#   AcerToolkit-<version>-Setup.exe      installer (runtime included), Program Files + Start menu
+#   AcerToolkit-<version>-Setup.exe      Inno Setup installer (runtime included), Program Files + shortcuts
 #   AcerToolkit-<version>-portable.zip   runtime included, nothing to install
 #   AcerToolkit-<version>.zip            needs the .NET 10 Desktop Runtime (small)
 # A tag with a suffix (v1.1.0-beta.1) is published as a pre-release.
@@ -48,15 +48,20 @@ jobs:
       - name: Installer
         shell: pwsh
         run: |
-          dotnet build installer/bundle/AcerToolkit.Bundle.wixproj -c Release -nologo `
-            "-p:Version=${{ steps.version.outputs.version }}" "-p:AppDir=$PWD/out/portable/"
+          # Inno Setup (7 for the dark wizard; 6 builds a light one), from Chocolatey when the runner doesn't have it.
+          function Find-Iscc { Get-ChildItem "$env:ProgramFiles\Inno Setup *\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Sort-Object { $_.Directory.Name } | Select-Object -Last 1 }
+          $iscc = Find-Iscc
+          if (-not $iscc) { choco install innosetup -y --no-progress | Out-Null; $iscc = Find-Iscc }
+          "Using $($iscc.FullName)"
+          & $iscc.FullName /Qp "/DVersion=${{ steps.version.outputs.version }}" "/DAppDir=$PWD\out\portable" installer\AcerToolkit.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Package
         shell: pwsh
         run: |
           $v = "${{ steps.version.outputs.version }}"
           New-Item -ItemType Directory dist | Out-Null
-          Copy-Item installer/bundle/bin/Release/AcerToolkit-Setup.exe "dist/AcerToolkit-$v-Setup.exe"
+          Copy-Item installer/bin/AcerToolkit-Setup.exe "dist/AcerToolkit-$v-Setup.exe"
           foreach ($dir in 'out/app', 'out/portable') { Copy-Item LICENSE, README.md, CHANGELOG.md, TESTING.md $dir }
           Compress-Archive out/app/* "dist/AcerToolkit-$v.zip"
           Compress-Archive out/portable/* "dist/AcerToolkit-$v-portable.zip"

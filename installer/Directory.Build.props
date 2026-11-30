@@ -1,2 +1,0 @@
-<!-- Stops the repository's .NET build settings (target framework, runtime) from applying to the WiX project. -->
-<Project />

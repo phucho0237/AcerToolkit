@@ -119,9 +119,11 @@ Send the results with the **[test report form](https://github.com/phucho0237/Ace
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 9.1 | Run `Setup.exe` and click **Launch** at the end. | It installs to `C:\Program Files\Acer Toolkit`, adds a Start menu entry and starts the app. |
-| 9.2 | Install a newer version while the old one is running. | The old one closes and is replaced. Settings → Apps lists Acer Toolkit only once, and your settings are kept. |
-| 9.3 | With Start with Windows on and the fans on **Max**, uninstall from Settings → Apps. | The app closes and the fans go back to Auto. The install folder and the **Acer Toolkit** service are gone, and nothing starts at the next sign-in. |
+| 9.1 | Run `Setup.exe`. Keep the suggested folder, leave **Start menu shortcut** ticked, tick **Desktop shortcut**, and leave **Run Acer Toolkit now** ticked at the end. | It installs to `C:\Program Files\Acer Toolkit`, both shortcuts appear, and the app starts without a second administrator prompt. |
+| 9.2 | Install a newer version while the old one is running. Untick **Desktop shortcut** this time. | It doesn't ask for a folder. The old one closes and is replaced, and the desktop shortcut goes. Settings → Apps lists Acer Toolkit only once, and your settings are kept. |
+| 9.3 | Over a copy installed with the 1.0.1 or 1.0.2-beta `Setup.exe`, with Start with Windows on, install this version. | Settings → Apps lists Acer Toolkit only once. Start with Windows is still on, and your settings are kept. |
+| 9.4 | **Optional:** uninstall, then install again into another folder, such as `D:\Acer Toolkit`. Then Settings → Updates → **Check now**. | It installs and runs from there. Updates offer the installer (not a zip), and in the folder's Properties → Security, only SYSTEM and Administrators can modify it. |
+| 9.5 | With Start with Windows on and the fans on **Max**, uninstall from Settings → Apps. | The app closes and the fans go back to Auto. The install folder and the **Acer Toolkit** service are gone, and nothing starts at the next sign-in. |
 
 ## What to send back
 

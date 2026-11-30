@@ -16,7 +16,7 @@ Get the latest version from [Releases](https://github.com/phucho0237/AcerToolkit
 
 | File | Who it's for |
 | --- | --- |
-| `AcerToolkit-<version>-Setup.exe` | **Most people.** Installs to Program Files and adds a Start menu shortcut. |
+| `AcerToolkit-<version>-Setup.exe` | **Most people.** Installs to Program Files (or a folder you choose), with a Start menu shortcut and, if you tick it, a desktop shortcut. |
 | `AcerToolkit-<version>-portable.zip` | No install: unzip and run `AcerToolkit.exe`. |
 | `AcerToolkit-<version>.zip` | A smaller download that needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). |
 
@@ -119,17 +119,17 @@ dotnet build AcerToolkit.sln -c Release
 
 The app ends up in `src\AcerToolkit.WPF\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`.
 
-To build the installer, publish the self-contained app, then build the setup bundle. WiX comes from NuGet, so there's nothing else to install.
+To build the installer, install [Inno Setup 7](https://jrsoftware.org/isdl.php) (or `winget install JRSoftware.InnoSetup`; Inno Setup 6 also works, without the dark wizard). Then publish the self-contained app and compile the script:
 
 ```powershell
 dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
 ```powershell
-dotnet build installer\bundle\AcerToolkit.Bundle.wixproj -c Release
+& "$env:ProgramFiles\Inno Setup 7\ISCC.exe" /DVersion=1.1.0 installer\AcerToolkit.iss
 ```
 
-This writes `installer\bundle\bin\Release\AcerToolkit-Setup.exe`.
+This writes `installer\bin\AcerToolkit-Setup.exe`. `tools\make-installer-art.ps1` redraws the wizard's images from the app icon.
 
 > [!TIP]
 > Leave out `-p:EnableCompressionInSingleFile=true`. The exe gets smaller, but .NET then unpacks every assembly into memory, which roughly doubles the RAM it uses. The zips and the installer compress the exe anyway.
@@ -164,7 +164,7 @@ git push origin v1.1.0
   - `Power/`, `Battery/`, `Automation/`, `Settings/`.
   - `AcerController.cs`: what the UI talks to.
 - `src/AcerToolkit.WPF`: the UI, built with WPF UI 2.1.
-- `installer/`: the WiX MSI and the `Setup.exe` bundle.
+- `installer/`: the Inno Setup script for `Setup.exe`, its licence page and images.
 
 ## Acknowledgements
 

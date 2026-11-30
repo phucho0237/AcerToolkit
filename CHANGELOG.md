@@ -10,6 +10,7 @@
 
 ### Improved
 
+- **New installer**, made with Inno Setup instead of WiX. It lets you choose the **install folder** (Program Files by default), a **Start menu shortcut** (ticked) and a **desktop shortcut**, and ends with **Run Acer Toolkit now**. Its window follows Windows' light or dark mode. Updates keep the folder you chose. A new folder outside Program Files is made writable by administrators only, as Program Files is, because the keyboard service runs from it. Installing it over 1.0.1 or an earlier 1.0.2 beta removes the old installer's entry, so Settings → Apps lists Acer Toolkit once, and keeps your settings and Start with Windows. Updating from those versions shows the new installer's wizard once; after that, updates install on their own again.
 - **Less memory in the tray:** Task Manager shows about 5–10 MB instead of 55–70 MB. Acer Toolkit hands its unused memory back to Windows when the window closes, and 15 seconds after starting in the tray.
 
 ## 1.0.1 (2026-11-30)

@@ -90,7 +90,7 @@ If it says **Not found** on an AN515-57, update the BIOS from Acer's support sit
 
 Tested through seven betas on a real AN515-57 (i5-11400H, GTX 1650, BIOS V1.22). See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
-- **Not yet confirmed on the laptop:** the GPU overclock and the `Setup.exe` installer.
+- **Not yet confirmed on the laptop:** the GPU overclock.
 - **Known limits:**
   - On BIOS V1.22, Quiet and Turbo give about the same CPU score, because the firmware leaves the CPU's power limits alone ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
   - English only.

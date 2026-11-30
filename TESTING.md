@@ -1,6 +1,6 @@
 # Testing Acer Toolkit on a Nitro 5 AN515-57
 
-Use this checklist to test a **new build**, a **different BIOS**, or the parts nobody has tried on a real laptop yet: the **GPU overclock (7.5–7.7)** and the **installer (9)**. Each check says what to do and what should happen.
+Use this checklist to test a **new build**, a **different BIOS**, or the part nobody has tried on a real laptop yet: the **GPU overclock (7.5–7.7)**. Each check says what to do and what should happen.
 
 It takes 45–60 minutes. Skip anything marked **Optional** if you're short on time.
 

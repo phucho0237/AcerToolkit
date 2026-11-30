@@ -38,6 +38,7 @@ public static class AppServices
         window.Topmost = false;
         window.Focus();
         Windows.UpdateWindow.KeepAbove(window);
+        Updates?.PromptOverMainWindow();
     }
 
     /// <summary>

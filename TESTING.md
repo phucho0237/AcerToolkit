@@ -108,7 +108,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 8.5 | Add a rule "App starts → Performance" for `notepad`, then open Notepad. | The power mode switches. |
 | 8.6 | Leave it running for a few hours or overnight. | No crash. In Task Manager, Acer Toolkit uses under 1% CPU. |
 | 8.7 | Settings → Updates → **Check now**. | "This is the newest version", or the newer version with **What's new** and **Update**. |
-| 8.8 | When a newer version is out (or with "Include beta versions" on, a newer beta): start Acer Toolkit and wait 15 s. | An "Update Acer Toolkit" window asks about it, and the tray menu has "Update to …". |
+| 8.8 | When a newer version is out (or with "Include beta versions" on, a newer beta): start Acer Toolkit with its window. Then exit, start it in the tray (Start minimized), wait 30 s and open the window. | An "Update Acer Toolkit" window asks about it over the main window, as the window opens. Started in the tray, nothing shows until you open the window. The tray menu has "Update to …" either way. |
 | 8.9 | In that window: **Update later**, then restart Acer Toolkit. Then **Skip this version**, and restart it again. | Later: it asks again at the next start. Skip: it doesn't ask any more, and Settings → Updates says you skipped it. |
 | 8.10 | Settings → Updates → **Update** (or **Update now** in the window). | The download progress shows, then Acer Toolkit closes and the new version starts by itself (installed copy: the installer's progress window shows first). Your settings are kept. |
 

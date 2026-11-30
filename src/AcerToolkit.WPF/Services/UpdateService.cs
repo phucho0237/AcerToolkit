@@ -9,14 +9,15 @@ using AcerToolkit.Lib.Updates;
 namespace AcerToolkit.WPF.Services;
 
 /// <summary>
-/// With automatic updates on, looks for a newer release each time Acer Toolkit starts (and once a day while it runs) and
-/// asks about it (<see cref="Windows.UpdateWindow"/>) unless the user skipped that version. Installs it when asked:
+/// With automatic updates on, looks for a newer release each time Acer Toolkit starts (and once a day while it runs). A new
+/// version the user hasn't skipped is asked about (<see cref="Windows.UpdateWindow"/>) over the main window, when that
+/// opens: started to the tray, the prompt waits until the window is opened. Installs it when asked:
 /// Setup.exe for an installed copy, the zip's files for a portable one, then a restart.
 /// </summary>
 public sealed class UpdateService
 {
-    /// <summary>A few seconds after start, so the window and the firmware come first.</summary>
-    private static readonly TimeSpan FirstCheck = TimeSpan.FromSeconds(10);
+    /// <summary>The check starts quietly at launch, so its answer is ready when the main window opens.</summary>
+    private static readonly TimeSpan FirstCheck = TimeSpan.FromMilliseconds(200);
 
     /// <summary>At sign-in the network may not be up yet: a failed check is tried again soon.</summary>
     private static readonly TimeSpan Retry = TimeSpan.FromMinutes(2);
@@ -30,6 +31,9 @@ public sealed class UpdateService
 
     /// <summary>The version already asked about since this start ("Update later" waits for the next start).</summary>
     private AppVersion? _asked;
+
+    /// <summary>Found by a check and waiting for the main window to open.</summary>
+    private UpdateInfo? _pending;
 
     public UpdateService()
     {
@@ -95,8 +99,8 @@ public sealed class UpdateService
             Log.Write(Available is { } u ? $"Update: {u.Version} is available ({u.Asset?.Name ?? "no download for this copy"})" : $"Update: {Current} is the newest");
             if (prompt && Available is { } update && !AvailableSkipped && update.Version != _asked)
             {
-                _asked = update.Version;
-                Windows.UpdateWindow.Prompt(update);
+                _pending = update;
+                PromptOverMainWindow();
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException
@@ -160,6 +164,21 @@ public sealed class UpdateService
         Log.Write($"Update: skipping {version}");
         AppServices.Store.Update(s => s.SkippedUpdate = version.ToString());
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Asks about a pending update once the main window is open (called when it opens, and after a check). The prompt
+    /// opens after the window has drawn, so it appears over it.
+    /// </summary>
+    public void PromptOverMainWindow()
+    {
+        if (_pending is not { } update || Application.Current.MainWindow is not Windows.MainWindow { IsVisible: true } main)
+            return;
+        _pending = null;
+        if (update.Version == _asked || AvailableSkipped)
+            return;
+        _asked = update.Version;
+        main.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => Windows.UpdateWindow.Prompt(update));
     }
 
     /// <summary>The prompt again, from the tray menu or Settings.</summary>

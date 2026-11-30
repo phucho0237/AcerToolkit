@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.0.1 (unreleased)
+## 1.0.1 (2026-11-30)
+
+**Updating from 1.0.0:** run the 1.0.1 `Setup.exe` over it (it replaces 1.0.0 and keeps your settings), or replace `AcerToolkit.exe` from the portable zip. From 1.0.1 on, Acer Toolkit updates itself.
 
 ### New
 

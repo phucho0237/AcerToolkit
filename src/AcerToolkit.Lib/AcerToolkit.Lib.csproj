@@ -1,6 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!--
+      Plain Windows, without the Windows Runtime APIs the app's target brings (Microsoft.Windows.SDK.NET.dll, 25 MB),
+      which nothing here uses: AcerToolkit.Service.exe carries only this library. Windows 10 2004 is still the minimum:
+      the app targets it, and Setup checks it.
+    -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>AcerToolkit.Lib</RootNamespace>
   </PropertyGroup>

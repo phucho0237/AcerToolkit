@@ -40,7 +40,7 @@ Get the latest version from [Releases](https://github.com/phucho0237/AcerToolkit
 
 Also:
 
-- **Keyboard lighting at the lock screen.** With **Start with Windows** on, a small service sets your preset as soon as Windows starts or wakes, as OpenSense does. Otherwise the keyboard shows the firmware's red until you sign in.
+- **Keyboard lighting while Windows loads.** With **Start with Windows** on, a small service (`AcerToolkit.Service.exe`) sets your preset as soon as Windows starts or wakes, as OpenSense's does. Otherwise the keyboard shows the firmware's red until you sign in. The red before Windows starts comes from the firmware, as with NitroSense and OpenSense.
 - **GPU overclock:** NVIDIA core and memory offsets for each power mode, put back to 0 when Acer Toolkit closes.
 - **Automatic updates.** Acer Toolkit checks GitHub when it starts and once a day. When a new version is out, it asks: **Update now**, **Update later** or **Skip this version**. Each download is checked against its SHA-256 before it's installed.
 - **Tray icon, hardware keys and notices.** Right-click the tray icon for modes and presets. The NitroSense key shows the window, and the Mode key steps through the power modes.
@@ -119,10 +119,14 @@ dotnet build AcerToolkit.sln -c Release
 
 The app ends up in `src\AcerToolkit.WPF\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`.
 
-To build the installer, install [Inno Setup 7](https://jrsoftware.org/isdl.php) (or `winget install JRSoftware.InnoSetup`; Inno Setup 6 also works, without the dark wizard). Then publish the self-contained app and compile the script:
+To build the installer, install [Inno Setup 7](https://jrsoftware.org/isdl.php) (or `winget install JRSoftware.InnoSetup`; Inno Setup 6 also works, without the dark wizard). Then publish the self-contained app and its keyboard service, and compile the script:
 
 ```powershell
 dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+
+```powershell
+dotnet publish src\AcerToolkit.Service -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
 ```powershell
@@ -164,6 +168,7 @@ git push origin v1.1.0
   - `Power/`, `Battery/`, `Automation/`, `Settings/`.
   - `AcerController.cs`: what the UI talks to.
 - `src/AcerToolkit.WPF`: the UI, built with WPF UI 2.1.
+- `src/AcerToolkit.Service`: `AcerToolkit.Service.exe`, the keyboard service on its own. Self-contained, it is trimmed and precompiled (ReadyToRun) so Windows starts it quickly at boot.
 - `installer/`: the Inno Setup script for `Setup.exe`, its licence page and images.
 
 ## Acknowledgements

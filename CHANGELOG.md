@@ -7,6 +7,8 @@
 - **Keyboard at the lock screen:** your preset now shows as soon as the lock screen appears, as with OpenSense ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
   - A small Windows service, **Acer Toolkit**, replaces the "AcerToolkit Keyboard at boot" task. It starts with Windows and sets the lighting at boot and each time Windows wakes, including a power-on with Fast Startup.
   - **Start with Windows** installs it, and the first start of this version swaps out the old task. Turning Start with Windows off, or uninstalling, removes the service.
+  - The service has its own small exe, `AcerToolkit.Service.exe`, next to `AcerToolkit.exe`, as OpenSense's has. It doesn't load the whole app, and in Setup and the portable zip it is precompiled, so it should set the lighting while Windows is still loading rather than at the lock screen. Its log line says how long it took to start. The first start of this version moves a service installed by 1.0.2-beta.2 or beta.3 to it.
+  - The red between power-on and Windows comes from the firmware, as it does with NitroSense and OpenSense.
 
 ### Improved
 

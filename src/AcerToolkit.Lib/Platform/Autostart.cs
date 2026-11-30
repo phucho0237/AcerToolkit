@@ -29,7 +29,8 @@ public static class Autostart
 
     /// <summary>
     /// At each start, when autostart is on: installs the keyboard service for versions before it, points it at this copy
-    /// and restarts it when it still runs an older one (a portable update renames the old exe and leaves it running).
+    /// and restarts it when it still runs an older one (a portable update renames the old exe and leaves it running, and
+    /// 1.0.2-beta.2 and beta.3 ran it from AcerToolkit.exe).
     /// </summary>
     public static void RefreshService(string executable, string settingsPath)
     {
@@ -37,7 +38,7 @@ public static class Autostart
             return;
         try
         {
-            if (ServiceManager.ProcessId(KeyboardService.Name) is { } pid && !RunsFrom(pid, executable))
+            if (ServiceManager.ProcessId(KeyboardService.Name) is { } pid && !RunsFrom(pid, ServiceExecutable(executable)))
             {
                 Log.Write("Keyboard service: restarting it on this version");
                 ServiceManager.Stop(KeyboardService.Name, TimeSpan.FromSeconds(15));
@@ -64,6 +65,16 @@ public static class Autostart
     }
 
     /// <summary>
+    /// The exe the service runs: AcerToolkit.Service.exe next to <paramref name="executable"/>, which starts fast enough
+    /// to set the lighting while Windows is still loading, or the app itself when it isn't there (a debug build).
+    /// </summary>
+    public static string ServiceExecutable(string executable)
+    {
+        var service = Path.Combine(Path.GetDirectoryName(executable) ?? "", KeyboardService.Executable);
+        return File.Exists(service) ? service : executable;
+    }
+
+    /// <summary>
     /// The command line quotes both paths; the Service Control Manager starts it after WMI. Also removes the old boot task.
     /// </summary>
     private static bool InstallService(string executable, string settingsPath)
@@ -71,7 +82,7 @@ public static class Autostart
         try
         {
             ServiceManager.Install(KeyboardService.Name, KeyboardService.DisplayName, KeyboardService.Description,
-                $"\"{executable}\" {KeyboardService.Argument} \"{settingsPath}\"", "Winmgmt");
+                $"\"{ServiceExecutable(executable)}\" {KeyboardService.Argument} \"{settingsPath}\"", "Winmgmt");
         }
         catch (Exception ex) when (ex is global::System.ComponentModel.Win32Exception or InvalidOperationException)
         {

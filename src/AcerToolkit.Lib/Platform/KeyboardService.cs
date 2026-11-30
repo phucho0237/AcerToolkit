@@ -12,8 +12,9 @@ namespace AcerToolkit.Lib.Platform;
 /// automatically at boot (after WMI), which sends the active preset from the user's settings when it starts and whenever
 /// Windows resumes. A power-on with Fast Startup is a resume from hibernation, which services hear about straight away,
 /// while Acer Toolkit itself only starts at sign-in. The keyboard comes up in the firmware's red without it.
-/// It runs as <c>AcerToolkit.exe --service "&lt;settings.json&gt;"</c>, installed with "Start with Windows" (see
-/// <see cref="Autostart"/>), and gives its memory back between those moments.
+/// It runs as <c>AcerToolkit.Service.exe --service "&lt;settings.json&gt;"</c>, a small exe of its own that is compiled
+/// ahead of time (as OpenSense.Service.exe is), so it sets the lighting while Windows is still loading. It is installed
+/// with "Start with Windows" (see <see cref="Autostart"/>), and gives its memory back between those moments.
 /// </summary>
 public sealed class KeyboardService : ServiceBase
 {
@@ -21,6 +22,12 @@ public sealed class KeyboardService : ServiceBase
     public const string DisplayName = "Acer Toolkit";
     public const string Description = "Sets the keyboard lighting from Acer Toolkit's settings when Windows starts or wakes, before you sign in.";
     public const string Argument = "--service";
+
+    /// <summary>The service's own exe, next to AcerToolkit.exe.</summary>
+    public const string Executable = "AcerToolkit.Service.exe";
+
+    /// <summary><c>AcerToolkit.Service.exe --once "&lt;settings.json&gt;"</c> sends the lighting once, to try it by hand.</summary>
+    public const string OnceArgument = "--once";
 
     /// <summary>The scheduled task 1.0.1 and 1.0.2-beta.1 used instead; it may still run once before the app replaces it.</summary>
     public const string OldTaskArgument = "--boot-lighting";
@@ -78,13 +85,15 @@ public sealed class KeyboardService : ServiceBase
         }
     }
 
-    /// <summary>What the old boot task ran: sends the lighting once, until the app replaces the task with the service.</summary>
-    public static int RunOnce(string settingsPath)
+    /// <summary>Sends the lighting once, as the service does when it starts.</summary>
+    /// <param name="reason">For the log: the old boot task (1.0.1 and 1.0.2-beta.1, until the app replaces it with the
+    /// service), or <see cref="OnceArgument"/> by hand.</param>
+    public static int RunOnce(string settingsPath, string reason = "the old boot task ran")
     {
         UseLogNextTo(settingsPath);
         try
         {
-            SendLighting(settingsPath, "the old boot task ran", () => false);
+            SendLighting(settingsPath, reason, () => false);
             return 0;
         }
         catch (Exception ex)
@@ -124,7 +133,10 @@ public sealed class KeyboardService : ServiceBase
 
     private void Work()
     {
-        Log.Write("Keyboard service: started");
+        // How long .NET and the exe took to start: at boot, the part a faster exe can save. "sending … after" adds the
+        // settings and the wait for the firmware.
+        using (var process = Process.GetCurrentProcess())
+            Log.Write($"Keyboard service: started, {(DateTime.Now - process.StartTime).TotalSeconds:0.0} s after its process ({Path.GetFileName(Environment.ProcessPath)})");
         while (!_stopping)
         {
             try

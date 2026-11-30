@@ -1,9 +1,10 @@
 ; Acer Toolkit's Setup.exe, built with Inno Setup 7 (https://jrsoftware.org/isinfo.php).
 ;
-; Publish the self-contained app first, then compile this script (from the repository root):
+; Publish the self-contained app and its keyboard service first, then compile this script (from the repository root):
 ;   dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+;   dotnet publish src\AcerToolkit.Service -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ;   iscc installer\AcerToolkit.iss /DVersion=1.2.3
-; It writes installer\bin\AcerToolkit-Setup.exe. /DAppDir=<folder> takes AcerToolkit.exe from another folder.
+; It writes installer\bin\AcerToolkit-Setup.exe. /DAppDir=<folder> takes the two exes from another folder.
 ;
 ; Pages: licence, folder (first install only; updates keep the folder), shortcuts (Start menu on, desktop off), ready,
 ; progress, and "Run Acer Toolkit now" at the end. Silent installs (the updater runs /SILENT) keep the folder and
@@ -72,6 +73,8 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 
 [Files]
 Source: "{#AppDir}\AcerToolkit.exe"; DestDir: "{app}"; Flags: ignoreversion
+; The keyboard service, which the app installs with Start with Windows.
+Source: "{#AppDir}\AcerToolkit.Service.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -171,7 +174,7 @@ begin
   Result := Pos(Lowercase(AddBackslash(ExpandConstant('{commonpf64}'))), Lowercase(AddBackslash(Dir))) = 1;
 end;
 
-{ The keyboard service runs AcerToolkit.exe as SYSTEM, so only administrators may change it, as in Program Files. A
+{ The keyboard service runs AcerToolkit.Service.exe as SYSTEM, so only administrators may change it, as in Program Files. A
   folder made elsewhere (D:\Acer Toolkit, say) would otherwise let every user replace it: Setup creates it with only
   SYSTEM and Administrators able to write, and users able to read and run. A folder that already exists is left as is. }
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -192,7 +195,9 @@ var
   Exe: String;
 begin
   Result := '';
-  { Closes the running app and stops the keyboard service, so their exe can be replaced. }
+  { Closes the running app and stops the keyboard service, so their exes can be replaced. A service installed by
+    1.0.2-beta.2 or beta.3 runs AcerToolkit.exe itself, which the new one still accepts until the app points the
+    service at AcerToolkit.Service.exe the next time it starts. }
   Exe := ExpandConstant('{app}\AcerToolkit.exe');
   if FileExists(Exe) then
     Log('AcerToolkit.exe --quit exited with ' + IntToStr(RunHidden(Exe, '--quit')));

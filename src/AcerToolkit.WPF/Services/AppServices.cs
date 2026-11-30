@@ -13,6 +13,7 @@ public static class AppServices
     public static TrayIcon? Tray { get; set; }
     public static OsdService? Osd { get; set; }
     public static NitroSenseKey? Keys { get; set; }
+    public static UpdateService Updates { get; set; } = null!;
 
     public static AppSettings Settings => Store.Settings;
 

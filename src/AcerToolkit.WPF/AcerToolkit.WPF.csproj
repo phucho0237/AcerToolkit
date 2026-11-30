@@ -29,6 +29,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The updater picks the portable zip or the small one by this. -->
+    <AssemblyMetadata Include="SelfContained" Value="$(SelfContained)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="Assets\icon.ico" />
   </ItemGroup>
 

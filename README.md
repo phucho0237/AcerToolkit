@@ -26,7 +26,7 @@ A lightweight, open-source replacement for NitroSense on the **Acer Nitro 5 AN51
 | **Keyboard** | 4-zone RGB with Off plus 4 presets. Static (a colour per zone), Breathing, Neon, Wave, Shifting, Zoom, Meteor and Twinkling effects, with brightness, speed and direction. Includes a live preview, a read-back from the keyboard, backlight auto-off and Windows key lock. |
 | **Battery** | Charge, power draw, voltage, capacity, health, cycle count and time remaining. 80% charge limit, battery calibration, and USB charging while the laptop is off (10/20/30%). |
 | **Actions** | Rules that run when the adapter is plugged in or out, an app starts or closes, the laptop wakes, or Acer Toolkit starts. They can change the power mode, fans, CoolBoost, keyboard preset, refresh rate (a fixed rate, or the screen's highest or lowest), overdrive, charge limit and power plan. Two rules come ready to turn on: "Plugged in" (Balanced, highest rate) and "On battery" (Quiet, lowest rate). |
-| **Settings** | Light/dark/system theme, °C/°F, on-screen notices, start with Windows (scheduled task, no UAC prompt), tray behaviour, the Mode key cycle, the NitroSense key, matching the Windows power mode, a power plan per mode, PawnIO (off until you install it and turn it on) and NVIDIA sensors, the boot animation, **your own boot logo** (Change Logo), diagnostics and reset. |
+| **Settings** | Light/dark/system theme, °C/°F, on-screen notices, start with Windows (scheduled task, no UAC prompt), tray behaviour, the Mode key cycle, the NitroSense key, matching the Windows power mode, a power plan per mode, PawnIO (off until you install it and turn it on) and NVIDIA sensors, the boot animation, **your own boot logo** (Change Logo), **updates**, diagnostics and reset. |
 | **About** | Version and credits, and **About your device**: model, serial number, BIOS, processor, graphics, memory, drives, screens and battery, with a warranty check. Also opened by clicking the model in the title bar. |
 
 Other features:
@@ -34,6 +34,7 @@ Other features:
 - **Tray icon:** right-click for the power mode, fan mode and keyboard presets. Closing the window to the tray frees its memory; it's built again when you open it.
 - **Hardware keys:** the NitroSense key shows or hides the window, and the mode key steps through the power modes.
 - **On-screen notices:** a short notice appears whenever a mode changes.
+- **Updates:** once a day Acer Toolkit asks GitHub whether a newer release is out, and says so once. **Update** in Settings (or the tray menu) downloads it, checks its SHA-256, installs it and restarts. An installed copy runs the new `Setup.exe` on its own; a portable copy has its files replaced in place. The check sends nothing but the request itself, and can be turned off in Settings.
 - **Preview mode:** start `AcerToolkit.exe --preview` (or set `ACERTOOLKIT_PREVIEW=1`) to see every card on a PC without the Acer firmware. Nothing is sent to the hardware.
 
 ### Compared with OpenSense
@@ -46,7 +47,7 @@ Everything OpenSense does on the AN515-57 is here. Some OpenSense features are f
 | Fn lock | Only the ANV16 firmware has it. |
 | Light bars, lid logo, per-key RGB, MagForce keys | The AN515-57 has a 4-zone keyboard and no other lights. |
 | BIOS settings page | Only the 2025 Predators offer BIOS settings to Windows. |
-| 36 languages, auto-update | Not yet; English only, and updates come from the Releases page. |
+| 36 languages | Not yet; English only. |
 
 ## Download
 
@@ -58,7 +59,7 @@ Get the latest release, **1.0.0**, from [Releases](https://github.com/phucho0237
 
 The downloads aren't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 
-Updating: run the new `Setup.exe` over the old version, or replace `AcerToolkit.exe` from the portable zip. Your settings are kept, and settings from older versions are updated automatically.
+Updating: from 1.0.1 on, Acer Toolkit updates itself from Settings → Updates. From 1.0.0, run the new `Setup.exe` over the old version, or replace `AcerToolkit.exe` from the portable zip. Your settings are kept, and settings from older versions are updated automatically.
 
 ## Reporting problems
 
@@ -78,7 +79,7 @@ To check a new build or a different BIOS in full, follow [TESTING.md](TESTING.md
 | --- | --- |
 | **Laptop** | Acer Nitro 5 **AN515-57**. Other models aren't supported. |
 | **Windows** | Windows 10 version 2004 or later, or Windows 11, 64-bit. |
-| **Rights** | An administrator account: the Acer firmware only answers administrators. With **Start with Windows** on, Acer Toolkit starts elevated through a scheduled task, so there's no UAC prompt at sign-in. |
+| **Rights** | An administrator account: the Acer firmware only answers administrators. With **Start with Windows** on, Acer Toolkit starts elevated through a scheduled task, so there's no UAC prompt at sign-in, and a second task sets the keyboard lighting when Windows starts, before sign-in. |
 | **.NET** | Nothing for `Setup.exe` or the portable zip; they include it. The small zip needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). |
 
 ### Acer software
@@ -155,7 +156,7 @@ A plain tag such as `v1.1.0` becomes a full release; a tag with a suffix, such a
 
 ## Files
 
-Settings are kept in `%LocalAppData%\AcerToolkit\settings.json`, and the log in `%LocalAppData%\AcerToolkit\log.txt`. Both are reachable from Settings → Troubleshooting.
+Settings are kept in `%LocalAppData%\AcerToolkit\settings.json`, and the log in `%LocalAppData%\AcerToolkit\log.txt`. Both are reachable from Settings → Troubleshooting. Updates are downloaded to a folder in `%ProgramData%` that only administrators can change (`AcerToolkit-update-…`), which is removed afterwards.
 
 ## Project layout
 

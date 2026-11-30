@@ -3,7 +3,10 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using AcerToolkit.Lib;
+using AcerToolkit.Lib.Hardware;
+using AcerToolkit.Lib.Platform;
 using AcerToolkit.Lib.Settings;
+using AcerToolkit.Lib.Updates;
 using AcerToolkit.WPF.Services;
 using AcerToolkit.WPF.Windows;
 
@@ -26,6 +29,13 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // The SYSTEM task at boot: the keyboard lighting only, no window and no single-instance handshake.
+        if (BootLighting.SettingsPathFrom(e.Args) is { } bootSettings)
+        {
+            Shutdown(BootLighting.Run(bootSettings));
+            return;
+        }
+
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Write($"Unhandled exception: {args.ExceptionObject}");
         TaskScheduler.UnobservedTaskException += (_, args) =>
@@ -44,6 +54,9 @@ public partial class App : Application
         if (e.Args.Any(a => a.Equals("--preview", StringComparison.OrdinalIgnoreCase)))
             Environment.SetEnvironmentVariable("ACERTOOLKIT_PREVIEW", "1");
 
+        // Started by an update: the old version is still closing and holds the single-instance mutex.
+        Updater.WaitForPrevious(e.Args);
+
         // The self-test is a UI check that may run next to a normal instance, so it skips the single-instance handshake.
         var selfTest = Array.FindIndex(e.Args, a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase));
         if (selfTest < 0 && !StartSingleInstance())
@@ -58,6 +71,16 @@ public partial class App : Application
             Start(selfTest < 0 && e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase)));
             if (selfTest >= 0)
                 _ = SelfTest.RunAsync(selfTest + 1 < e.Args.Length ? e.Args[selfTest + 1] : null);
+            else
+                AppServices.Updates.Start();
+            if (selfTest < 0 && !DeviceCapabilities.PreviewRequested && Environment.ProcessPath is { } exe)
+            {
+                _ = Task.Run(() =>
+                {
+                    Updater.CleanUp(Path.GetDirectoryName(exe)!);
+                    Autostart.RefreshBootTask(exe, AppServices.Store.FilePath);
+                });
+            }
         }
         catch (Exception ex)
         {
@@ -118,6 +141,7 @@ public partial class App : Application
         var controller = new AcerController(store);
         AppServices.Controller = controller;
 
+        AppServices.Updates = new UpdateService();
         AppServices.Tray = new TrayIcon();
         AppServices.Osd = new OsdService();
         AppServices.Keys = new NitroSenseKey();

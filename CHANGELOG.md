@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 (unreleased)
+
+### New
+
+- **Updates:** Acer Toolkit asks GitHub once a day whether a newer release is out and shows a notice once. **Update** in Settings → Updates, or in the tray menu, downloads it, checks its SHA-256 against the release, installs it and restarts. An installed copy runs the new `Setup.exe` on its own. A portable copy has its files replaced in place. "Check for updates automatically" and "Include beta versions" are in Settings. Version 1.0.0 has no updater, so 1.0.1 itself still has to be downloaded by hand.
+
+### Fixed
+
+- The keyboard shows your preset as soon as Windows starts, at the sign-in screen, instead of the firmware's red until you sign in. With **Start with Windows** on, a second scheduled task, "AcerToolkit Keyboard at boot", runs as SYSTEM when Windows starts or wakes (which covers Fast Startup). It sends the active preset and exits, so nothing stays running. Turning off Start with Windows removes it.
+
 ## 1.0.0 (2026-11-30)
 
 The first stable release for the **Acer Nitro 5 AN515-57**, after seven betas tested on a real laptop.

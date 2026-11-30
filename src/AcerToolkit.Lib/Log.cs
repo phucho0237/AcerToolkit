@@ -8,9 +8,16 @@ public static class Log
     private const long MaxSize = 2 * 1024 * 1024;
     private static readonly object Gate = new();
 
-    public static string Directory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AcerToolkit");
+    public static string Directory { get; private set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AcerToolkit");
 
-    public static string FilePath { get; } = Path.Combine(Directory, "log.txt");
+    public static string FilePath => Path.Combine(Directory, "log.txt");
+
+    /// <summary>Writes to another folder: the boot task runs as SYSTEM but logs next to the user's settings.</summary>
+    public static void UseDirectory(string directory)
+    {
+        lock (Gate)
+            Directory = directory;
+    }
 
     public static void Write(string message)
     {

@@ -72,6 +72,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 5.6 | Backlight auto-off on, then don't type for 30 s. | The backlight turns off, and comes back when you type. |
 | 5.7 | Windows key lock on. | The Windows key does nothing. Off brings it back. |
 | 5.8 | Sleep the laptop, then wake it, and wait 15 seconds. | The active preset is restored, if "Restore lighting at start" is on, and stays. |
+| 5.9 | With **Start with Windows** on (start Acer Toolkit once after updating, which adds the task), shut down, power on and wait at the sign-in screen. Then restart. | The active preset shows at the sign-in screen within about 15 s of Windows starting, both times, instead of the firmware's red. The log says "Boot lighting: sending preset N". |
 
 ## 6. Battery
 
@@ -106,6 +107,8 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 8.4 | Actions: enable "On battery" and "Plugged in", then unplug the adapter, wait 10 s, and plug it back in. Do it twice. | Unplugged: Quiet and the lowest refresh rate (60 Hz), with notices. Plugged in: Balanced and back to the **highest** rate (144 Hz), with notices, every time. |
 | 8.5 | Add a rule "App starts → Performance" for `notepad`, then open Notepad. | The power mode switches. |
 | 8.6 | Leave it running for a few hours or overnight. | No crash. In Task Manager, Acer Toolkit uses under 1% CPU. |
+| 8.7 | Settings → Updates → **Check now**. | "This is the newest version", or the newer version with **What's new** and **Update**. |
+| 8.8 | When a newer version is out (or with "Include beta versions" on, a newer beta): wait a minute after start, then click **Update**. | A notice says it's available, and the tray menu has "Update to …". **Update** shows the download progress, then Acer Toolkit closes and the new version starts by itself (installed copy: the installer's progress window shows first). Your settings are kept. |
 
 ## 9. Installer
 

@@ -6,15 +6,36 @@ namespace AcerToolkit.Lib.Platform;
 
 /// <summary>
 /// Starts Acer Toolkit at sign-in through a Task Scheduler task with the highest privileges, so it starts elevated without
-/// a UAC prompt (as Legion Toolkit does).
+/// a UAC prompt (as Legion Toolkit does). A second task sets the keyboard lighting at boot, before sign-in
+/// (<see cref="BootLighting"/>).
 /// </summary>
 public static class Autostart
 {
     private const string TaskName = "AcerToolkit Autostart";
+    private const string BootTaskName = "AcerToolkit Keyboard at boot";
 
     public static bool IsEnabled() => Run("/Query", "/TN", $"\"{TaskName}\"") == 0;
 
-    public static bool Enable(string executable)
+    /// <param name="settingsPath">The user's settings.json, read by the boot task (which runs as SYSTEM).</param>
+    public static bool Enable(string executable, string settingsPath)
+    {
+        if (!EnableLogonTask(executable))
+            return false;
+        if (!EnableBootTask(executable, settingsPath))
+            Log.Write("The keyboard boot task could not be created");
+        return true;
+    }
+
+    /// <summary>
+    /// Creates the boot task again when autostart is on: for versions before it existed, and when the app has moved.
+    /// </summary>
+    public static void RefreshBootTask(string executable, string settingsPath)
+    {
+        if (IsEnabled() && !EnableBootTask(executable, settingsPath))
+            Log.Write("The keyboard boot task could not be created");
+    }
+
+    private static bool EnableLogonTask(string executable)
     {
         var user = WindowsIdentity.GetCurrent().Name;
         var xml = $"""
@@ -64,11 +85,81 @@ public static class Autostart
               </Actions>
             </Task>
             """;
+        return Create(TaskName, xml);
+    }
+
+    /// <summary>
+    /// As SYSTEM (S-1-5-18), which needs no one signed in: at boot, and on waking, which also covers a power-on with
+    /// Fast Startup (Windows resumes from hibernation then, so the boot trigger doesn't fire).
+    /// </summary>
+    private static bool EnableBootTask(string executable, string settingsPath) => Create(BootTaskName, BootTaskXml(executable, settingsPath));
+
+    internal static string BootTaskXml(string executable, string settingsPath)
+    {
+        const string wake = """
+            <QueryList>
+              <Query Id="0" Path="System">
+                <Select Path="System">*[System[Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and EventID=1]]</Select>
+              </Query>
+            </QueryList>
+            """;
+        return $"""
+            <?xml version="1.0" encoding="UTF-16"?>
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <RegistrationInfo>
+                <Description>Sets the keyboard lighting from Acer Toolkit's settings when Windows starts or wakes, before you sign in.</Description>
+              </RegistrationInfo>
+              <Triggers>
+                <BootTrigger>
+                  <Enabled>true</Enabled>
+                </BootTrigger>
+                <EventTrigger>
+                  <Enabled>true</Enabled>
+                  <Subscription>{SecurityElement.Escape(wake)}</Subscription>
+                </EventTrigger>
+              </Triggers>
+              <Principals>
+                <Principal id="Author">
+                  <UserId>S-1-5-18</UserId>
+                  <RunLevel>HighestAvailable</RunLevel>
+                </Principal>
+              </Principals>
+              <Settings>
+                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+                <AllowHardTerminate>true</AllowHardTerminate>
+                <StartWhenAvailable>false</StartWhenAvailable>
+                <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+                <IdleSettings>
+                  <StopOnIdleEnd>false</StopOnIdleEnd>
+                  <RestartOnIdle>false</RestartOnIdle>
+                </IdleSettings>
+                <AllowStartOnDemand>true</AllowStartOnDemand>
+                <Enabled>true</Enabled>
+                <Hidden>false</Hidden>
+                <RunOnlyIfIdle>false</RunOnlyIfIdle>
+                <WakeToRun>false</WakeToRun>
+                <ExecutionTimeLimit>PT5M</ExecutionTimeLimit>
+                <Priority>5</Priority>
+              </Settings>
+              <Actions Context="Author">
+                <Exec>
+                  <Command>"{SecurityElement.Escape(executable)}"</Command>
+                  <Arguments>{BootLighting.Argument} "{SecurityElement.Escape(settingsPath)}"</Arguments>
+                </Exec>
+              </Actions>
+            </Task>
+            """;
+    }
+
+    private static bool Create(string name, string xml)
+    {
         var file = Path.Combine(Path.GetTempPath(), $"AcerToolkit-task-{Guid.NewGuid():N}.xml");
         try
         {
             File.WriteAllText(file, xml, global::System.Text.Encoding.Unicode);
-            return Run("/Create", "/F", "/TN", $"\"{TaskName}\"", "/XML", $"\"{file}\"") == 0;
+            return Run("/Create", "/F", "/TN", $"\"{name}\"", "/XML", $"\"{file}\"") == 0;
         }
         finally
         {
@@ -82,7 +173,12 @@ public static class Autostart
         }
     }
 
-    public static bool Disable() => !IsEnabled() || Run("/Delete", "/F", "/TN", $"\"{TaskName}\"") == 0;
+    public static bool Disable()
+    {
+        if (Run("/Query", "/TN", $"\"{BootTaskName}\"") == 0 && Run("/Delete", "/F", "/TN", $"\"{BootTaskName}\"") != 0)
+            Log.Write("The keyboard boot task could not be removed");
+        return !IsEnabled() || Run("/Delete", "/F", "/TN", $"\"{TaskName}\"") == 0;
+    }
 
     private static int Run(params string[] args)
     {

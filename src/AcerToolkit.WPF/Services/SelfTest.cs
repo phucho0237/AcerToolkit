@@ -62,6 +62,28 @@ public static class SelfTest
             }
             Log.Write($"Self-test: device {(failures == before ? "OK" : "FAILED")}");
         }
+        // ACERTOOLKIT_SELFTEST_UPDATES=check also asks GitHub for a newer release; =install then installs it (on a test copy).
+        if (Environment.GetEnvironmentVariable("ACERTOOLKIT_SELFTEST_UPDATES") is "check" or "install")
+        {
+            var updates = AppServices.Updates;
+            await updates.CheckAsync(announce: false);
+            var available = updates.Available;
+            Log.Write($"Self-test: update check {(updates.Error is null ? "OK" : "FAILED")}: {updates.Flavor} {updates.Current}, " +
+                $"available {available?.Version.ToString() ?? "none"}, download {available?.Asset?.Name ?? "none"}, " +
+                $"checksum {(available?.Asset is null ? "-" : available.Asset.Sha256 is null ? "from SHA256SUMS.txt" : "from GitHub")}");
+            if (updates.Error is not null)
+                failures++;
+            if (Environment.GetEnvironmentVariable("ACERTOOLKIT_SELFTEST_UPDATES") == "install" && available?.Asset is not null)
+            {
+                if (await updates.InstallAsync())
+                {
+                    Log.Write("Self-test: update installed, restarting");
+                    return;
+                }
+                Log.Write($"Self-test: update install FAILED: {updates.Error}");
+                failures++;
+            }
+        }
         Log.Write($"Self-test finished: {(failures == 0 ? "all pages OK" : $"{failures} error(s)")}");
         Application.Current.DispatcherUnhandledException -= OnError;
         App.Current.Quit(failures == 0 ? 0 : 1);

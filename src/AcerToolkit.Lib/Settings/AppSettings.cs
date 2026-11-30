@@ -153,6 +153,14 @@ public sealed class AppSettings
     public bool ShowOsd { get; set; } = true;
     public bool CompactDashboard { get; set; }
 
+    // Updates
+    /// <summary>Asks GitHub once a day whether a newer release is out.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+    public bool IncludeBetaUpdates { get; set; }
+
+    /// <summary>The newest version already announced with a notice, so each one is announced once.</summary>
+    public string? AnnouncedUpdate { get; set; }
+
     // Keys
     public bool ModeKeyCyclesPowerMode { get; set; } = true;
     public bool NitroSenseKeyOpensApp { get; set; } = true;

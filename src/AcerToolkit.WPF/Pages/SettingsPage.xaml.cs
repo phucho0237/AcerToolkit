@@ -7,6 +7,7 @@ using AcerToolkit.Lib.Hardware;
 using AcerToolkit.Lib.Platform;
 using AcerToolkit.Lib.Power;
 using AcerToolkit.Lib.Settings;
+using AcerToolkit.Lib.Updates;
 using AcerToolkit.WPF.Controls;
 using AcerToolkit.WPF.Services;
 using AcerToolkit.WPF.Windows;
@@ -37,9 +38,12 @@ public partial class SettingsPage : UiPage
         _bootLogoCard.Visibility = _controller.BootLogoSupported ? Visibility.Visible : Visibility.Collapsed;
         GroupVisibility.Update(_root);
 
+        AppServices.Updates.Changed += ShowUpdate;
+        Unloaded += (_, _) => AppServices.Updates.Changed -= ShowUpdate;
         Loaded += async (_, _) =>
         {
             Load();
+            ShowUpdate();
             if (caps.BootAnimation)
             {
                 _loading = true;
@@ -66,6 +70,8 @@ public partial class SettingsPage : UiPage
         _modeKey.IsChecked = s.ModeKeyCyclesPowerMode;
         _syncWindows.IsChecked = s.SyncWindowsPowerMode;
         _nvidia.IsChecked = s.UseNvidiaSensors;
+        _checkUpdates.IsChecked = s.CheckForUpdates;
+        _betaUpdates.IsChecked = s.IncludeBetaUpdates;
         ShowPawnIO();
 
         BuildModeCycle();
@@ -178,16 +184,45 @@ public partial class SettingsPage : UiPage
             s.SyncWindowsPowerMode = _syncWindows.IsChecked == true;
             s.UsePawnIO = _pawn.IsChecked == true;
             s.UseNvidiaSensors = _nvidia.IsChecked == true;
+            s.CheckForUpdates = _checkUpdates.IsChecked == true;
+            s.IncludeBetaUpdates = _betaUpdates.IsChecked == true;
         });
         if (sensorsChanged)
             MainWindow.Toast("Sensors", "Takes effect within a few seconds.");
     }
 
+    private void ShowUpdate()
+    {
+        var updates = AppServices.Updates;
+        var available = updates.Available;
+        _updateHeader.Title = $"Acer Toolkit {updates.Current}";
+        _updateHeader.Subtitle = updates.Progress is { } p ? $"Downloading {available?.Version}: {p:0%}"
+            : updates.Busy ? "Checking for updates…"
+            : available is { Asset: null } ? $"Version {available.Version} is out, but has no {Updater.AssetName(updates.Flavor, available.Version)}. Download it from GitHub."
+            : available is not null ? $"Version {available.Version} is available. {(updates.Flavor == Lib.Updates.AppFlavor.Installed ? "Its installer runs on its own" : "Its files replace these")}, then Acer Toolkit starts again."
+            : updates.LastChecked is { } at ? $"This is the newest version. Checked at {at:t}."
+            : "Not checked yet.";
+        _updateHeader.Warning = updates.Error ?? "";
+        _whatsNew.Visibility = available is not null ? Visibility.Visible : Visibility.Collapsed;
+        _install.Visibility = available is { Asset: not null } ? Visibility.Visible : Visibility.Collapsed;
+        _install.IsEnabled = _checkNow.IsEnabled = !updates.Busy;
+    }
+
+    private void WhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        var page = AppServices.Updates.Available?.Page ?? Updater.ReleasesPage;
+        Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true });
+    }
+
+    private async void Install_Click(object sender, RoutedEventArgs e) => await AppServices.Updates.InstallAsync();
+
+    private async void CheckNow_Click(object sender, RoutedEventArgs e) => await AppServices.Updates.CheckAsync(announce: false);
+
     private async void Autostart_Click(object sender, RoutedEventArgs e)
     {
         var on = _autostart.IsChecked == true;
         var exe = Environment.ProcessPath;
-        var ok = await Task.Run(() => on ? exe is not null && Autostart.Enable(exe) : Autostart.Disable());
+        var ok = await Task.Run(() => on ? exe is not null && Autostart.Enable(exe, AppServices.Store.FilePath) : Autostart.Disable());
         if (!ok)
         {
             MainWindow.Toast("Start with Windows", "The scheduled task couldn't be changed.", error: true);

@@ -142,6 +142,48 @@
 
         <controls:BootLogoCard x:Name="_bootLogoCard" />
 
+        <TextBlock Style="{StaticResource GroupTitle}" Text="Updates" />
+
+        <wpfui:CardControl Icon="ArrowSync24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader x:Name="_updateHeader" Title="Acer Toolkit" />
+            </wpfui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <wpfui:Button
+                    x:Name="_whatsNew"
+                    Margin="0,0,8,0"
+                    Click="WhatsNew_Click"
+                    Content="What's new"
+                    Icon="Open24" />
+                <wpfui:Button
+                    x:Name="_install"
+                    Margin="0,0,8,0"
+                    Appearance="Primary"
+                    Click="Install_Click"
+                    Content="Update"
+                    Icon="ArrowDownload24" />
+                <wpfui:Button
+                    x:Name="_checkNow"
+                    Click="CheckNow_Click"
+                    Content="Check now"
+                    Icon="ArrowSync24" />
+            </StackPanel>
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="CalendarClock24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Check for updates automatically" Subtitle="Asks GitHub once a day whether a newer version is out. Nothing about you or this laptop is sent." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_checkUpdates" Click="Toggle_Click" />
+        </wpfui:CardControl>
+
+        <wpfui:CardControl Icon="Beaker24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Include beta versions" Subtitle="Also offers test builds before they're released." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_betaUpdates" Click="Toggle_Click" />
+        </wpfui:CardControl>
+
         <TextBlock Style="{StaticResource GroupTitle}" Text="Troubleshooting" />
 
         <wpfui:CardControl Icon="DocumentCopy24">

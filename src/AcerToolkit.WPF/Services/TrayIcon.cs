@@ -110,6 +110,8 @@ public sealed class TrayIcon : IDisposable
         }
 
         _menu.Items.Add(new Separator());
+        if (AppServices.Updates.Available is { } update)
+            _menu.Items.Add(Item($"Update to {update.Version}", SymbolRegular.ArrowDownload24, UpdateService.ShowInSettings));
         _menu.Items.Add(Item("Exit", SymbolRegular.Power24, () => App.Current.Quit()));
     }
 

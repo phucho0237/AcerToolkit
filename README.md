@@ -1,177 +1,175 @@
 # Acer Toolkit
 
-A lightweight, open-source replacement for NitroSense on the **Acer Nitro 5 AN515-57**. It uses the hardware protocol from [OpenSense](https://github.com/archivesteak/opensense) and a UI modelled on [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit).
+A lightweight, open-source replacement for **NitroSense** on the **Acer Nitro 5 AN515-57**.
 
+[![Latest release](https://img.shields.io/github/v/release/phucho0237/AcerToolkit)](https://github.com/phucho0237/AcerToolkit/releases/latest)
+[![License](https://img.shields.io/github/license/phucho0237/AcerToolkit)](LICENSE)
+
+Fans, power modes, the RGB keyboard, battery care and more in one small app that talks to the laptop's firmware directly. The hardware protocol comes from [OpenSense](https://github.com/archivesteak/opensense); the look comes from [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit).
+
+> [!IMPORTANT]
 > Acer Toolkit is made for the **AN515-57 only**. On other laptops it starts, shows a warning and turns off whatever the firmware doesn't answer.
 
-## Status
+## Download
 
-**Version 1.0.0 is the first stable release** ([changelog](CHANGELOG.md)). It went through seven betas tested on a real AN515-57 (i5-11400H, GTX 1650, BIOS V1.22), and the checks in [TESTING.md](TESTING.md) pass there, apart from the limits below.
+Get the latest version from [Releases](https://github.com/phucho0237/AcerToolkit/releases/latest).
 
-- **Working:** power modes, all fan modes including curves, CoolBoost, the RGB keyboard and its effects, battery charge limit and calibration, USB charging, the refresh-rate controls, the automation rules, the custom boot logo, the NitroSense and Mode keys, and sleep and wake (tested with the portable zip).
-- **Not yet tried on the laptop:** the GPU overclock and the `Setup.exe` installer.
-- **Light:** about 70 MB of memory in Task Manager, and under 1% CPU.
-- **Known limits:**
-  - On BIOS V1.22, Quiet and Turbo give about the same CPU benchmark score. The firmware accepts each mode, but the CPU's power limits stay the same in all of them ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
-  - English only; no auto-update.
-  - The downloads aren't code-signed.
-- **Other BIOS versions** should work but haven't been tried. Reports are welcome; see [Reporting problems](#reporting-problems).
+| File | Who it's for |
+| --- | --- |
+| `AcerToolkit-<version>-Setup.exe` | **Most people.** Installs to Program Files and adds a Start menu shortcut. |
+| `AcerToolkit-<version>-portable.zip` | No install: unzip and run `AcerToolkit.exe`. |
+| `AcerToolkit-<version>.zip` | A smaller download that needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). |
+
+> [!NOTE]
+> The downloads aren't code-signed yet. If SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
+
+- **Updating:** from 1.0.1 on, Acer Toolkit updates itself (Settings → Updates). To move up from 1.0.0, run the new `Setup.exe` over it, or replace the files from the portable zip. Your settings are kept.
+- **Uninstalling:** use Windows Settings → Apps. It closes Acer Toolkit, hands the fans back to the firmware, and removes the autostart task and the keyboard service. Your settings stay in `%LocalAppData%\AcerToolkit`.
 
 ## Features
 
 | Page | What it does |
 | --- | --- |
-| **Dashboard** | Live CPU/GPU utilisation, clocks, temperatures and fan speeds. Quick controls for power mode, fan mode, CoolBoost, Windows power plan, GPU mode, **GPU overclock** (NVIDIA core and memory offsets for each power mode), charge limit, USB charging, refresh rate, LCD overdrive, keyboard preset, Windows key lock and backlight auto-off. |
-| **Fans** | Auto / Max / Custom (a fixed boost per fan) / Curve (your own temperature curve for each fan, driven live: drag points, double-click to add one, double-click or right-click to remove one, 2 to 12 points). Anti-throttle runs the fans at full speed near the throttling point. 5-minute temperature and RPM charts. The firmware resets the fans to Auto on a power mode change or a plug-in, so Acer Toolkit checks them every 5 seconds and sets your mode again. Exiting hands them back to Auto, and your mode returns at the next start. |
-| **Keyboard** | 4-zone RGB with Off plus 4 presets. Static (a colour per zone), Breathing, Neon, Wave, Shifting, Zoom, Meteor and Twinkling effects, with brightness, speed and direction. Includes a live preview, a read-back from the keyboard, backlight auto-off and Windows key lock. |
-| **Battery** | Charge, power draw, voltage, capacity, health, cycle count and time remaining. 80% charge limit, battery calibration, and USB charging while the laptop is off (10/20/30%). |
-| **Actions** | Rules that run when the adapter is plugged in or out, an app starts or closes, the laptop wakes, or Acer Toolkit starts. They can change the power mode, fans, CoolBoost, keyboard preset, refresh rate (a fixed rate, or the screen's highest or lowest), overdrive, charge limit and power plan. Two rules come ready to turn on: "Plugged in" (Balanced, highest rate) and "On battery" (Quiet, lowest rate). |
-| **Settings** | Light/dark/system theme, °C/°F, on-screen notices, start with Windows (scheduled task, no UAC prompt), tray behaviour, the Mode key cycle, the NitroSense key, matching the Windows power mode, a power plan per mode, PawnIO (off until you install it and turn it on) and NVIDIA sensors, the boot animation, **your own boot logo** (Change Logo), **updates**, diagnostics and reset. |
-| **About** | Version and credits, and **About your device**: model, serial number, BIOS, processor, graphics, memory, drives, screens and battery, with a warranty check. Also opened by clicking the model in the title bar. |
+| **Dashboard** | Live CPU and GPU load, clocks, temperatures and fan speeds. Quick controls for the power mode, fans, CoolBoost, power plan, GPU mode, GPU overclock, charge limit, USB charging, refresh rate, overdrive and keyboard. |
+| **Fans** | Auto, Max, Custom (a fixed boost per fan) or Curve (your own temperature curve for each fan). Also has CoolBoost, anti-throttle and 5-minute charts. Your fan mode stays set through power mode changes, plugging in and restarts. |
+| **Keyboard** | 4-zone RGB with Off plus 4 presets, and 8 effects with brightness, speed and direction. Has a live preview, backlight auto-off and Windows key lock. |
+| **Battery** | Charge, health, cycle count and power draw. 80% charge limit, calibration, and USB charging while the laptop is off. |
+| **Actions** | Rules for plugging in or out, an app starting or closing, waking, and start-up. A rule can change the power mode, fans, keyboard, refresh rate and more. "Plugged in" and "On battery" come ready to turn on. |
+| **Settings** | Theme, units, on-screen notices, start with Windows, tray behaviour, the Mode and NitroSense keys, power plans, sensors, the boot animation, your own boot logo, updates and diagnostics. |
+| **About** | Version and credits. **About your device** shows the model, serial, BIOS, hardware and battery, with a warranty check. |
 
-Other features:
+Also:
 
-- **Tray icon:** right-click for the power mode, fan mode and keyboard presets. Closing the window to the tray frees its memory; it's built again when you open it.
-- **Hardware keys:** the NitroSense key shows or hides the window, and the mode key steps through the power modes.
-- **On-screen notices:** a short notice appears whenever a mode changes.
-- **Updates:** with **Automatic updates** on (the default), Acer Toolkit asks GitHub each time it starts, and once a day while it runs, whether a newer release is out. If one is, it asks over the main window when that opens (started in the tray, when you open it): **Update now**, **Update later** (asks again at the next start) or **Skip this version** (no more asks until a newer one). Update now downloads it, checks its SHA-256, installs it and restarts. An installed copy runs the new `Setup.exe` on its own; a portable copy has its files replaced in place. The check sends nothing but the request itself. Settings → Updates has the switch, beta versions, and an Update button for a skipped version.
-- **Preview mode:** start `AcerToolkit.exe --preview` (or set `ACERTOOLKIT_PREVIEW=1`) to see every card on a PC without the Acer firmware. Nothing is sent to the hardware.
+- **Keyboard lighting at the lock screen.** With **Start with Windows** on, a small service sets your preset as soon as Windows starts or wakes, as OpenSense does. Otherwise the keyboard shows the firmware's red until you sign in.
+- **GPU overclock:** NVIDIA core and memory offsets for each power mode, put back to 0 when Acer Toolkit closes.
+- **Automatic updates.** Acer Toolkit checks GitHub when it starts and once a day. When a new version is out, it asks: **Update now**, **Update later** or **Skip this version**. Each download is checked against its SHA-256 before it's installed.
+- **Tray icon, hardware keys and notices.** Right-click the tray icon for modes and presets. The NitroSense key shows the window, and the Mode key steps through the power modes.
+- **Light:** under 1% CPU. While Acer Toolkit sits in the tray, the window is freed and its memory goes back to Windows.
+- **Preview mode:** `AcerToolkit.exe --preview` shows every card on a PC without the Acer firmware, and sends nothing to the hardware.
 
 ### Compared with OpenSense
 
-Everything OpenSense does on the AN515-57 is here. Some OpenSense features are for other models, so they're left out: the AN515-57 firmware doesn't have them.
+Everything OpenSense does on the AN515-57 is here. These features are left out because the AN515-57's firmware doesn't have them:
 
-| OpenSense feature | Why it's not in Acer Toolkit |
+| OpenSense feature | Why it's left out |
 | --- | --- |
-| Faster firmware fan table, DustDefender | Only on other Nitro models; the AN515-57 firmware answers "no". |
-| Fn lock | Only the ANV16 firmware has it. |
+| Faster fan table, DustDefender | Other Nitro models only; the AN515-57 firmware answers "no". |
+| Fn lock | ANV16 only. |
 | Light bars, lid logo, per-key RGB, MagForce keys | The AN515-57 has a 4-zone keyboard and no other lights. |
-| BIOS settings page | Only the 2025 Predators offer BIOS settings to Windows. |
+| BIOS settings page | 2025 Predators only. |
 | 36 languages | Not yet; English only. |
-
-## Download
-
-Get the latest release, **1.0.0**, from [Releases](https://github.com/phucho0237/AcerToolkit/releases/latest):
-
-- `AcerToolkit-<version>-Setup.exe`: **recommended.** Installs to Program Files with a Start menu shortcut, and updates an older version in place. Uninstalling from Settings → Apps closes the app, hands the fans back to the firmware and removes the autostart task. Your settings stay in `%LocalAppData%\AcerToolkit`.
-- `AcerToolkit-<version>-portable.zip`: unzip and run. Nothing to install.
-- `AcerToolkit-<version>.zip`: a smaller download that needs the .NET 10 Desktop Runtime.
-
-The downloads aren't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
-
-Updating: from 1.0.1 on, Acer Toolkit updates itself from Settings → Updates. From 1.0.0, run the new `Setup.exe` over the old version, or replace `AcerToolkit.exe` from the portable zip. Your settings are kept, and settings from older versions are updated automatically.
-
-## Reporting problems
-
-Open an [issue](https://github.com/phucho0237/AcerToolkit/issues) and include:
-
-- the diagnostics: **Settings → Troubleshooting → Copy diagnostics**, then paste;
-- the log: Settings → Log and settings folder → `log.txt`;
-- what you did, what you expected, and what happened.
-
-To check a new build or a different BIOS in full, follow [TESTING.md](TESTING.md) and send the [test report form](https://github.com/phucho0237/AcerToolkit/issues/new?template=test-report.yml).
 
 ## Requirements
 
-### Laptop and Windows
-
-| | |
-| --- | --- |
-| **Laptop** | Acer Nitro 5 **AN515-57**. Other models aren't supported. |
-| **Windows** | Windows 10 version 2004 or later, or Windows 11, 64-bit. |
-| **Rights** | An administrator account: the Acer firmware only answers administrators. With **Start with Windows** on, Acer Toolkit starts elevated through a scheduled task, so there's no UAC prompt at sign-in, and a small Windows service ("Acer Toolkit", as OpenSense has) sets the keyboard lighting when Windows starts or wakes, before sign-in. |
-| **.NET** | Nothing for `Setup.exe` or the portable zip; they include it. The small zip needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). |
+- **Laptop:** Acer Nitro 5 AN515-57.
+- **Windows:** Windows 10 version 2004 or later, or Windows 11, 64-bit.
+- **An administrator account.** The Acer firmware only answers administrators. With **Start with Windows** on, Acer Toolkit starts elevated through a scheduled task, so there's no UAC prompt at sign-in.
+- **.NET:** already included in `Setup.exe` and the portable zip. Only the small zip needs the .NET 10 Desktop Runtime.
 
 ### Acer software
 
-**You don't need to install any Acer app.** Acer Toolkit talks to the laptop's firmware directly, through the `AcerGamingFunction` interface that the BIOS provides and Windows loads with its own built-in drivers. This is the same interface NitroSense uses.
+**You don't need any Acer app.** Acer Toolkit uses the same firmware interface as NitroSense (`AcerGamingFunction`), which the BIOS provides and Windows loads by itself.
 
-| Acer software | What to do |
-| --- | --- |
-| **NitroSense** | **Close it before using Acer Toolkit**, and stop it starting with Windows (Task Manager → Startup apps), or uninstall it. Both apps drive the same fans and lights, so they fight if both run. If NitroSense stays installed, the NitroSense key may open it as well as Acer Toolkit. |
-| Acer Care Center, Acer Quick Access, other Acer utilities | Not needed. They can stay installed. |
-| Acer drivers from Windows Update or Acer's support site | Keep them as they are. Acer Toolkit doesn't depend on them. |
-| **BIOS** | Any BIOS that NitroSense works with should be fine. If something doesn't work, include your BIOS version in the report; it's in the diagnostics. |
+- **NitroSense:** close it before using Acer Toolkit, and stop it from starting with Windows (Task Manager → Startup apps), or uninstall it. Both apps drive the same fans and lights, so they fight if both run.
+- **Other Acer utilities and drivers** (Care Center, Quick Access, drivers from Windows Update): leave them as they are. Acer Toolkit doesn't need them.
 
 To check that the firmware interface is there, run this in PowerShell:
 
 ```powershell
-if (Get-CimClass -Namespace root/WMI -ClassName AcerGamingFunction -ErrorAction SilentlyContinue) { "Acer gaming interface found" } else { "Not found" }
+if (Get-CimClass -Namespace root/WMI -ClassName AcerGamingFunction -ErrorAction SilentlyContinue) { "Found" } else { "Not found" }
 ```
 
-If it says **Not found** on an AN515-57, the BIOS's WMI interface isn't loaded. Update the BIOS from Acer's support site, or reinstall NitroSense once to see whether NitroSense itself works.
+If it says **Not found** on an AN515-57, update the BIOS from Acer's support site.
 
-### Other drivers and software
+### Optional
 
-| | |
-| --- | --- |
-| **NVIDIA graphics driver** | Recommended. It provides the GPU temperature, load, clocks and power shown on the Dashboard. Without it, the GPU temperature comes from the firmware. |
-| **[PawnIO](https://pawnio.eu/)** | Optional, and off by default. A signed driver for a precise CPU package temperature: [download it](https://github.com/namazso/PawnIO.Setup/releases/latest) (Settings → Sensors has the link), then turn it on in Settings. Without it, the firmware's coarser CPU sensor is used. |
+- **NVIDIA graphics driver:** recommended, for the GPU's temperature, load, clocks and power. Without it, the GPU temperature comes from the firmware.
+- **[PawnIO](https://pawnio.eu/):** a signed driver for a precise CPU temperature. It's off by default: install it, then turn it on in Settings → Sensors, which also has the download link.
 
-## Build
+## Status
+
+Tested through seven betas on a real AN515-57 (i5-11400H, GTX 1650, BIOS V1.22). See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+- **Not yet confirmed on the laptop:** the GPU overclock and the `Setup.exe` installer.
+- **Known limits:**
+  - On BIOS V1.22, Quiet and Turbo give about the same CPU score, because the firmware leaves the CPU's power limits alone ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
+  - English only.
+  - The downloads aren't code-signed.
+- **Other BIOS versions** should work but haven't been tried. Reports are welcome.
+
+## Reporting problems
+
+Open an [issue](https://github.com/phucho0237/AcerToolkit/issues) with:
+
+1. **Diagnostics:** Settings → Troubleshooting → **Copy diagnostics**, then paste.
+2. **The log:** `log.txt`, from Settings → Troubleshooting → Log and settings folder.
+3. What you did, what you expected, and what happened.
+
+To test a new build or another BIOS in full, follow [TESTING.md](TESTING.md) and send the [test report form](https://github.com/phucho0237/AcerToolkit/issues/new?template=test-report.yml).
+
+Settings are kept in `%LocalAppData%\AcerToolkit\settings.json`, and the log is next to them in `log.txt`.
+
+## Building
+
+Needs the .NET 10 SDK.
 
 ```powershell
 dotnet build AcerToolkit.sln -c Release
 ```
 
-The app is at `src\AcerToolkit.WPF\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\AcerToolkit.exe`.
+The app ends up in `src\AcerToolkit.WPF\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`.
 
-To make a single folder that you can copy anywhere:
-
-```powershell
-dotnet publish src\AcerToolkit.WPF -c Release -o publish
-```
-
-To build the installer, publish the self-contained app, then build the setup project. The WiX toolset comes from NuGet, so there's nothing to install:
+To build the installer, publish the self-contained app, then build the setup bundle. WiX comes from NuGet, so there's nothing else to install.
 
 ```powershell
 dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-Leave out `-p:EnableCompressionInSingleFile=true`: the exe gets smaller, but .NET then unpacks every assembly into memory, and Acer Toolkit uses about twice as much RAM (roughly 150 MB instead of 70 MB in Task Manager). The zip and the installer compress the exe for download anyway.
-
 ```powershell
 dotnet build installer\bundle\AcerToolkit.Bundle.wixproj -c Release
 ```
 
-This writes `installer\bundle\bin\Release\AcerToolkit-Setup.exe`. It wraps the MSI that `installer\AcerToolkit.Installer.wixproj` builds, at `installer\bin\Release\AcerToolkit-Setup.msi`.
+This writes `installer\bundle\bin\Release\AcerToolkit-Setup.exe`.
 
-`AcerToolkit.exe --selftest <folder>` opens every page, saves a screenshot of each into the folder, writes the result to the log and exits. Use it as a quick UI check after a change.
+> [!TIP]
+> Leave out `-p:EnableCompressionInSingleFile=true`. The exe gets smaller, but .NET then unpacks every assembly into memory, which roughly doubles the RAM it uses. The zips and the installer compress the exe anyway.
+
+**Self-test:** `AcerToolkit.exe --selftest <folder>` opens every page, saves a screenshot of each to the folder, writes the result to the log and exits.
 
 ## Releasing
 
 GitHub Actions does the work:
 
-- **Every push to `main` and every pull request** builds the app and runs the UI self-test. The app and screenshots of every page are attached to the run as artifacts ([Build workflow](.github/workflows/build.yml)).
-- **Pushing a version tag** builds `Setup.exe` and both zips and publishes a GitHub release with SHA-256 checksums ([Release workflow](.github/workflows/release.yml)):
+- **Every push to `main` and every pull request** builds the app and runs the self-test ([build.yml](.github/workflows/build.yml)).
+- **A version tag** builds `Setup.exe` and both zips, and publishes a release with SHA-256 checksums ([release.yml](.github/workflows/release.yml)).
 
 ```powershell
 git tag -a v1.1.0 -m "Acer Toolkit 1.1.0"
 ```
+
 ```powershell
 git push origin v1.1.0
 ```
 
-A plain tag such as `v1.1.0` becomes a full release; a tag with a suffix, such as `v1.1.0-beta.1`, becomes a pre-release for testers. The version shown in the app comes from the tag. The release text starts with that version's section of [CHANGELOG.md](CHANGELOG.md) (a `## 1.0.0 (date)` heading), so add it before tagging. A version without a section gets only the download notes.
-
-## Files
-
-Settings are kept in `%LocalAppData%\AcerToolkit\settings.json`, and the log in `%LocalAppData%\AcerToolkit\log.txt`. Both are reachable from Settings → Troubleshooting. Updates are downloaded to a folder in `%ProgramData%` that only administrators can change (`AcerToolkit-update-…`), which is removed afterwards.
+`v1.1.0` becomes a full release, and `v1.1.0-beta.1` a pre-release. The release text is the version's section of [CHANGELOG.md](CHANGELOG.md), so add a `## 1.1.0 (date)` section before tagging. A beta without its own section uses its version's.
 
 ## Project layout
 
 - `src/AcerToolkit.Lib`: the hardware layer and logic.
-  - `Hardware/`: Acer WMI transport and protocol, capability probe, firmware events.
-  - `Monitoring/`: sensors, PawnIO, NVML and PDH.
-  - `Features/`: fan and keyboard controllers.
-  - `Power/`, `Battery/`, `Platform/`, `Automation/`, `Settings/`.
-  - `AcerController.cs`: the facade used by the UI.
-- `src/AcerToolkit.WPF`: the WPF UI, built with WPF UI 2.1.
+  - `Hardware/`: the Acer WMI transport and protocol, capability probe, firmware events.
+  - `Features/`: the fan and keyboard controllers.
+  - `Monitoring/`: sensors (PawnIO, NVML, PDH).
+  - `Platform/`: autostart, the keyboard service, display and device info.
+  - `Updates/`: the updater.
+  - `Power/`, `Battery/`, `Automation/`, `Settings/`.
+  - `AcerController.cs`: what the UI talks to.
+- `src/AcerToolkit.WPF`: the UI, built with WPF UI 2.1.
+- `installer/`: the WiX MSI and the `Setup.exe` bundle.
 
 ## Credits and license
 
-- [OpenSense](https://github.com/archivesteak/opensense) (GPL-3.0): the Acer gaming WMI protocol, measured on the AN515-57.
+- [OpenSense](https://github.com/archivesteak/opensense) (GPL-3.0): the Acer gaming WMI protocol, and the keyboard service's design.
 - [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit) (GPL-3.0): the UI design.
-- [WPF UI](https://github.com/lepoco/wpfui) (MIT), [PixiEditor ColorPicker](https://github.com/PixiEditor/ColorPicker) (MIT), [PawnIO](https://pawnio.eu/) IntelMSR module (LGPL-2.1).
+- [WPF UI](https://github.com/lepoco/wpfui) (MIT), [PixiEditor ColorPicker](https://github.com/PixiEditor/ColorPicker) (MIT), and the [PawnIO](https://pawnio.eu/) IntelMSR module (LGPL-2.1).
 
-Acer Toolkit is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE). It is not affiliated with Acer. Acer, Nitro and NitroSense are trademarks of Acer Inc. Use it at your own risk.
+Acer Toolkit is licensed under the [GNU General Public License v3.0](LICENSE). It isn't affiliated with Acer. Acer, Nitro and NitroSense are trademarks of Acer Inc. Use it at your own risk.

@@ -1,9 +1,4 @@
-using AcerToolkit.Lib.Platform;
-
-// AcerToolkit.Service.exe --service "<settings.json>": only the Service Control Manager starts it (see KeyboardService).
-// AcerToolkit.Service.exe --once "<settings.json>": sends the lighting once and exits, to try it by hand (as administrator).
-if (KeyboardService.SettingsPathFrom(args) is { } settings)
-    return KeyboardService.Run(settings);
-if (KeyboardService.SettingsPathFrom(args, KeyboardService.OnceArgument) is { } once)
-    return KeyboardService.RunOnce(once, "sent by hand");
-return 1;
+// AcerToolkit.Service.exe: the Acer Toolkit service, which Windows starts at boot. It owns the hardware and serves the app
+// over the pipe. "--service <settings.json>" is what 1.0.2-beta.4 and beta.5 registered it with: the argument is ignored,
+// and Setup registers it again without one.
+return AcerToolkit.Service.ServiceHost.Run();

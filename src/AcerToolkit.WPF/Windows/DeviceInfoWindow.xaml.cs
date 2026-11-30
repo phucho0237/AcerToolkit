@@ -90,7 +90,7 @@ public partial class DeviceInfoWindow : UiWindow
             : caps.AccessDenied ? "Needs administrator rights" : "Not found");
         if (caps.FirmwarePresent)
         {
-            Field(firmware, "Power modes", caps.OperatingModes.Count > 0 ? string.Join(", ", caps.OperatingModes.Select(AcerController.Name)) : "None");
+            Field(firmware, "Power modes", caps.OperatingModes.Count > 0 ? string.Join(", ", caps.OperatingModes.Select(ToolkitEngine.Name)) : "None");
             var features = new (bool, string)[]
             {
                 (caps.FanControl, "fan control"), (caps.CoolBoost, "CoolBoost"), (caps.RgbKeyboard, "RGB keyboard"),

@@ -20,7 +20,7 @@ public partial class GpuOverclockCard : UserControl
 
     private const int CoreStep = 15, MemoryStep = 50;
 
-    private readonly AcerController _controller = AppServices.Controller;
+    private readonly ToolkitClient _controller = AppServices.Controller;
     private readonly DispatcherTimer _save = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private bool _loading = true;
 
@@ -28,10 +28,10 @@ public partial class GpuOverclockCard : UserControl
     {
         InitializeComponent();
         _expander.IsExpanded = DeviceCapabilities.PreviewRequested;
-        _save.Tick += (_, _) =>
+        _save.Tick += async (_, _) =>
         {
             _save.Stop();
-            _controller.GpuOverclockChanged();
+            await _controller.GpuOverclockChanged();
             ShowStatus();
         };
         Loaded += (_, _) => Build();
@@ -40,7 +40,7 @@ public partial class GpuOverclockCard : UserControl
     private void Build()
     {
         _loading = true;
-        var settings = AppServices.Settings.GpuOverclock;
+        var settings = _controller.Settings.GpuOverclock;
         _enabled.IsChecked = settings.Enabled;
         var limits = settings.Limits ?? DefaultLimits;
         _modes.Children.Clear();
@@ -50,7 +50,7 @@ public partial class GpuOverclockCard : UserControl
             var offsets = settings.Modes.TryGetValue(mode, out var o) && o is not null ? limits.Clamp(o) : ClockOffsets.None;
             _modes.Children.Add(new TextBlock
             {
-                Text = modes.Count > 1 ? AcerController.Name(mode) : "Offsets",
+                Text = modes.Count > 1 ? ToolkitEngine.Name(mode) : "Offsets",
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 10, 0, 0),
                 Foreground = (System.Windows.Media.Brush)FindResource("TextFillColorPrimaryBrush"),
@@ -103,18 +103,16 @@ public partial class GpuOverclockCard : UserControl
 
     private void Update(OperatingMode mode, Func<ClockOffsets, ClockOffsets> change)
     {
-        AppServices.Store.Update(s =>
-        {
-            var current = s.GpuOverclock.Modes.TryGetValue(mode, out var o) && o is not null ? o : ClockOffsets.None;
-            s.GpuOverclock.Modes[mode] = change(current);
-        });
+        var modes = _controller.Settings.GpuOverclock.Modes;
+        var current = modes.TryGetValue(mode, out var o) && o is not null ? o : ClockOffsets.None;
+        modes[mode] = change(current);
         _save.Stop();
         _save.Start();
     }
 
     private void ShowStatus()
     {
-        var settings = AppServices.Settings.GpuOverclock;
+        var settings = _controller.Settings.GpuOverclock;
         var limits = settings.Limits is { } l
             ? $"The driver allows core {l.CoreMin:+0;-0;0} to {l.CoreMax:+0;-0;0} MHz and memory {l.MemoryMin:+0;-0;0} to {l.MemoryMax:+0;-0;0} MHz."
             : "The driver's limits haven't been read yet; until then the sliders use a mild range.";
@@ -127,17 +125,17 @@ public partial class GpuOverclockCard : UserControl
             + limits + applied + " Memory offsets are double data rate, as in Afterburner. Raise in small steps and test with a game.";
     }
 
-    private void Enabled_Click(object sender, RoutedEventArgs e)
+    private async void Enabled_Click(object sender, RoutedEventArgs e)
     {
         if (_loading)
             return;
         var on = _enabled.IsChecked == true;
-        AppServices.Store.Update(s => s.GpuOverclock.Enabled = on);
+        _controller.Settings.GpuOverclock.Enabled = on;
         _modes.IsEnabled = on;
         _modes.Opacity = on ? 1 : 0.5;
         if (on)
             _expander.IsExpanded = true;
-        _controller.GpuOverclockChanged();
+        await _controller.GpuOverclockChanged();
         ShowStatus();
     }
 
@@ -155,10 +153,10 @@ public partial class GpuOverclockCard : UserControl
         Build();
     }
 
-    private void Reset_Click(object sender, RoutedEventArgs e)
+    private async void Reset_Click(object sender, RoutedEventArgs e)
     {
-        AppServices.Store.Update(s => s.GpuOverclock.Modes.Clear());
-        _controller.GpuOverclockChanged();
+        _controller.Settings.GpuOverclock.Modes.Clear();
+        await _controller.GpuOverclockChanged();
         Build();
     }
 }

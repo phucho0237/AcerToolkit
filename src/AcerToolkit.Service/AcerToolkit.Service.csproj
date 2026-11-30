@@ -1,12 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    AcerToolkit.Service.exe: the keyboard service on its own, as OpenSense.Service.exe is. Windows starts it at boot while
+    AcerToolkit.Service.exe: the service that owns the hardware, as OpenSense.Service.exe. Windows starts it at boot while
     everything else is starting too, so it is small (no WPF, trimmed) and, in Setup and the portable zip, published
-    ReadyToRun (already compiled): it sets the lighting while Windows is still loading, not at the lock screen.
+    ReadyToRun (already compiled): it sets the fans and lighting while Windows is still loading, not at the lock screen.
     Publish it next to AcerToolkit.exe:
       dotnet publish src\AcerToolkit.Service -c Release -o <the app's folder> -p:PublishSingleFile=true -p:SelfContained=...
-    Without it (a debug build), the app runs the service from AcerToolkit.exe itself, as 1.0.2-beta.2 and beta.3 did.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -16,12 +15,17 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
     <ApplicationIcon>..\AcerToolkit.WPF\Assets\icon.ico</ApplicationIcon>
+    <!--
+      StreamJsonRpc's Microsoft.VisualStudio.Threading asks for WPF on Windows (for its UI-thread helpers, which the
+      service never uses): without this, all of WPF (about 50 MB) would be published with the service.
+    -->
+    <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
   </PropertyGroup>
 
   <!--
     Self-contained (Setup and the portable zip), it would carry all of .NET (about 80 MB) next to the app's own copy:
-    trimmed, it keeps only what the service uses. The libraries it reaches WMI and the Service Control Manager through
-    are kept whole, with their COM interop, and the settings are read by reflection as in the app.
+    trimmed, it keeps only what the service uses. The libraries it reaches WMI, the Service Control Manager and the pipe
+    through are kept whole, with their COM interop, and the settings and pipe messages are read by reflection as in the app.
   -->
   <PropertyGroup Condition="'$(SelfContained)' == 'true'">
     <!-- Not for the small zip's framework-dependent single file: .NET 10.0.14 fails fast at its start (0xC0000602). -->
@@ -37,6 +41,12 @@
     <TrimmerRootAssembly Include="System.Management" />
     <TrimmerRootAssembly Include="System.CodeDom" />
     <TrimmerRootAssembly Include="System.ServiceProcess.ServiceController" />
+    <TrimmerRootAssembly Include="StreamJsonRpc" />
+    <TrimmerRootAssembly Include="Nerdbank.Streams" />
+    <TrimmerRootAssembly Include="Microsoft.VisualStudio.Threading" />
+    <TrimmerRootAssembly Include="System.IO.Pipelines" />
+    <TrimmerRootAssembly Include="System.IO.Pipes.AccessControl" />
+    <TrimmerRootAssembly Include="System.Text.Json" />
   </ItemGroup>
 
   <ItemGroup>

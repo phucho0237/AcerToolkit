@@ -8,23 +8,31 @@ public sealed class KeyboardController(AcerDevice device)
 {
     private readonly object _gate = new();
 
-    /// <summary>Sends a lighting setup: the zone colours first (for Static), then the effect record.</summary>
+    /// <summary>
+    /// Sends a lighting setup in OpenSense's order (its EcKeyboardBackend): an effect is the backlight record alone; Static
+    /// switches all four zones on, then sends the record, then each zone's colour.
+    /// </summary>
     public bool Apply(KeyboardLighting lighting)
     {
         lock (_gate)
         {
-            var ok = true;
-            if (lighting.Effect == KeyboardEffect.Static)
+            var payload = KeyboardProtocol.BacklightPayload(lighting.Effect, lighting.Speed, lighting.Brightness,
+                lighting.Direction, RgbColor.FromHex(lighting.Color));
+            bool ok;
+            if (lighting.Effect != KeyboardEffect.Static)
             {
+                ok = device.SetKeyboardBacklight(payload);
+            }
+            else
+            {
+                ok = device.SetZonesEnabled([.. Enumerable.Repeat(true, KeyboardProtocol.Zones)]);
+                ok &= device.SetKeyboardBacklight(payload);
                 for (var zone = 1; zone <= KeyboardProtocol.Zones; zone++)
                 {
                     var hex = zone - 1 < lighting.ZoneColors.Length ? lighting.ZoneColors[zone - 1] : lighting.Color;
                     ok &= device.SetZoneColor(zone, RgbColor.FromHex(hex));
                 }
             }
-            var payload = KeyboardProtocol.BacklightPayload(lighting.Effect, lighting.Speed, lighting.Brightness,
-                lighting.Direction, RgbColor.FromHex(lighting.Color));
-            ok &= device.SetKeyboardBacklight(payload);
             Log.Write($"Keyboard: {lighting.Effect} speed {lighting.Speed} brightness {lighting.Brightness}% → {(ok ? "ok" : "refused")}");
             return ok;
         }

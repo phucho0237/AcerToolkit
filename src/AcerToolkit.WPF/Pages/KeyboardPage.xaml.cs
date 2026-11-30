@@ -17,7 +17,7 @@ namespace AcerToolkit.WPF.Pages;
 
 public partial class KeyboardPage : UiPage
 {
-    private readonly AcerController _controller = AppServices.Controller;
+    private readonly ToolkitClient _controller = AppServices.Controller;
     private readonly DispatcherTimer _applyTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
     private readonly List<Button> _presetButtonList = [];
     private bool _loading = true;
@@ -69,7 +69,7 @@ public partial class KeyboardPage : UiPage
         Unloaded += (_, _) => _controller.StateChanged -= OnStateChanged;
     }
 
-    private static KeyboardSettings Keyboard => AppServices.Settings.Keyboard;
+    private static KeyboardSettings Keyboard => AppServices.Controller.Settings.Keyboard;
 
     /// <summary>The preset being edited: the active one, or preset 1 while the backlight is off.</summary>
     private int EditedPreset => Keyboard.ActivePreset is >= 1 and var p && p <= Keyboard.Presets.Count ? p : 1;
@@ -172,16 +172,17 @@ public partial class KeyboardPage : UiPage
             Keyboard.ActivePreset = EditedPreset;
         for (var i = 0; i < _presetButtonList.Count; i++)
             _presetButtonList[i].Appearance = i == Keyboard.ActivePreset ? ControlAppearance.Primary : ControlAppearance.Secondary;
-        AppServices.Store.Save();
         UpdateVisibility();
         UpdatePreview();
         _applyTimer.Stop();
         _applyTimer.Start();
     }
 
+    /// <summary>The edited preset goes to the service, which keeps it, and is shown on the keyboard.</summary>
     private async Task ApplyCurrentAsync()
     {
-        if (!await _controller.RunAsync(() => _controller.Keyboard.Apply(Edited)))
+        await _controller.SaveSettingsAsync();
+        if (!await _controller.PreviewLightingAsync(Edited))
             MainWindow.Toast("Keyboard", "The firmware refused the lighting.", error: true);
     }
 
@@ -246,13 +247,13 @@ public partial class KeyboardPage : UiPage
         var index = EditedPreset - 1;
         Keyboard.Presets[index] = read;
         Keyboard.ActivePreset = index + 1;
-        AppServices.Store.Save();
+        await _controller.SaveSettingsAsync();
         LoadPreset();
         MainWindow.Toast("Keyboard", $"Preset {index + 1} now holds what the keyboard shows.");
     }
 
-    private void ApplyOnStartup_Click(object sender, RoutedEventArgs e) =>
-        AppServices.Store.Update(s => s.Keyboard.ApplyOnStartup = _applyOnStartup.IsChecked == true);
+    private async void ApplyOnStartup_Click(object sender, RoutedEventArgs e) =>
+        await _controller.UpdateSettings(s => s.Keyboard.ApplyOnStartup = _applyOnStartup.IsChecked == true);
 
     private async void AutoOff_Click(object sender, RoutedEventArgs e) => await _controller.SetBacklightAutoOffAsync(_autoOff.IsChecked == true);
 

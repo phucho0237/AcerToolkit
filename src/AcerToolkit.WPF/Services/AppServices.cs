@@ -8,8 +8,9 @@ namespace AcerToolkit.WPF.Services;
 /// <summary>The app's long-lived services, set up once at start.</summary>
 public static class AppServices
 {
-    public static AcerController Controller { get; set; } = null!;
-    public static SettingsStore Store { get; set; } = null!;
+    /// <summary>The engine, through the service's pipe (or hosted here in a portable copy).</summary>
+    public static ToolkitClient Controller { get; set; } = null!;
+    public static SettingsStore<AppSettings> Store { get; set; } = null!;
     public static TrayIcon? Tray { get; set; }
     public static OsdService? Osd { get; set; }
     public static NitroSenseKey? Keys { get; set; }
@@ -52,8 +53,13 @@ public static class AppServices
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             GC.WaitForPendingFinalizers();
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-            Lib.Platform.KeyboardService.TrimWorkingSet();
+            using var self = System.Diagnostics.Process.GetCurrentProcess();
+            SetProcessWorkingSetSize(self.Handle, -1, -1);
         });
+
+    /// <summary>Hands the process's resident pages back to Windows; those still in use come back as they're touched.</summary>
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessWorkingSetSize(IntPtr process, nint minimum, nint maximum);
 
     public static void ToggleMainWindow()
     {

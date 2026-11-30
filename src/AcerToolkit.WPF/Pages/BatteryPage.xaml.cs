@@ -17,7 +17,7 @@ namespace AcerToolkit.WPF.Pages;
 
 public partial class BatteryPage : UiPage
 {
-    private readonly AcerController _controller = AppServices.Controller;
+    private readonly ToolkitClient _controller = AppServices.Controller;
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly Dictionary<string, TextBlock> _values = [];
     private bool _loading = true;

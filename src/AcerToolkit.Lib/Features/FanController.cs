@@ -1,3 +1,4 @@
+// The control logic follows OpenSense's FanControlService (https://github.com/archivesteak/opensense), GPL-3.0-or-later.
 using AcerToolkit.Lib.Hardware;
 using AcerToolkit.Lib.Monitoring;
 using AcerToolkit.Lib.Settings;
@@ -5,27 +6,43 @@ using AcerToolkit.Lib.Settings;
 namespace AcerToolkit.Lib.Features;
 
 /// <summary>
-/// Drives the fans: the firmware's Auto and Max, a fixed boost over Auto (Custom), or a boost that follows a curve
-/// (Curve, recomputed on every sensor reading). Anti-throttle takes the fans to full speed as the CPU or GPU nears its
-/// throttling point, whatever the mode, and hands them back once they cool down.
+/// Drives the fans from the engine's control loop, one tick a second, as OpenSense's FanControlService: the firmware's
+/// Auto and Max, a fixed boost over Auto (Custom), or a boost that follows a curve (Curve, stepped every 3 s on the
+/// temperature averaged over those seconds). What was sent is remembered and only changes go out, except that Custom is
+/// sent again every 30 s and everything is sent again on <see cref="Reapply"/> (after waking, a mode change, a plug-in).
+/// Anti-throttle takes the fans to full speed as the CPU or GPU nears its throttling point; Quiet keeps them on Auto, as
+/// NitroSense does; and without a CPU temperature for 3 ticks, boosting fans go back to Auto (the failsafe).
 /// </summary>
 public sealed class FanController
 {
     /// <summary>Degrees under the trigger the chip must fall to before anti-throttle lets go.</summary>
     private const int AntiThrottleHysteresis = 6;
 
-    /// <summary>Degrees a curve's boost must see the temperature fall before stepping down (avoids hunting).</summary>
-    private const int CurveHysteresis = 3;
+    /// <summary>How often a curve's speed is worked out again (OpenSense's CurveInterval).</summary>
+    private static readonly TimeSpan CurveInterval = TimeSpan.FromSeconds(3);
+
+    /// <summary>Custom is sent again this often: the firmware drops it on its own at times (OpenSense's ReassertInterval).</summary>
+    private static readonly TimeSpan ReassertInterval = TimeSpan.FromSeconds(30);
+
+    /// <summary>Ticks in a row without a CPU temperature before boosting fans are handed back.</summary>
+    private const int FailsafeAfterMisses = 3;
+
+    private static readonly FanChannel[] Channels = [FanChannel.Cpu, FanChannel.Gpu];
 
     private readonly AcerDevice _device;
     private readonly Func<FanSettings> _settings;
     private readonly object _gate = new();
-    private readonly Dictionary<FanId, int> _sentBoost = [];
-    private readonly Dictionary<FanId, double> _curveTemperature = [];
-    private FanBehavior? _sentBehavior;
+    private readonly Dictionary<FanId, CurveFollower> _followers = new() { [FanId.Cpu] = new(), [FanId.Gpu] = new() };
+    private readonly Dictionary<FanId, (double Sum, int Count)> _curveTemps = [];
+    private readonly Dictionary<FanId, int> _appliedPercent = [];
+    private Dictionary<FanId, FanBehavior>? _appliedBehavior;
+    private FanMode? _curveMode;
+    private DateTime _lastCurveStep = DateTime.MinValue;
+    private DateTime _lastAssert = DateTime.MinValue;
+    private bool _reapply = true;
     private bool _antiThrottle;
-    /// <summary>Resets in a row that <see cref="Verify"/> undid; it gives up after 3 until the fans are next applied.</summary>
-    private int _verifyResets;
+    private int _cpuMisses;
+    private bool _touched;
 
     public FanController(AcerDevice device, Func<FanSettings> settings)
     {
@@ -36,74 +53,129 @@ public sealed class FanController
     /// <summary>Anti-throttle is holding the fans at full speed now.</summary>
     public bool AntiThrottleActive => _antiThrottle;
 
-    /// <summary>The boost each fan was last given (Custom and Curve).</summary>
+    /// <summary>Quiet is keeping the fans on Auto.</summary>
+    public bool QuietLock { get; private set; }
+
+    /// <summary>The fans were handed back to Auto for want of a CPU temperature.</summary>
+    public bool Failsafe { get; private set; }
+
+    /// <summary>Raised (on the control loop) when the failsafe hands the fans back.</summary>
+    public event Action? FailsafeTripped;
+
+    /// <summary>The boost each fan was last given on Custom (Custom and Curve); null on Auto or Max.</summary>
     public int? CurrentBoost(FanId fan)
     {
         lock (_gate)
-            return _sentBoost.TryGetValue(fan, out var b) ? b : null;
+            return _appliedPercent.TryGetValue(fan, out var b) ? b : null;
     }
 
-    public event Action? StateChanged;
+    /// <summary>Sends everything again at the next tick (a setting changed, the machine woke, the mode changed).</summary>
+    public void Reapply()
+    {
+        lock (_gate)
+            _reapply = true;
+    }
 
-    /// <summary>Applies the mode from scratch (after a change, at start, after sleep).</summary>
-    public void Apply(SensorSnapshot? snapshot = null)
+    /// <summary>One control-loop tick, after the sensors were read.</summary>
+    /// <param name="mode">The power mode in force: Quiet keeps the fans on Auto.</param>
+    /// <returns>True when something was sent.</returns>
+    public bool Tick(SensorSnapshot snapshot, OperatingMode? mode, DateTime now)
     {
         lock (_gate)
         {
-            _verifyResets = 0;
-            _sentBehavior = null;
-            _sentBoost.Clear();
-            _curveTemperature.Clear();
-            Update(snapshot ?? new SensorSnapshot(), force: true);
-        }
-        StateChanged?.Invoke();
-    }
+            AddCurveTemperature(FanId.Cpu, snapshot.CpuTemperature);
+            AddCurveTemperature(FanId.Gpu, snapshot.EffectiveGpuTemperature);
 
-    /// <summary>Called on every sensor reading.</summary>
-    public void OnSensors(SensorSnapshot snapshot)
-    {
-        bool changed;
-        lock (_gate)
-            changed = Update(snapshot, force: false);
-        if (changed)
-            StateChanged?.Invoke();
-    }
+            var settings = _settings();
+            var reapply = _reapply;
+            _reapply = false;
+            var effective = settings.Mode;
 
-    /// <summary>
-    /// Reads back what the firmware does with the fans and sets them again if it changed them on its own: it puts them
-    /// back to Auto on a power mode change, and around a plug-in or unplug (issue #2).
-    /// </summary>
-    public void Verify(SensorSnapshot snapshot)
-    {
-        bool reset;
-        lock (_gate)
-        {
-            if (_sentBehavior is not { } sent || _verifyResets >= 3)
-                return;
-            var cpu = _device.GetFanBehavior(FanChannel.Cpu);
-            var gpu = _device.GetFanBehavior(FanChannel.Gpu);
-            reset = cpu is { } c && c != sent || gpu is { } g && g != sent;
-            if (!reset)
+            // Quiet (NitroSense) keeps the fans on Auto.
+            QuietLock = mode == OperatingMode.Quiet && effective != FanMode.Auto;
+            if (QuietLock)
+                effective = FanMode.Auto;
+
+            UpdateAntiThrottle(settings, snapshot, mode == OperatingMode.Quiet || effective == FanMode.Max);
+            var boosting = effective is FanMode.Custom or FanMode.Curve || _antiThrottle;
+
+            // Failsafe: boosting without a CPU temperature is flying blind.
+            if (boosting && snapshot.CpuTemperature is null)
             {
-                _verifyResets = 0;
-                return;
+                if (++_cpuMisses >= FailsafeAfterMisses && !Failsafe)
+                {
+                    Failsafe = true;
+                    Log.Write("Fans: no CPU temperature; handing them back to Auto");
+                    FailsafeTripped?.Invoke();
+                }
             }
-            if (++_verifyResets == 3)
-                Log.Write("Fans: the firmware keeps changing them; no more checks until the fan mode is set again");
-            Log.Write($"Fans: the firmware switched them to {cpu?.ToString() ?? "?"}/{gpu?.ToString() ?? "?"}; setting {sent} again");
-            _sentBehavior = null;
-            _sentBoost.Clear();
-            Update(snapshot, force: true);
+            else
+            {
+                _cpuMisses = 0;
+                Failsafe = false;
+            }
+            if (Failsafe)
+            {
+                effective = FanMode.Auto;
+                _antiThrottle = false;
+            }
+
+            // Curves step every CurveInterval, and at once when the mode changes.
+            if (effective != _curveMode)
+            {
+                foreach (var follower in _followers.Values)
+                    follower.Reset();
+            }
+            var curveStep = now - _lastCurveStep >= CurveInterval * 0.9 || effective != _curveMode || reapply;
+            var targets = Channels.ToDictionary(f => f.Id, f => Target(f, effective, settings, snapshot, curveStep));
+            if (curveStep)
+            {
+                _curveTemps.Clear();
+                _lastCurveStep = now;
+                _curveMode = effective;
+            }
+
+            var assert = reapply || (now - _lastAssert >= ReassertInterval && targets.Values.Any(t => t.Behavior == FanBehavior.Custom));
+            var behaviorDue = _appliedBehavior is null || assert
+                || targets.Any(t => _appliedBehavior.GetValueOrDefault(t.Key) != t.Value.Behavior);
+            var sent = false;
+            if (behaviorDue)
+            {
+                if (_device.SetFanBehavior(Channels.Select(f => (f, targets[f.Id].Behavior)).ToArray()))
+                {
+                    var changed = _appliedBehavior is null || targets.Any(t => _appliedBehavior.GetValueOrDefault(t.Key) != t.Value.Behavior);
+                    _appliedBehavior = targets.ToDictionary(t => t.Key, t => t.Value.Behavior);
+                    _appliedPercent.Clear();
+                    _touched = true;
+                    sent = true;
+                    if (changed)
+                        Log.Write($"Fans: CPU {Describe(targets[FanId.Cpu])}, GPU {Describe(targets[FanId.Gpu])}");
+                }
+                else
+                {
+                    Log.Write("Fans: the firmware refused the fan behaviour");
+                }
+            }
+            sent |= ApplySpeeds(targets, assert || behaviorDue);
+            if (assert)
+                _lastAssert = now;
+            return sent;
         }
-        StateChanged?.Invoke();
+
+        static string Describe((FanBehavior Behavior, int? Percent) t) => t.Percent is { } p ? $"{t.Behavior} {p} %" : t.Behavior.ToString();
     }
 
-    private bool Update(SensorSnapshot snapshot, bool force)
+    private void AddCurveTemperature(FanId fan, double? temperature)
     {
-        var settings = _settings();
-        var wasAntiThrottle = _antiThrottle;
+        if (temperature is not { } t)
+            return;
+        _curveTemps[fan] = _curveTemps.TryGetValue(fan, out var sum) ? (sum.Sum + t, sum.Count + 1) : (t, 1);
+    }
 
-        if (settings.AntiThrottle && settings.Mode != FanMode.Max)
+    private void UpdateAntiThrottle(FanSettings settings, SensorSnapshot snapshot, bool off)
+    {
+        var was = _antiThrottle;
+        if (settings.AntiThrottle && !off)
         {
             var cpu = snapshot.CpuTemperature;
             var gpu = snapshot.EffectiveGpuTemperature;
@@ -117,74 +189,75 @@ public sealed class FanController
         {
             _antiThrottle = false;
         }
-        if (_antiThrottle != wasAntiThrottle)
+        if (_antiThrottle != was)
             Log.Write(_antiThrottle ? "Anti-throttle: fans to full speed" : "Anti-throttle: released");
+    }
 
-        if (_antiThrottle)
-            return SetBehavior(FanBehavior.Max, force) || _antiThrottle != wasAntiThrottle;
-
-        var changed = _antiThrottle != wasAntiThrottle;
-        switch (settings.Mode)
+    /// <summary>Sends each fan on Custom its speed, when it changed or <paramref name="force"/>.</summary>
+    private bool ApplySpeeds(Dictionary<FanId, (FanBehavior Behavior, int? Percent)> targets, bool force)
+    {
+        var sent = false;
+        foreach (var fan in Channels)
         {
-            case FanMode.Auto:
-                changed |= SetBehavior(FanBehavior.Auto, force || changed);
-                break;
-            case FanMode.Max:
-                changed |= SetBehavior(FanBehavior.Max, force || changed);
-                break;
+            var (behavior, percent) = targets[fan.Id];
+            if (behavior != FanBehavior.Custom || percent is not { } pct)
+            {
+                _appliedPercent.Remove(fan.Id);
+                continue;
+            }
+            if (!force && _appliedPercent.TryGetValue(fan.Id, out var last) && last == pct)
+                continue;
+            if (_device.SetFanSpeed(fan, pct))
+            {
+                _appliedPercent[fan.Id] = pct;
+                sent = true;
+            }
+        }
+        return sent;
+    }
+
+    private (FanBehavior Behavior, int? Percent) Target(FanChannel fan, FanMode mode, FanSettings settings, SensorSnapshot snapshot, bool curveStep)
+    {
+        if (mode == FanMode.Max || _antiThrottle)
+            return (FanBehavior.Max, null);
+        int percent;
+        switch (mode)
+        {
             case FanMode.Custom:
-                changed |= SetBehavior(FanBehavior.Custom, force || changed);
-                changed |= SetBoost(FanChannel.Cpu, settings.CpuBoost, force || changed);
-                changed |= SetBoost(FanChannel.Gpu, settings.GpuBoost, force || changed);
+                _followers[fan.Id].Reset();
+                percent = fan.Id == FanId.Cpu ? settings.CpuBoost : settings.GpuBoost;
                 break;
             case FanMode.Curve:
-                changed |= SetBehavior(FanBehavior.Custom, force || changed);
-                changed |= SetBoost(FanChannel.Cpu, CurveBoost(FanId.Cpu, settings.CpuCurve, snapshot.CpuTemperature), force || changed);
-                changed |= SetBoost(FanChannel.Gpu, CurveBoost(FanId.Gpu, settings.GpuCurve,
-                    snapshot.EffectiveGpuTemperature ?? snapshot.CpuTemperature), force || changed);
+                percent = FollowCurve(fan, fan.Id == FanId.Cpu ? settings.CpuCurve : settings.GpuCurve, snapshot, curveStep);
                 break;
+            default:
+                return (FanBehavior.Auto, null);
         }
-        return changed;
+
+        // The firmware only boosts in tens: send the nearest one it does, not one it would round down.
+        percent = AcerProtocol.NearestFanSpeed(Math.Clamp(percent, 0, 100));
+
+        // A boost of 0 % is exactly Auto: leave the fan on the firmware's own behaviour then.
+        return percent > 0 ? (FanBehavior.Custom, percent) : (FanBehavior.Auto, null);
     }
 
-    private bool SetBehavior(FanBehavior behavior, bool force)
+    private int FollowCurve(FanChannel fan, IReadOnlyList<CurvePoint> curve, SensorSnapshot snapshot, bool curveStep)
     {
-        if (!force && _sentBehavior == behavior)
-            return false;
-        if (_device.SetFanBehavior((FanChannel.Cpu, behavior), (FanChannel.Gpu, behavior)))
+        var follower = _followers[fan.Id];
+        if (!curveStep && follower.Current is { } held)
+            return held;
+        var temperature = _curveTemps.TryGetValue(fan.Id, out var sum) && sum.Count > 0
+            ? sum.Sum / sum.Count
+            : fan.Id == FanId.Cpu ? snapshot.CpuTemperature : snapshot.EffectiveGpuTemperature;
+        if (temperature is { } t)
+            return follower.Update(t, curve);
+        if (fan.Id == FanId.Gpu && snapshot.GpuPoweredOn == false)
         {
-            _sentBehavior = behavior;
-            if (behavior != FanBehavior.Custom)
-                _sentBoost.Clear();
-            Log.Write($"Fans: {behavior}");
-            return true;
+            // A sleeping GPU is cold: nothing to add.
+            follower.Reset();
+            return 0;
         }
-        Log.Write($"Fans: {behavior} refused by the firmware");
-        return false;
-    }
-
-    private bool SetBoost(FanChannel fan, int percent, bool force)
-    {
-        var boost = AcerProtocol.NearestFanSpeed(percent);
-        if (!force && _sentBoost.TryGetValue(fan.Id, out var sent) && sent == boost)
-            return false;
-        if (_device.SetFanSpeed(fan, boost))
-        {
-            _sentBoost[fan.Id] = boost;
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>The curve's boost at the temperature, with hysteresis: the temperature used only falls once it has fallen a few degrees.</summary>
-    private int CurveBoost(FanId fan, IReadOnlyList<CurvePoint> curve, double? temperature)
-    {
-        if (temperature is not { } t)
-            return _sentBoost.TryGetValue(fan, out var last) ? last : 30;
-        if (_curveTemperature.TryGetValue(fan, out var held) && t < held && t > held - CurveHysteresis)
-            t = held;
-        _curveTemperature[fan] = t;
-        return Interpolate(curve, t);
+        return follower.Current ?? 100;
     }
 
     public static int Interpolate(IReadOnlyList<CurvePoint> curve, double temperature)
@@ -209,17 +282,55 @@ public sealed class FanController
         return points[^1].Boost;
     }
 
-    /// <summary>Hands the fans back to the firmware (on exit, so nothing stays boosted without Acer Toolkit running).</summary>
+    /// <summary>
+    /// Hands the fans back to the firmware when the engine stops (OpenSense's RestoreOnExit), so nothing stays boosted
+    /// without anything watching the temperature. The fan mode comes back at the next start.
+    /// </summary>
     public void Release()
     {
         lock (_gate)
         {
-            // Always Auto: a fixed Custom speed or Max would stay without anything watching the temperature, and a curve
-            // needs Acer Toolkit. The fan mode comes back at the next start.
-            if (_sentBehavior is not FanBehavior.Auto || _antiThrottle)
+            if (_touched && (_appliedBehavior is null || _appliedBehavior.Values.Any(b => b != FanBehavior.Auto)))
+            {
                 _device.SetFanBehavior((FanChannel.Cpu, FanBehavior.Auto), (FanChannel.Gpu, FanBehavior.Auto));
+                Log.Write("Fans: handed back to Auto");
+            }
             _antiThrottle = false;
-            _sentBehavior = null;
+            _appliedBehavior = null;
+            _appliedPercent.Clear();
         }
+    }
+}
+
+/// <summary>
+/// Turns a fan's curve-step temperatures into a steady boost (OpenSense's CurveFollower). It follows the higher of the last
+/// two readings, so the fans speed up at once but only slow down when the next reading confirms the drop. Changes under
+/// 2 % are not sent.
+/// </summary>
+public sealed class CurveFollower
+{
+    private const int MinChangePercent = 2;
+
+    private double? _previous;
+
+    public int? Current { get; private set; }
+
+    public void Reset()
+    {
+        _previous = null;
+        Current = null;
+    }
+
+    public int Update(double temperature, IReadOnlyList<CurvePoint> curve)
+    {
+        var effective = _previous is { } previous ? Math.Max(previous, temperature) : temperature;
+        _previous = temperature;
+
+        var target = Math.Clamp(FanController.Interpolate(curve, effective), 0, 100);
+        if (Current is { } current && Math.Abs(target - current) < MinChangePercent && target is not (0 or 100))
+            target = current;
+
+        Current = target;
+        return target;
     }
 }

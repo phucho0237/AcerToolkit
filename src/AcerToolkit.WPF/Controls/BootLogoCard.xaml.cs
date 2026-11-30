@@ -14,7 +14,7 @@ namespace AcerToolkit.WPF.Controls;
 /// </summary>
 public partial class BootLogoCard : UserControl
 {
-    private readonly AcerController _controller = AppServices.Controller;
+    private readonly ToolkitClient _controller = AppServices.Controller;
     private PixelSize? _screen;
     private bool _busy;
 

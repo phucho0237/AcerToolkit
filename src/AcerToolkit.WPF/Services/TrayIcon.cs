@@ -74,7 +74,7 @@ public sealed class TrayIcon : IDisposable
             var power = Item("Power mode", SymbolRegular.Gauge24, null);
             foreach (var mode in caps.OperatingModes)
             {
-                var item = Item(AcerController.Name(mode), ModeIcon(mode), () => _ = controller.SetPowerModeAsync(mode));
+                var item = Item(ToolkitEngine.Name(mode), ModeIcon(mode), () => _ = controller.SetPowerModeAsync(mode));
                 item.IsCheckable = true;
                 item.IsChecked = controller.PowerMode == mode;
                 power.Items.Add(item);
@@ -89,7 +89,7 @@ public sealed class TrayIcon : IDisposable
             {
                 var item = Item(mode.ToString(), SymbolRegular.Empty, () => _ = controller.SetFanModeAsync(mode, notify: true));
                 item.IsCheckable = true;
-                item.IsChecked = AppServices.Settings.Fans.Mode == mode;
+                item.IsChecked = controller.Settings.Fans.Mode == mode;
                 fans.Items.Add(item);
             }
             _menu.Items.Add(fans);
@@ -98,12 +98,12 @@ public sealed class TrayIcon : IDisposable
         if (caps.RgbKeyboard)
         {
             var keyboard = Item("Keyboard backlight", SymbolRegular.Keyboard24, null);
-            for (var i = 0; i <= AppServices.Settings.Keyboard.Presets.Count; i++)
+            for (var i = 0; i <= controller.Settings.Keyboard.Presets.Count; i++)
             {
                 var preset = i;
                 var item = Item(i == 0 ? "Off" : $"Preset {i}", SymbolRegular.Empty, () => _ = controller.ApplyKeyboardPresetAsync(preset));
                 item.IsCheckable = true;
-                item.IsChecked = AppServices.Settings.Keyboard.ActivePreset == i;
+                item.IsChecked = controller.Settings.Keyboard.ActivePreset == i;
                 keyboard.Items.Add(item);
             }
             _menu.Items.Add(keyboard);

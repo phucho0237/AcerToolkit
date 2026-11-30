@@ -183,7 +183,7 @@ public sealed record DeviceCapabilities
         }
         catch (AcerWmiAccessDeniedException)
         {
-            return new DeviceCapabilities { AccessDenied = true, Diagnostics = "Access denied: Acer Toolkit must run as administrator." };
+            return new DeviceCapabilities { AccessDenied = true, Diagnostics = "Access denied: the Acer gaming firmware needs administrator rights (the Acer Toolkit service runs as SYSTEM)." };
         }
     }
 }

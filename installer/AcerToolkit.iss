@@ -1,6 +1,6 @@
 ; Acer Toolkit's Setup.exe, built with Inno Setup 7 (https://jrsoftware.org/isinfo.php).
 ;
-; Publish the self-contained app and its keyboard service first, then compile this script (from the repository root):
+; Publish the self-contained app and its service first, then compile this script (from the repository root):
 ;   dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ;   dotnet publish src\AcerToolkit.Service -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ;   iscc installer\AcerToolkit.iss /DVersion=1.2.3
@@ -9,6 +9,9 @@
 ; Pages: licence, folder (first install only; updates keep the folder), shortcuts (Start menu on, desktop off), ready,
 ; progress, and "Run Acer Toolkit now" at the end. Silent installs (the updater runs /SILENT) keep the folder and
 ; shortcuts chosen last time. The updater finds the folder through this installer's entry in Settings > Apps.
+;
+; Setup installs and starts the Acer Toolkit service (AcerToolkit.Service.exe, LocalSystem, started at boot), which drives
+; the hardware; the app runs as the user and talks to it. The service's settings and logs are in ProgramData\AcerToolkit.
 
 #ifndef Version
   #define Version "1.0.0"
@@ -60,7 +63,7 @@ OutputDir=bin
 OutputBaseFilename=AcerToolkit-Setup
 Compression=lzma2/max
 SolidCompression=yes
-; The running app is closed by "AcerToolkit.exe --quit" below, which also hands the fans back.
+; The running app is closed, and the service stopped (handing the fans back), by "AcerToolkit.exe --quit" below.
 CloseApplications=no
 RestartApplications=no
 
@@ -73,7 +76,7 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 
 [Files]
 Source: "{#AppDir}\AcerToolkit.exe"; DestDir: "{app}"; Flags: ignoreversion
-; The keyboard service, which the app installs with Start with Windows.
+; The service, which drives the hardware: installed and started by [Run] below.
 Source: "{#AppDir}\AcerToolkit.Service.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
@@ -88,11 +91,15 @@ Type: files; Name: "{autoprograms}\Acer Toolkit.lnk"; Tasks: not startmenu
 Type: files; Name: "{autodesktop}\Acer Toolkit.lnk"; Tasks: not desktopicon
 
 [Run]
-; The app needs administrator rights, which Setup already has: no second UAC prompt.
-Filename: "{app}\AcerToolkit.exe"; Description: "Run Acer Toolkit now"; Flags: nowait postinstall skipifsilent runascurrentuser
+; Installs the service from this folder (or points it here), removes 1.0's elevated logon tasks, and starts it.
+Filename: "{app}\AcerToolkit.exe"; Parameters: "--install-service"; StatusMsg: "Starting the Acer Toolkit service..."; Flags: runhidden waituntilterminated
+; The app runs as the user who started Setup, not as the administrator who answered its UAC prompt.
+Filename: "{app}\AcerToolkit.exe"; Description: "Run Acer Toolkit now"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; An update from inside the app (/RELAUNCH=1) starts it again.
+Filename: "{app}\AcerToolkit.exe"; Flags: nowait runasoriginaluser; Check: Relaunching
 
 [UninstallRun]
-; Closes the app (handing the fans back) and removes the autostart task and the keyboard service.
+; Closes the app, stops and removes the service (handing the fans back), and removes Start with Windows.
 Filename: "{app}\AcerToolkit.exe"; Parameters: "--uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAutostart"
 
 [Code]
@@ -137,7 +144,7 @@ begin
 end;
 
 { The old MSI, removed as its own upgrades removed it: UPGRADINGPRODUCTCODE makes it run "--quit" rather than
-  "--uninstall", so Start with Windows and the keyboard service stay as they are. }
+  "--uninstall", so Start with Windows stays as it is. }
 procedure RemoveOldMsi;
 var
   Code: String;
@@ -174,7 +181,7 @@ begin
   Result := Pos(Lowercase(AddBackslash(ExpandConstant('{commonpf64}'))), Lowercase(AddBackslash(Dir))) = 1;
 end;
 
-{ The keyboard service runs AcerToolkit.Service.exe as SYSTEM, so only administrators may change it, as in Program Files. A
+{ The service runs AcerToolkit.Service.exe as SYSTEM, so only administrators may change it, as in Program Files. A
   folder made elsewhere (D:\Acer Toolkit, say) would otherwise let every user replace it: Setup creates it with only
   SYSTEM and Administrators able to write, and users able to read and run. A folder that already exists is left as is. }
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -195,13 +202,31 @@ var
   Exe: String;
 begin
   Result := '';
-  { Closes the running app and stops the keyboard service, so their exes can be replaced. A service installed by
-    1.0.2-beta.2 or beta.3 runs AcerToolkit.exe itself, which the new one still accepts until the app points the
-    service at AcerToolkit.Service.exe the next time it starts. }
+  { Closes the running app and stops the service, so their exes can be replaced. A service installed by 1.0.2-beta.2
+    or beta.3 runs AcerToolkit.exe itself; "--install-service" points it at AcerToolkit.Service.exe. }
   Exe := ExpandConstant('{app}\AcerToolkit.exe');
   if FileExists(Exe) then
     Log('AcerToolkit.exe --quit exited with ' + IntToStr(RunHidden(Exe, '--quit')));
   RemoveOldMsi;
   RemoveOldBundle(HKLM32);
   RemoveOldBundle(HKLM64);
+end;
+
+{ Setup was started by the app's updater, which closed for it. }
+function Relaunching: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
+{ The service's settings (fan curves, lighting, rules) and logs stay unless asked: reinstalling keeps them. }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Data: String;
+begin
+  if CurUninstallStep <> usPostUninstall then
+    Exit;
+  Data := ExpandConstant('{commonappdata}\AcerToolkit');
+  if DirExists(Data) and not UninstallSilent and
+     (MsgBox('Remove Acer Toolkit''s settings and logs too?' #13#10#13#10 + Data, mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES) then
+    DelTree(Data, True, True, True);
 end;

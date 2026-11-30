@@ -1,196 +1,35 @@
 using System.Diagnostics;
-using System.Security;
-using System.Security.Principal;
+using Microsoft.Win32;
 
 namespace AcerToolkit.Lib.Platform;
 
 /// <summary>
-/// Starts Acer Toolkit at sign-in through a Task Scheduler task with the highest privileges, so it starts elevated without
-/// a UAC prompt (as Legion Toolkit does). With it comes a service that sets the keyboard lighting at boot and on waking,
-/// before sign-in (<see cref="KeyboardService"/>).
+/// Starts Acer Toolkit at sign-in from the user's Run key, as OpenSense's installed copy does: the hardware is the service's
+/// (see <see cref="ToolkitService"/>), so the app needs no administrator rights, and no elevated task.
 /// </summary>
 public static class Autostart
 {
-    private const string TaskName = "AcerToolkit Autostart";
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string ValueName = "AcerToolkit";
 
-    /// <summary>The task 1.0.1 and 1.0.2-beta.1 set the keyboard at boot with; the service replaces it.</summary>
-    private const string OldBootTaskName = "AcerToolkit Keyboard at boot";
-
-    public static bool IsEnabled() => Run("/Query", "/TN", $"\"{TaskName}\"") == 0;
-
-    /// <param name="settingsPath">The user's settings.json, read by the keyboard service (which runs as SYSTEM).</param>
-    public static bool Enable(string executable, string settingsPath)
+    public static bool IsEnabled()
     {
-        if (!EnableLogonTask(executable))
-            return false;
-        // Started now too, not only at the next boot, so it is running (and services.msc says so) straight away.
-        if (InstallService(executable, settingsPath))
-            StartService();
-        return true;
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+        return key?.GetValue(ValueName) is string;
     }
 
-    private static void StartService()
+    public static bool Enable(string executable)
     {
         try
         {
-            ServiceManager.Start(KeyboardService.Name);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception or global::System.ServiceProcess.TimeoutException)
-        {
-            Log.Write("The keyboard service could not be started", ex);
-        }
-    }
-
-    /// <summary>
-    /// At each start, when autostart is on: installs the keyboard service for versions before it, points it at this copy
-    /// and restarts it when it still runs an older one (a portable update renames the old exe and leaves it running, and
-    /// 1.0.2-beta.2 and beta.3 ran it from AcerToolkit.exe).
-    /// </summary>
-    public static void RefreshService(string executable, string settingsPath)
-    {
-        if (!IsEnabled() || !InstallService(executable, settingsPath))
-            return;
-        try
-        {
-            if (ServiceManager.ProcessId(KeyboardService.Name) is { } pid && !RunsFrom(pid, ServiceExecutable(executable)))
-            {
-                Log.Write("Keyboard service: restarting it on this version");
-                ServiceManager.Stop(KeyboardService.Name, TimeSpan.FromSeconds(15));
-            }
-            ServiceManager.Start(KeyboardService.Name);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception or global::System.ServiceProcess.TimeoutException)
-        {
-            Log.Write("The keyboard service could not be started", ex);
-        }
-    }
-
-    /// <summary>Stops the keyboard service so the installer can replace the exe it runs from; it starts again with the app.</summary>
-    public static void StopService()
-    {
-        try
-        {
-            ServiceManager.Stop(KeyboardService.Name, TimeSpan.FromSeconds(15));
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception or global::System.ServiceProcess.TimeoutException)
-        {
-            Log.Write("The keyboard service could not be stopped", ex);
-        }
-    }
-
-    /// <summary>
-    /// The exe the service runs: AcerToolkit.Service.exe next to <paramref name="executable"/>, which starts fast enough
-    /// to set the lighting while Windows is still loading, or the app itself when it isn't there (a debug build).
-    /// </summary>
-    public static string ServiceExecutable(string executable)
-    {
-        var service = Path.Combine(Path.GetDirectoryName(executable) ?? "", KeyboardService.Executable);
-        return File.Exists(service) ? service : executable;
-    }
-
-    /// <summary>
-    /// The command line quotes both paths; the Service Control Manager starts it after WMI. Also removes the old boot task.
-    /// </summary>
-    private static bool InstallService(string executable, string settingsPath)
-    {
-        try
-        {
-            ServiceManager.Install(KeyboardService.Name, KeyboardService.DisplayName, KeyboardService.Description,
-                $"\"{ServiceExecutable(executable)}\" {KeyboardService.Argument} \"{settingsPath}\"", "Winmgmt");
-        }
-        catch (Exception ex) when (ex is global::System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            Log.Write("The keyboard service could not be installed", ex);
-            return false;
-        }
-        if (Run("/Query", "/TN", $"\"{OldBootTaskName}\"") == 0 && Run("/Delete", "/F", "/TN", $"\"{OldBootTaskName}\"") != 0)
-            Log.Write("The old keyboard boot task could not be removed");
-        return true;
-    }
-
-    private static bool RunsFrom(int pid, string executable)
-    {
-        try
-        {
-            using var process = Process.GetProcessById(pid);
-            return process.MainModule?.FileName is { } path && string.Equals(Path.GetFullPath(path), Path.GetFullPath(executable), StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or global::System.ComponentModel.Win32Exception)
-        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            key.SetValue(ValueName, $"\"{executable}\" --minimized");
             return true;
         }
-    }
-
-    private static bool EnableLogonTask(string executable)
-    {
-        var user = WindowsIdentity.GetCurrent().Name;
-        var xml = $"""
-            <?xml version="1.0" encoding="UTF-16"?>
-            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-              <RegistrationInfo>
-                <Description>Starts Acer Toolkit when you sign in.</Description>
-              </RegistrationInfo>
-              <Triggers>
-                <LogonTrigger>
-                  <Enabled>true</Enabled>
-                  <UserId>{SecurityElement.Escape(user)}</UserId>
-                  <Delay>PT5S</Delay>
-                </LogonTrigger>
-              </Triggers>
-              <Principals>
-                <Principal id="Author">
-                  <UserId>{SecurityElement.Escape(user)}</UserId>
-                  <LogonType>InteractiveToken</LogonType>
-                  <RunLevel>HighestAvailable</RunLevel>
-                </Principal>
-              </Principals>
-              <Settings>
-                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-                <AllowHardTerminate>true</AllowHardTerminate>
-                <StartWhenAvailable>false</StartWhenAvailable>
-                <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
-                <IdleSettings>
-                  <StopOnIdleEnd>false</StopOnIdleEnd>
-                  <RestartOnIdle>false</RestartOnIdle>
-                </IdleSettings>
-                <AllowStartOnDemand>true</AllowStartOnDemand>
-                <Enabled>true</Enabled>
-                <Hidden>false</Hidden>
-                <RunOnlyIfIdle>false</RunOnlyIfIdle>
-                <WakeToRun>false</WakeToRun>
-                <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-                <Priority>5</Priority>
-              </Settings>
-              <Actions Context="Author">
-                <Exec>
-                  <Command>"{SecurityElement.Escape(executable)}"</Command>
-                  <Arguments>--minimized</Arguments>
-                </Exec>
-              </Actions>
-            </Task>
-            """;
-        return Create(TaskName, xml);
-    }
-
-    private static bool Create(string name, string xml)
-    {
-        var file = Path.Combine(Path.GetTempPath(), $"AcerToolkit-task-{Guid.NewGuid():N}.xml");
-        try
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
         {
-            File.WriteAllText(file, xml, global::System.Text.Encoding.Unicode);
-            return Run("/Create", "/F", "/TN", $"\"{name}\"", "/XML", $"\"{file}\"") == 0;
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(file);
-            }
-            catch (IOException)
-            {
-            }
+            Log.Write("Start with Windows could not be turned on", ex);
+            return false;
         }
     }
 
@@ -198,18 +37,125 @@ public static class Autostart
     {
         try
         {
-            ServiceManager.Delete(KeyboardService.Name);
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            key?.DeleteValue(ValueName, throwOnMissingValue: false);
+            return true;
         }
-        catch (Exception ex) when (ex is global::System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
         {
-            Log.Write("The keyboard service could not be removed", ex);
+            Log.Write("Start with Windows could not be turned off", ex);
+            return false;
         }
-        if (Run("/Query", "/TN", $"\"{OldBootTaskName}\"") == 0 && Run("/Delete", "/F", "/TN", $"\"{OldBootTaskName}\"") != 0)
-            Log.Write("The old keyboard boot task could not be removed");
-        return !IsEnabled() || Run("/Delete", "/F", "/TN", $"\"{TaskName}\"") == 0;
     }
 
-    private static int Run(params string[] args)
+    /// <summary>
+    /// "Start with Windows" in 1.0 was an elevated logon task: when the user had it on, the Run value takes its place (the
+    /// task itself is removed by Setup, which can).
+    /// </summary>
+    public static void MoveFromLogonTask(string executable, bool wanted)
+    {
+        if (wanted && !IsEnabled())
+        {
+            Log.Write("Start with Windows: now from the Run key");
+            Enable(executable);
+        }
+    }
+}
+
+/// <summary>
+/// The Acer Toolkit service (AcerToolkit.Service.exe, LocalSystem, started with Windows after WMI), which owns the
+/// hardware. Setup installs and starts it through <c>AcerToolkit.exe --install-service</c>, and removes it on uninstall.
+/// </summary>
+public static class ToolkitService
+{
+    public const string Name = Ipc.ToolkitPipe.ServiceName;
+    public const string DisplayName = "Acer Toolkit";
+    public const string Description = "Runs Acer Toolkit's fans, power modes, keyboard lighting and battery settings, from the moment Windows starts.";
+    public const string Executable = "AcerToolkit.Service.exe";
+
+    /// <summary>The tasks 1.0 used: the elevated logon task, and the one that set the keyboard at boot (1.0.1, 1.0.2-beta.1).</summary>
+    private static readonly string[] OldTasks = ["AcerToolkit Autostart", "AcerToolkit Keyboard at boot"];
+
+    public static bool IsInstalled => Ipc.ToolkitPipe.IsServiceInstalled;
+
+    /// <summary>Installs the service (or points it at this copy) and starts it. Needs administrator rights.</summary>
+    /// <param name="directory">The folder AcerToolkit.Service.exe is in.</param>
+    public static bool Install(string directory)
+    {
+        var exe = Path.Combine(directory, Executable);
+        if (!File.Exists(exe))
+        {
+            Log.Write($"Service: {exe} is missing");
+            return false;
+        }
+        try
+        {
+            if (ServiceManager.Exists(Name))
+                Stop();
+            ServiceManager.Install(Name, DisplayName, Description, $"\"{exe}\"", "Winmgmt");
+            Log.Write($"Service: installed from {exe}");
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Log.Write("Service: could not be installed", ex);
+            return false;
+        }
+        RemoveOldTasks();
+        return Start();
+    }
+
+    public static bool Start()
+    {
+        try
+        {
+            ServiceManager.Start(Name);
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.ServiceProcess.TimeoutException)
+        {
+            Log.Write("Service: could not be started", ex);
+            return false;
+        }
+    }
+
+    /// <summary>Stops the service, which hands the fans back to Auto, and waits for it.</summary>
+    public static void Stop()
+    {
+        try
+        {
+            ServiceManager.Stop(Name, TimeSpan.FromSeconds(20));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.ServiceProcess.TimeoutException)
+        {
+            Log.Write("Service: could not be stopped", ex);
+        }
+    }
+
+    /// <summary>Stops and deletes the service, and the tasks 1.0 used.</summary>
+    public static void Remove()
+    {
+        Stop();
+        try
+        {
+            ServiceManager.Delete(Name);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Log.Write("Service: could not be removed", ex);
+        }
+        RemoveOldTasks();
+    }
+
+    private static void RemoveOldTasks()
+    {
+        foreach (var task in OldTasks)
+        {
+            if (Schtasks("/Query", "/TN", $"\"{task}\"") == 0 && Schtasks("/Delete", "/F", "/TN", $"\"{task}\"") != 0)
+                Log.Write($"The task \"{task}\" could not be removed");
+        }
+    }
+
+    private static int Schtasks(params string[] args)
     {
         try
         {
@@ -227,7 +173,7 @@ public static class Autostart
             process.WaitForExit(10000);
             return process.ExitCode;
         }
-        catch (Exception ex) when (ex is global::System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             Log.Write("schtasks failed", ex);
             return -1;

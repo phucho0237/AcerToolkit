@@ -4,8 +4,8 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- The Acer gaming WMI interface only answers administrators. -->
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+        <!-- The service owns the hardware (as OpenSense's): the app needs no administrator rights. A portable copy, with no service, starts itself again as administrator. -->
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

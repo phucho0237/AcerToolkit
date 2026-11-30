@@ -37,7 +37,7 @@
 
         <wpfui:CardControl Icon="Power24">
             <wpfui:CardControl.Header>
-                <controls:CardHeader x:Name="_autostartHeader" Title="Start with Windows" Subtitle="Starts Acer Toolkit at sign-in, without a UAC prompt, as a scheduled task." />
+                <controls:CardHeader x:Name="_autostartHeader" Title="Start with Windows" Subtitle="Opens Acer Toolkit in the notification area when you sign in. The fans, lighting and actions don't need it: the service runs them from boot." />
             </wpfui:CardControl.Header>
             <wpfui:ToggleSwitch x:Name="_autostart" Click="Autostart_Click" />
         </wpfui:CardControl>
@@ -51,7 +51,7 @@
 
         <wpfui:CardControl Icon="ArrowMinimize24">
             <wpfui:CardControl.Header>
-                <controls:CardHeader Title="Keep running when closed" Subtitle="Closing the window hides it in the notification area. Fan curves and automatic actions need Acer Toolkit to run." />
+                <controls:CardHeader Title="Keep running when closed" Subtitle="Closing the window hides it in the notification area, for the tray menu, the NitroSense key and on-screen notices. The fans, lighting and actions carry on either way." />
             </wpfui:CardControl.Header>
             <wpfui:ToggleSwitch x:Name="_minimizeToTray" Click="Toggle_Click" />
         </wpfui:CardControl>
@@ -195,9 +195,12 @@
 
         <wpfui:CardControl Icon="FolderOpen24">
             <wpfui:CardControl.Header>
-                <controls:CardHeader Title="Log and settings folder" />
+                <controls:CardHeader Title="Logs and settings" Subtitle="The app's log and settings, or the service's: its log has the fans, lighting and actions, from boot." />
             </wpfui:CardControl.Header>
-            <wpfui:Button Click="OpenFolder_Click" Content="Open" />
+            <StackPanel Orientation="Horizontal">
+                <wpfui:Button Click="OpenFolder_Click" Content="App" />
+                <wpfui:Button Margin="8,0,0,0" Click="OpenServiceFolder_Click" Content="Service" />
+            </StackPanel>
         </wpfui:CardControl>
 
         <wpfui:CardControl Icon="ArrowReset24">

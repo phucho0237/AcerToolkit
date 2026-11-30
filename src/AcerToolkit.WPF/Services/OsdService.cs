@@ -1,4 +1,5 @@
 using AcerToolkit.Lib;
+using AcerToolkit.Lib.Ipc;
 using AcerToolkit.WPF.Windows;
 using Wpf.Ui.Common;
 

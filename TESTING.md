@@ -10,11 +10,11 @@ Send the results with the **[test report form](https://github.com/phucho0237/Ace
 
 1. Write down your NitroSense settings (power mode, fan mode, keyboard colours) so you can put them back.
 2. **Close NitroSense completely**, including its tray icon. Both apps drive the same firmware and fight if both run.
-3. Install `AcerToolkit-<version>-Setup.exe` from [Releases](https://github.com/phucho0237/AcerToolkit/releases), or unzip the portable zip and run `AcerToolkit.exe`. Accept the administrator prompt.
+3. Install `AcerToolkit-<version>-Setup.exe` from [Releases](https://github.com/phucho0237/AcerToolkit/releases) and accept its administrator prompt. Setup installs the **Acer Toolkit service**, which drives the laptop from boot; the app is its window and runs without administrator rights. (The portable zip has no service: it asks for administrator rights each time, and most checks below assume Setup.)
 4. Settings → Troubleshooting → **Copy diagnostics**, and paste it into your report. **This is the most useful thing you can send.**
 
 > [!TIP]
-> If anything goes wrong (fans stuck, lights off), right-click the tray icon → **Exit**. That hands everything back to the firmware. A restart does too.
+> If anything goes wrong (fans stuck, lights off), stop the service: in an administrator terminal, `net stop AcerToolkit` (or `services.msc` → **Acer Toolkit** → Stop). That hands the fans back to the firmware. Exiting the app no longer does: the service keeps going.
 
 ## 1. Start-up
 
@@ -25,6 +25,10 @@ Send the results with the **[test report form](https://github.com/phucho0237/Ace
 | 1.3 | Open every page in the left rail. | Nothing crashes. The fans, keyboard and battery cards are shown. |
 | 1.4 | Click the **AN515-57** badge. | **About your device** opens with the right model, BIOS, CPU, GPU, RAM, drives, screen and battery. The serial shows as dots until you click the eye. |
 | 1.5 | In that window: check the **Acer firmware** card, click a copy button, then click **Check warranty**. | The card says **Found (AcerGamingFunction)**. Copy works, and Check warranty opens Acer's page. Send a screenshot of this window; the serial stays hidden. |
+| 1.6 | In `services.msc`, find **Acer Toolkit**. | *Running*, *Automatic*, *Log On As* **Local System**, and its *Path to executable* is `AcerToolkit.Service.exe` with nothing after it. |
+| 1.7 | Settings → Troubleshooting → Logs and settings → **Service**. Open `log.txt`. | It has "Service: started", "Machine: … AN515-57" and "Engine: ready after … s". |
+| 1.8 | Over 1.0.x or a 1.0.2 beta: are your keyboard presets, fan curve and actions still there? | They are kept. The service log has "the settings 1.0 kept in the user's folder were brought over" once. |
+| 1.9 | Stop the service (`net stop AcerToolkit` as administrator), look at the app, then click **Start the service** on the red bar. | The bar says the service isn't running. The button asks for administrator rights once, and the app comes back by itself within a few seconds. |
 
 > [!IMPORTANT]
 > If 1.1 fails, stop here and send the diagnostics and `log.txt`.
@@ -57,11 +61,12 @@ Send the results with the **[test report form](https://github.com/phucho0237/Ace
 | 4.4 | **Curve**, then run a game or a benchmark. | The fan speed follows the curve as the temperature rises. A dot shows the current point. |
 | 4.5 | On a curve, double-click empty space, then right-click the new point. | A point is added, then removed. There are always between 2 and 12 points. |
 | 4.6 | Click a point, use the arrow keys, then press **Delete**. | Left/Right move it 1 °C and Up/Down 10%, never past its neighbours. Delete removes it. |
-| 4.7 | Make a curve with 4 or more points, exit from the tray and start Acer Toolkit again. | The curve is the same, and the fans still follow it. |
+| 4.7 | Make a curve with 4 or more points, exit from the tray, then run a game or benchmark **with the app closed**. Start Acer Toolkit again. | The fans follow the curve with the app closed too. The curve is the same when the app comes back. |
 | 4.8 | **CoolBoost** on, then off. | The fans are faster with it on. |
-| 4.9 | On **Max**, exit from the tray. | The fans go back to Auto. |
-| 4.10 | Start Acer Toolkit again. | The fans go back to **Max** and stay there. |
-| 4.11 | On **Max** or **Curve**, change the power mode, then plug the adapter in and out. | The fans keep their mode. If the firmware drops them to Auto, they're back within about 5 seconds. |
+| 4.9 | On **Max**, stop the service (`net stop AcerToolkit` as administrator). | The fans go back to Auto. |
+| 4.10 | Start the service again (`net start AcerToolkit`), or restart the laptop. | The fans go back to **Max** and stay there, before you sign in too. |
+| 4.11 | On **Max** or **Curve**, change the power mode, then plug the adapter in and out. | The fans keep their mode. If the firmware drops them to Auto, they're back within about 3–8 seconds. |
+| 4.12 | Power mode **Quiet**, with the fans on **Max**. | The Fans page says Quiet keeps the fans on Auto, and they are on Auto. Back on Balanced, they return to Max. |
 
 ## 5. Keyboard
 
@@ -75,7 +80,7 @@ Send the results with the **[test report form](https://github.com/phucho0237/Ace
 | 5.6 | Turn on backlight auto-off, then don't type for 30 seconds. | The backlight turns off, and comes back when you type. |
 | 5.7 | Turn on Windows key lock. | The Windows key does nothing until you turn it off. |
 | 5.8 | Sleep and wake the laptop, then wait 15 seconds. | The active preset comes back and stays. |
-| 5.9 | Turn on **Start with Windows**. In `services.msc`, check that **Acer Toolkit** is *Running* and *Automatic*, and that its *Path to executable* is `AcerToolkit.Service.exe`. Then shut down and power on, restart, and sleep and wake. | The keyboard is red from power-on (that's the firmware) and switches to your preset by the lock screen, after a shutdown too. The log has a "sending preset" line and four "sending it again" lines each time. **Send the log lines that start with "Keyboard service:"**, and say which of them the keys changed at, if you can tell. |
+| 5.9 | With your preset set, a fan mode other than Auto and a power mode other than Balanced: shut down and power on, then restart, then sleep and wake. **Don't sign in at first**: look at the lock screen. | The keyboard is red from power-on (that's the firmware) and switches to your preset by the lock screen, after a shutdown too, and the power and fan modes are yours. In the service log: "Keyboard: the service started; sending the keyboard settings and preset …" at each boot, and "Keyboard: Windows woke up 6 s ago; …" after waking. **Send the service log lines from each boot**, and say which line the keys changed at, if you can tell. |
 
 ## 6. Battery
 
@@ -106,28 +111,28 @@ Send the results with the **[test report form](https://github.com/phucho0237/Ace
 | --- | --- | --- |
 | 8.1 | Press the **NitroSense key**, next to the numpad. | The window shows or hides. |
 | 8.2 | Close the window. | It hides to the tray. The tray menu changes the power mode, fans and presets. |
-| 8.3 | Turn on Start with Windows, then restart. | Acer Toolkit starts **without a UAC prompt**, with your settings applied. |
+| 8.3 | Turn on Start with Windows, then restart. | Acer Toolkit opens in the tray **without a UAC prompt**. Starting it from the Start menu doesn't ask either. |
 | 8.4 | Actions: turn on "On battery" and "Plugged in". Unplug the adapter, wait 10 seconds and plug it back in. Do it twice. | Unplugged: Quiet and 60 Hz. Plugged in: Balanced and the **highest** rate (144 Hz). Each change shows a notice. |
 | 8.5 | Add a rule "App starts → Performance" for `notepad`, then open Notepad. | The power mode switches. |
 | 8.6 | Leave it running for a few hours, or overnight. | No crash, and under 1% CPU in Task Manager. |
 | 8.7 | Settings → Updates → **Check now**. | It says this is the newest version, or shows the newer one with **What's new** and **Update**. |
 | 8.8 | When a newer version is out: start Acer Toolkit with its window. Then exit, start it in the tray, wait 30 seconds and open the window. | The "Update Acer Toolkit" window asks about the update over the main window. Started in the tray, it waits until you open the window. |
 | 8.9 | Click **Update later**, then restart Acer Toolkit. Then click **Skip this version**, and restart it again. | Update later: it asks again at the next start. Skip: it stops asking, and Settings → Updates says you skipped that version. |
-| 8.10 | Click **Update now**. | You see the download progress, then the new version starts by itself, with your settings kept. |
+| 8.10 | Click **Update now**. | You see the download progress, then **one** administrator prompt (Setup's). The new version starts by itself, without administrator rights, with your settings kept. Declining the prompt leaves the app open, with a message. |
 
 ## 9. Installer
 
 | # | Do | Expected |
 | --- | --- | --- |
-| 9.1 | Run `Setup.exe`. Keep the suggested folder, leave **Start menu shortcut** ticked, tick **Desktop shortcut**, and leave **Run Acer Toolkit now** ticked at the end. | It installs to `C:\Program Files\Acer Toolkit`, both shortcuts appear, and the app starts without a second administrator prompt. |
+| 9.1 | Run `Setup.exe`. Keep the suggested folder, leave **Start menu shortcut** ticked, tick **Desktop shortcut**, and leave **Run Acer Toolkit now** ticked at the end. | It installs to `C:\Program Files\Acer Toolkit`, both shortcuts appear, the **Acer Toolkit** service is running, and the app starts without a second administrator prompt. In Task Manager → Details, *Elevated* is **No** for `AcerToolkit.exe`. |
 | 9.2 | Install a newer version while the old one is running. Untick **Desktop shortcut** this time. | It doesn't ask for a folder. The old one closes and is replaced, and the desktop shortcut goes. Settings → Apps lists Acer Toolkit only once, and your settings are kept. |
-| 9.3 | Over a copy installed with the 1.0.1 or 1.0.2-beta `Setup.exe`, with Start with Windows on, install this version. | Settings → Apps lists Acer Toolkit only once. Start with Windows is still on, and your settings are kept. |
+| 9.3 | Over a copy installed with the 1.0.1 or 1.0.2-beta `Setup.exe`, with Start with Windows on, install this version. | Settings → Apps lists Acer Toolkit only once. Start with Windows is still on, your settings are kept, and Task Scheduler has no "AcerToolkit" tasks any more. |
 | 9.4 | **Optional:** uninstall, then install again into another folder, such as `D:\Acer Toolkit`. Then Settings → Updates → **Check now**. | It installs and runs from there. Updates offer the installer (not a zip), and in the folder's Properties → Security, only SYSTEM and Administrators can modify it. |
-| 9.5 | With Start with Windows on and the fans on **Max**, uninstall from Settings → Apps. | The app closes and the fans go back to Auto. The install folder and the **Acer Toolkit** service are gone, and nothing starts at the next sign-in. |
+| 9.5 | With Start with Windows on and the fans on **Max**, uninstall from Settings → Apps. Answer **No** when it asks about the settings and log. | The app closes and the fans go back to Auto. The install folder and the **Acer Toolkit** service are gone, nothing starts at the next sign-in, and `C:\ProgramData\AcerToolkit` is still there. |
 
 ## What to send back
 
 - The diagnostics (step 4 of *Before you start*).
 - Pass or fail for each section, with a sentence about anything odd and its check number (for example "5.1: zones 2 and 3 are swapped").
-- `log.txt` (Settings → Troubleshooting → Log and settings folder), especially after a failure.
+- Both logs, especially after a failure: Settings → Troubleshooting → Logs and settings → **Service** (`C:\ProgramData\AcerToolkit\log.txt`, which has the fans, lighting and actions) and **App**.
 - Screenshots of anything that looks wrong.

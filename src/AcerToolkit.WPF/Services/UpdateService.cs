@@ -136,13 +136,18 @@ public sealed class UpdateService
             Log.Write($"Update: installing {update.Version}");
             if (Flavor == AppFlavor.Installed)
             {
-                Updater.RunSetup(file, exe);
+                // Setup closes this app once its UAC prompt is answered; still running when it exits means it didn't install.
+                using var setup = Updater.RunSetup(file);
+                await setup.WaitForExitAsync();
+                Log.Write($"Update: Setup exited with {setup.ExitCode} before closing the app");
+                Error = "Setup didn't install the update. Was its administrator prompt declined?";
+                Progress = null;
+                _busy = false;
+                Changed?.Invoke();
+                return false;
             }
-            else
-            {
-                await Task.Run(() => Updater.InstallZip(file, Path.GetDirectoryName(exe)!));
-                Updater.Restart(exe);
-            }
+            await Task.Run(() => Updater.InstallZip(file, Path.GetDirectoryName(exe)!));
+            Updater.Restart(exe);
             App.Current.Quit();
             return true;
         }

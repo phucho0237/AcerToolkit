@@ -184,6 +184,13 @@
                     VerticalAlignment="Center"
                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                     TextWrapping="Wrap" />
+                <wpfui:Button
+                    x:Name="_startService"
+                    Margin="10,0,0,0"
+                    Padding="10,3"
+                    Click="StartService_Click"
+                    Content="Start the service"
+                    Visibility="Collapsed" />
             </StackPanel>
         </Border>
     </Grid>

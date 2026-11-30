@@ -18,7 +18,7 @@ public partial class FansPage : UiPage
     private static readonly Color GpuColor = Color.FromRgb(0x2E, 0xA8, 0xFF);
     private static readonly Color SystemColor = Color.FromRgb(0x9A, 0xA0, 0xA6);
 
-    private readonly AcerController _controller = AppServices.Controller;
+    private readonly ToolkitClient _controller = AppServices.Controller;
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private bool _loading = true;
 
@@ -37,7 +37,6 @@ public partial class FansPage : UiPage
         _saveTimer.Tick += async (_, _) =>
         {
             _saveTimer.Stop();
-            AppServices.Store.Save();
             await _controller.ApplyFansAsync();
         };
 
@@ -57,7 +56,6 @@ public partial class FansPage : UiPage
             if (_saveTimer.IsEnabled)
             {
                 _saveTimer.Stop();
-                AppServices.Store.Save();
                 _ = _controller.ApplyFansAsync();
             }
         };
@@ -65,7 +63,7 @@ public partial class FansPage : UiPage
 
     private void OnStateChanged() => Dispatcher.BeginInvoke(Load);
 
-    private FanSettings Fans => AppServices.Settings.Fans;
+    private FanSettings Fans => _controller.Settings.Fans;
 
     private void Load()
     {
@@ -109,7 +107,7 @@ public partial class FansPage : UiPage
         _gpuStatus.Text = s.GpuPoweredOn == false && s.EffectiveGpuTemperature is null
             ? $"GPU sleeping{Boost(gpuBoost)}"
             : $"{AppServices.FormatTemperature(s.EffectiveGpuTemperature)}{Boost(gpuBoost)}";
-        _modeHeader.Warning = _controller.Fans.AntiThrottleActive ? "Anti-throttle is running the fans at full speed." : "";
+        _modeHeader.Warning = _controller.Fans.Warning;
 
         if (Fans.Mode == FanMode.Curve)
         {

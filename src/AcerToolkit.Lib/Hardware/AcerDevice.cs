@@ -150,6 +150,14 @@ public sealed class AcerDevice(IWmiTransport transport)
         return ok;
     }
 
+    /// <summary>Switches the keyboard's zones on or off (<c>SetGamingLED</c>), as OpenSense does before a static colour.</summary>
+    public bool SetZonesEnabled(IReadOnlyList<bool> zonesOn)
+    {
+        var ok = Set(GamingClass, "SetGamingLED", KeyboardProtocol.ZoneEnableInput(zonesOn));
+        Thread.Sleep(LightingSettle);
+        return ok;
+    }
+
     public RgbColor? GetZoneColor(int zone) =>
         Get(GamingClass, "GetGamingRgbKb", KeyboardProtocol.ZoneColorQuery(zone)) is { } output ? KeyboardProtocol.ZoneColorValue(output) : null;
 

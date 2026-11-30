@@ -14,7 +14,7 @@ namespace AcerToolkit.WPF.Pages;
 
 public partial class DashboardPage : UiPage
 {
-    private readonly AcerController _controller = AppServices.Controller;
+    private readonly ToolkitClient _controller = AppServices.Controller;
     private readonly System.Windows.Threading.DispatcherTimer _gpuTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private bool _loading;
 
@@ -63,7 +63,7 @@ public partial class DashboardPage : UiPage
 
         _powerModeCard.Visibility = caps.OperatingModes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var mode in caps.OperatingModes)
-            _powerMode.Items.Add(Item(AcerController.Name(mode), mode));
+            _powerMode.Items.Add(Item(ToolkitEngine.Name(mode), mode));
 
         _fanModeCard.Visibility = caps.FanControl ? Visibility.Visible : Visibility.Collapsed;
         foreach (var mode in Enum.GetValues<FanMode>())
@@ -83,7 +83,7 @@ public partial class DashboardPage : UiPage
 
         _presetCard.Visibility = caps.RgbKeyboard ? Visibility.Visible : Visibility.Collapsed;
         _preset.Items.Add(Item("Off", 0));
-        for (var i = 1; i <= AppServices.Settings.Keyboard.Presets.Count; i++)
+        for (var i = 1; i <= _controller.Settings.Keyboard.Presets.Count; i++)
             _preset.Items.Add(Item($"Preset {i}", i));
 
         _gpuModeCard.Visibility = caps.GpuSwitch ? Visibility.Visible : Visibility.Collapsed;
@@ -104,15 +104,15 @@ public partial class DashboardPage : UiPage
         try
         {
             var caps = _controller.Capabilities;
-            var settings = AppServices.Settings;
+            var settings = _controller.Settings;
 
             if (caps.OperatingModes.Count > 0)
             {
-                var mode = await _controller.RunAsync(() => _controller.Device.GetOperatingMode()) ?? _controller.PowerMode;
+                var mode = await _controller.ReadPowerModeAsync();
                 Select(_powerMode, t => t is OperatingMode m && m == mode);
             }
             Select(_fanMode, t => t is FanMode m && m == settings.Fans.Mode);
-            _fanModeHeader.Warning = _controller.Fans.AntiThrottleActive ? "Anti-throttle is running the fans at full speed." : "";
+            _fanModeHeader.Warning = _controller.Fans.Warning;
 
             if (caps.CoolBoost)
                 _coolBoost.IsChecked = await _controller.GetCoolBoostAsync() == true;
@@ -258,9 +258,9 @@ public partial class DashboardPage : UiPage
             MainWindow.Toast("GPU mode", "The firmware refused the change.", error: true);
     }
 
-    private void DgpuProcesses_Click(object sender, RoutedEventArgs e)
+    private async void DgpuProcesses_Click(object sender, RoutedEventArgs e)
     {
-        var processes = _controller.Sensors.GpuProcesses();
+        var processes = await _controller.GetGpuProcessesAsync();
         var text = processes.Count == 0
             ? "No process is using the NVIDIA GPU right now."
             : string.Join(Environment.NewLine, processes.Select(p => $"{p.Name}  (PID {p.Pid}{(p.MemoryMb is { } mb ? $", {mb} MB" : "")})"));

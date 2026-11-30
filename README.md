@@ -16,15 +16,15 @@ Get the latest version from [Releases](https://github.com/phucho0237/AcerToolkit
 
 | File | Who it's for |
 | --- | --- |
-| `AcerToolkit-<version>-Setup.exe` | **Most people.** Installs to Program Files (or a folder you choose), with a Start menu shortcut and, if you tick it, a desktop shortcut. |
-| `AcerToolkit-<version>-portable.zip` | No install: unzip and run `AcerToolkit.exe`. |
+| `AcerToolkit-<version>-Setup.exe` | **Most people.** Installs to Program Files (or a folder you choose), with a Start menu shortcut and, if you tick it, a desktop shortcut, and installs the Acer Toolkit service. |
+| `AcerToolkit-<version>-portable.zip` | No install: unzip and run `AcerToolkit.exe`. Without the service, it asks for administrator rights and drives the laptop only while it's open. |
 | `AcerToolkit-<version>.zip` | A smaller download that needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). |
 
 > [!NOTE]
 > The downloads aren't code-signed yet. If SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
 
 - **Updating:** from 1.0.1 on, Acer Toolkit updates itself (Settings → Updates). To move up from 1.0.0, run the new `Setup.exe` over it, or replace the files from the portable zip. Your settings are kept.
-- **Uninstalling:** use Windows Settings → Apps. It closes Acer Toolkit, hands the fans back to the firmware, and removes the autostart task and the keyboard service. Your settings stay in `%LocalAppData%\AcerToolkit`.
+- **Uninstalling:** use Windows Settings → Apps. It closes Acer Toolkit, stops and removes the service (the fans go back to the firmware's Auto), and asks whether to remove the service's settings and log in `C:\ProgramData\AcerToolkit`. Your own settings stay in `%LocalAppData%\AcerToolkit`.
 
 ## Features
 
@@ -40,8 +40,8 @@ Get the latest version from [Releases](https://github.com/phucho0237/AcerToolkit
 
 Also:
 
-- **Keyboard lighting while Windows loads.** With **Start with Windows** on, a small service (`AcerToolkit.Service.exe`) sets your preset as soon as Windows starts or wakes, as OpenSense's does. Otherwise the keyboard shows the firmware's red until you sign in. The red before Windows starts comes from the firmware, as with NitroSense and OpenSense.
-- **GPU overclock:** NVIDIA core and memory offsets for each power mode, put back to 0 when Acer Toolkit closes.
+- **A service, as OpenSense's.** `AcerToolkit.Service.exe` runs as SYSTEM from boot and does everything that touches the laptop. Your power mode, fan curve and keyboard preset are set before the lock screen and again after waking, and the fans keep following your curve with the app closed. The app runs as you, with no UAC prompt, and talks to the service over a local pipe. The red before Windows starts comes from the firmware, as with NitroSense and OpenSense.
+- **GPU overclock:** NVIDIA core and memory offsets for each power mode, put back to 0 when the service stops.
 - **Automatic updates.** Acer Toolkit checks GitHub when it starts and once a day. When a new version is out, it asks: **Update now**, **Update later** or **Skip this version**. Each download is checked against its SHA-256 before it's installed.
 - **Tray icon, hardware keys and notices.** Right-click the tray icon for modes and presets. The NitroSense key shows the window, and the Mode key steps through the power modes.
 - **Light:** under 1% CPU. While Acer Toolkit sits in the tray, the window is freed and its memory goes back to Windows.
@@ -63,7 +63,7 @@ Everything OpenSense does on the AN515-57 is here. These features are left out b
 
 - **Laptop:** Acer Nitro 5 AN515-57.
 - **Windows:** Windows 10 version 2004 or later, or Windows 11, 64-bit.
-- **An administrator account.** The Acer firmware only answers administrators. With **Start with Windows** on, Acer Toolkit starts elevated through a scheduled task, so there's no UAC prompt at sign-in.
+- **Administrator rights to install.** The Acer firmware only answers administrators, so the service runs as SYSTEM and Setup asks once. After that, the app runs without a UAC prompt, from a standard account too.
 - **.NET:** already included in `Setup.exe` and the portable zip. Only the small zip needs the .NET 10 Desktop Runtime.
 
 ### Acer software
@@ -102,12 +102,15 @@ Tested through seven betas on a real AN515-57 (i5-11400H, GTX 1650, BIOS V1.22).
 Open an [issue](https://github.com/phucho0237/AcerToolkit/issues) with:
 
 1. **Diagnostics:** Settings → Troubleshooting → **Copy diagnostics**, then paste.
-2. **The log:** `log.txt`, from Settings → Troubleshooting → Log and settings folder.
+2. **The logs:** Settings → Troubleshooting → Logs and settings → **Service** and **App**, each a `log.txt`.
 3. What you did, what you expected, and what happened.
 
 To test a new build or another BIOS in full, follow [TESTING.md](TESTING.md) and send the [test report form](https://github.com/phucho0237/AcerToolkit/issues/new?template=test-report.yml).
 
-Settings are kept in `%LocalAppData%\AcerToolkit\settings.json`, and the log is next to them in `log.txt`.
+Settings → Troubleshooting → **Logs and settings** opens both folders:
+
+- **Service:** `C:\ProgramData\AcerToolkit`, with `log.txt` (the fans, lighting and actions, from boot) and `settings.json` (the fan, lighting, power and action settings).
+- **App:** `%LocalAppData%\AcerToolkit`, with the app's `log.txt` and your own settings (theme, units, tray, updates).
 
 ## Building
 
@@ -119,7 +122,7 @@ dotnet build AcerToolkit.sln -c Release
 
 The app ends up in `src\AcerToolkit.WPF\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`.
 
-To build the installer, install [Inno Setup 7](https://jrsoftware.org/isdl.php) (or `winget install JRSoftware.InnoSetup`; Inno Setup 6 also works, without the dark wizard). Then publish the self-contained app and its keyboard service, and compile the script:
+To build the installer, install [Inno Setup 7](https://jrsoftware.org/isdl.php) (or `winget install JRSoftware.InnoSetup`; Inno Setup 6 also works, without the dark wizard). Then publish the self-contained app and its service, and compile the script:
 
 ```powershell
 dotnet publish src\AcerToolkit.WPF -c Release -o out\portable -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
@@ -163,12 +166,13 @@ git push origin v1.1.0
   - `Hardware/`: the Acer WMI transport and protocol, capability probe, firmware events.
   - `Features/`: the fan and keyboard controllers.
   - `Monitoring/`: sensors (PawnIO, NVML, PDH).
-  - `Platform/`: autostart, the keyboard service, display and device info.
+  - `Ipc/`: the pipe between the service and the app (StreamJsonRpc), and what the service offers.
+  - `Platform/`: autostart, the service's registration, display and device info.
   - `Updates/`: the updater.
   - `Power/`, `Battery/`, `Automation/`, `Settings/`.
-  - `AcerController.cs`: what the UI talks to.
-- `src/AcerToolkit.WPF`: the UI, built with WPF UI 2.1.
-- `src/AcerToolkit.Service`: `AcerToolkit.Service.exe`, the keyboard service on its own. Self-contained, it is trimmed and precompiled (ReadyToRun) so Windows starts it quickly at boot.
+  - `ToolkitEngine.cs`: what the service runs: the control loop (fans, sensors, power mode), keyboard, events and actions.
+- `src/AcerToolkit.WPF`: the UI, built with WPF UI 2.1. `Services/ToolkitClient.cs` connects it to the service (or, in a portable copy, runs the engine in the app).
+- `src/AcerToolkit.Service`: `AcerToolkit.Service.exe`, the service. Self-contained, it is trimmed and precompiled (ReadyToRun) so Windows starts it quickly at boot.
 - `installer/`: the Inno Setup script for `Setup.exe`, its licence page and images.
 
 ## Acknowledgements
@@ -180,14 +184,14 @@ Acer Toolkit wouldn't exist without these two projects. Like Acer Toolkit, both 
 > [**OpenSense**](https://github.com/archivesteak/opensense) by **archivesteak**: an open-source replacement for NitroSense and PredatorSense on Acer Nitro and Predator laptops.
 > Licensed under the GNU General Public License v3.0 or later.
 
-Acer Toolkit's hardware support is adapted from OpenSense. That covers the Acer gaming WMI protocol (`AcerGamingFunction`) and, built on it, the power modes, fans, keyboard lighting, battery, sensors, GPU overclock, boot logo and NitroSense key. The keyboard service is modelled on OpenSense's service. Each source file adapted from OpenSense says so in its header.
+Acer Toolkit's hardware support is adapted from OpenSense. That covers the Acer gaming WMI protocol (`AcerGamingFunction`) and, built on it, the power modes, fans, keyboard lighting, battery, sensors, GPU overclock, boot logo and NitroSense key. Its architecture is OpenSense's too: a SYSTEM service that owns the hardware, with the fan control loop ported from OpenSense's, and an unelevated app that talks to it over a named pipe. Each source file adapted from OpenSense says so in its header.
 
 ### Lenovo Legion Toolkit
 
 > [**Lenovo Legion Toolkit**](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit) (LLT), created by **Bartosz Cichecki** and maintained by the **LenovoLegionToolkit-Team**: a Windows utility for Lenovo gaming laptops that replaces Lenovo Vantage, Legion Zone and Legion Space.
 > Licensed under the GNU General Public License v3.0.
 
-Acer Toolkit's interface follows LLT's design: the layout and pages, the cards, the dashboard, the on-screen notices, and starting elevated at sign-in through a scheduled task.
+Acer Toolkit's interface follows LLT's design: the layout and pages, the cards, the dashboard and the on-screen notices.
 
 ### Other components
 

@@ -10,13 +10,17 @@
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>AcerToolkit.Lib</RootNamespace>
+    <!-- GenerateShape is for other formatters (PolyType); the pipe speaks System.Text.Json. -->
+    <NoWarn>$(NoWarn);StreamJsonRpc0008</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Management" Version="10.0.0" />
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.0" />
-    <!-- ServiceBase, for the keyboard lighting service. -->
+    <!-- The Service Control Manager: Setup's service, and the app's "Start the service" button. -->
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
+    <!-- The pipe between the service and the app, as OpenSense's (JSON-RPC). -->
+    <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
   </ItemGroup>
 
   <!-- Signed PawnIO module from https://github.com/namazso/PawnIO.Modules (LGPL-2.1), used to read the CPU's own thermal sensor. -->

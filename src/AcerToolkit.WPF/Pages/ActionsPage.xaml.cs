@@ -22,15 +22,29 @@ namespace AcerToolkit.WPF.Pages;
 /// <summary>The automation rule editor: one expander per rule with its trigger and the actions to take.</summary>
 public partial class ActionsPage : UiPage
 {
-    private readonly AcerController _controller = AppServices.Controller;
+    private readonly ToolkitClient _controller = AppServices.Controller;
 
     public ActionsPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => Build();
+        Loaded += (_, _) =>
+        {
+            _controller.StateChanged += OnStateChanged;
+            Build();
+        };
+        Unloaded += (_, _) => _controller.StateChanged -= OnStateChanged;
     }
 
-    private static AppSettings Settings => AppServices.Settings;
+    private static MachineSettings Settings => AppServices.Controller.Settings;
+
+    /// <summary>The settings the cards edit: built again when the service sends new ones (a key, a rule, another app).</summary>
+    private MachineSettings? _builtFrom;
+
+    private void OnStateChanged() => Dispatcher.BeginInvoke(() =>
+    {
+        if (!ReferenceEquals(_builtFrom, Settings))
+            Build();
+    });
 
     /// <summary>The screen's refresh rates, read once per <see cref="Build"/> rather than for every rule.</summary>
     private static IReadOnlyList<int> _rates = [];
@@ -38,6 +52,7 @@ public partial class ActionsPage : UiPage
     private void Build()
     {
         _rates = Display.RefreshRates();
+        _builtFrom = Settings;
         _enabled.IsChecked = Settings.AutomationEnabled;
         _rules.Children.Clear();
         foreach (var rule in Settings.Automation)
@@ -46,11 +61,7 @@ public partial class ActionsPage : UiPage
         _rules.IsEnabled = Settings.AutomationEnabled;
     }
 
-    private void Save()
-    {
-        AppServices.Store.Save();
-        _controller.AutomationChanged();
-    }
+    private void Save() => _ = _controller.AutomationChanged();
 
     private void Enabled_Click(object sender, RoutedEventArgs e)
     {
@@ -101,7 +112,7 @@ public partial class ActionsPage : UiPage
             when = rule.Processes.Count == 0 ? $"{when} (no app picked)" : $"{when}: {string.Join(", ", rule.Processes)}";
         var actions = new List<string>();
         if (rule.PowerMode is { } mode)
-            actions.Add(AcerController.Name(mode));
+            actions.Add(ToolkitEngine.Name(mode));
         if (rule.FanMode is { } fan)
             actions.Add($"fans {fan}");
         if (rule.CoolBoost is { } cool)
@@ -159,7 +170,7 @@ public partial class ActionsPage : UiPage
         {
             rule.Name = name.Text;
             title.Text = string.IsNullOrWhiteSpace(rule.Name) ? "Untitled rule" : rule.Name;
-            AppServices.Store.Save();
+            _ = _controller.SaveSettingsAsync();
         };
         body.Children.Add(Row("Name", name));
 
@@ -199,7 +210,7 @@ public partial class ActionsPage : UiPage
         body.Children.Add(new TextBlock { Text = "Then", Style = (Style)FindResource("GroupTitle"), Margin = new Thickness(0, 12, 0, 4) });
 
         if (caps.OperatingModes.Count > 0)
-            body.Children.Add(Row("Power mode", Choice(caps.OperatingModes.Select(m => (AcerController.Name(m), (object?)m)), rule.PowerMode,
+            body.Children.Add(Row("Power mode", Choice(caps.OperatingModes.Select(m => (ToolkitEngine.Name(m), (object?)m)), rule.PowerMode,
                 v => rule.PowerMode = (OperatingMode?)v, Changed)));
         if (caps.FanControl)
             body.Children.Add(Row("Fans", Choice(Enum.GetValues<FanMode>().Select(m => (m.ToString(), (object?)m)), rule.FanMode,
@@ -275,8 +286,8 @@ public partial class ActionsPage : UiPage
 
     private static string RateName(int hz) => hz switch
     {
-        AutomationRule.HighestRefreshRate => AcerController.ResolveRefreshRate(hz, _rates) is { } h ? $"Highest ({h} Hz)" : "Highest",
-        AutomationRule.LowestRefreshRate => AcerController.ResolveRefreshRate(hz, _rates) is { } l ? $"Lowest ({l} Hz)" : "Lowest",
+        AutomationRule.HighestRefreshRate => ToolkitEngine.ResolveRefreshRate(hz, _rates) is { } h ? $"Highest ({h} Hz)" : "Highest",
+        AutomationRule.LowestRefreshRate => ToolkitEngine.ResolveRefreshRate(hz, _rates) is { } l ? $"Lowest ({l} Hz)" : "Lowest",
         > 0 => $"{hz} Hz",
         _ => "Unknown rate",
     };

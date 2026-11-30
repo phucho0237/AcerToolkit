@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using AcerToolkit.Lib.Hardware;
 
 namespace AcerToolkit.Lib.Monitoring;
@@ -31,6 +32,7 @@ public sealed record SensorSnapshot
     public NvidiaGpuReading? Gpu { get; init; }
 
     /// <summary>The GPU temperature to show and to steer by: the driver's while the GPU is on, else the EC's (0 while it sleeps).</summary>
+    [JsonIgnore]
     public double? EffectiveGpuTemperature => Gpu?.Temperature ?? (GpuTemperature is > 0 ? GpuTemperature : null);
 
     public double? Temperature(SensorId id) => id switch
@@ -44,7 +46,7 @@ public sealed record SensorSnapshot
     public int? FanRpm(FanId fan) => fan == FanId.Cpu ? CpuFanRpm : GpuFanRpm;
 }
 
-/// <summary>Reads the sensors once a second on its own thread and keeps the last five minutes.</summary>
+/// <summary>Reads the sensors when the engine's control loop asks (once a second) and keeps the last five minutes.</summary>
 public sealed class SensorService : IDisposable
 {
     public const int HistoryLength = 300;
@@ -59,8 +61,6 @@ public sealed class SensorService : IDisposable
     private readonly Func<bool> _useNvidia;
     private readonly object _historyGate = new();
     private readonly LinkedList<SensorSnapshot> _history = new();
-    private readonly CancellationTokenSource _stop = new();
-    private Thread? _thread;
     private IntelPackageSensor? _intel;
     private bool _intelTried;
     private (double Pl1, double Pl2)? _powerLimits;
@@ -78,14 +78,12 @@ public sealed class SensorService : IDisposable
         _useNvidia = useNvidia;
     }
 
-    /// <summary>Raised on the sensor thread after every reading.</summary>
-    public event Action<SensorSnapshot>? Updated;
-
     public SensorSnapshot Latest { get; private set; } = new();
 
     public bool PawnIOInstalled => PawnIOModule.IsInstalled;
 
-    public TimeSpan Interval { get; set; } = TimeSpan.FromSeconds(1);
+    /// <summary>PawnIO is installed on this PC (read from the registry; any account may ask).</summary>
+    public static bool IsPawnIOInstalled => PawnIOModule.IsInstalled;
 
     public IReadOnlyList<SensorSnapshot> History
     {
@@ -96,12 +94,28 @@ public sealed class SensorService : IDisposable
         }
     }
 
-    public void Start()
+    /// <summary>Reads every sensor once (from the engine's control loop) and keeps the reading.</summary>
+    public SensorSnapshot Sample()
     {
-        if (_thread is not null)
-            return;
-        _thread = new Thread(Run) { IsBackground = true, Name = "AcerToolkit sensors", Priority = ThreadPriority.AboveNormal };
-        _thread.Start();
+        _pdh ??= new PdhQuery(CpuUtility, CpuPerformance, CpuFrequency);
+        SensorSnapshot snapshot;
+        try
+        {
+            snapshot = ReadOnce();
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Sensor read failed: {ex.Message}");
+            snapshot = new SensorSnapshot();
+        }
+        Latest = snapshot;
+        lock (_historyGate)
+        {
+            _history.AddLast(snapshot);
+            while (_history.Count > HistoryLength)
+                _history.RemoveFirst();
+        }
+        return snapshot;
     }
 
     /// <summary>The processes keeping the discrete GPU awake (empty while it sleeps: asking would wake it).</summary>
@@ -113,31 +127,6 @@ public sealed class SensorService : IDisposable
         {
             EnsureNvml();
             return _nvml?.RunningProcesses() ?? [];
-        }
-    }
-
-    private void Run()
-    {
-        _pdh = new PdhQuery(CpuUtility, CpuPerformance, CpuFrequency);
-        while (!_stop.IsCancellationRequested)
-        {
-            try
-            {
-                var snapshot = ReadOnce();
-                Latest = snapshot;
-                lock (_historyGate)
-                {
-                    _history.AddLast(snapshot);
-                    while (_history.Count > HistoryLength)
-                        _history.RemoveFirst();
-                }
-                Updated?.Invoke(snapshot);
-            }
-            catch (Exception ex)
-            {
-                Log.Write($"Sensor read failed: {ex.Message}");
-            }
-            _stop.Token.WaitHandle.WaitOne(Interval);
         }
     }
 
@@ -263,8 +252,6 @@ public sealed class SensorService : IDisposable
 
     public void Dispose()
     {
-        _stop.Cancel();
-        _thread?.Join(TimeSpan.FromSeconds(3));
         _intel?.Dispose();
         _nvml?.Dispose();
         _pdh?.Dispose();

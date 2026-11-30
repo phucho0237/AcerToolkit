@@ -66,7 +66,7 @@
 
         <wpfui:CardControl Icon="Code24">
             <wpfui:CardControl.Header>
-                <controls:CardHeader Title="OpenSense, by archivesteak" Subtitle="Acer Toolkit's hardware support is adapted from OpenSense: the Acer gaming WMI protocol, power modes, fans, keyboard lighting, battery, sensors, GPU overclock and boot logo, and the keyboard service. Used under the GNU GPL v3.0 or later." />
+                <controls:CardHeader Title="OpenSense, by archivesteak" Subtitle="Acer Toolkit's hardware support is adapted from OpenSense: the Acer gaming WMI protocol, power modes, fans, keyboard lighting, battery, sensors, GPU overclock and boot logo, and the service architecture (a SYSTEM service the app talks to over a pipe). Used under the GNU GPL v3.0 or later." />
             </wpfui:CardControl.Header>
             <wpfui:Button Click="Link_Click" Content="GitHub" Tag="https://github.com/archivesteak/opensense" />
         </wpfui:CardControl>

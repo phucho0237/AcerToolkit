@@ -38,7 +38,7 @@ jobs:
           dotnet publish src/AcerToolkit.WPF @common -o out/app -p:SelfContained=false
           dotnet publish src/AcerToolkit.WPF @common -o out/portable -p:SelfContained=true `
             -p:IncludeNativeLibrariesForSelfExtract=true
-          # The keyboard service's own exe (ReadyToRun, see its csproj), next to AcerToolkit.exe in each.
+          # The service's own exe (trimmed and ReadyToRun, see its csproj), next to AcerToolkit.exe in each.
           dotnet publish src/AcerToolkit.Service @common -o out/app -p:SelfContained=false
           dotnet publish src/AcerToolkit.Service @common -o out/portable -p:SelfContained=true `
             -p:IncludeNativeLibrariesForSelfExtract=true

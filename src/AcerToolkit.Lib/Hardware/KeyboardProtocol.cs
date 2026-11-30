@@ -102,6 +102,19 @@ public static class KeyboardProtocol
 
     public static uint ZoneColorQuery(int zone) => 1u << (zone - 1);
 
+    /// <summary><c>SetGamingLED</c>: which zones are lit, 0x08 and bit 40 + n for zone n + 1 (all four: <c>0xF0000000008</c>).
+    /// The AN515-57 (gaming interface 2.83) takes it as this integer; from 2.86 it is a 12- or 16-byte array.</summary>
+    public static ulong ZoneEnableInput(IReadOnlyList<bool> zonesOn)
+    {
+        var input = 0x08UL;
+        for (var i = 0; i < zonesOn.Count && i < 4; i++)
+        {
+            if (zonesOn[i])
+                input |= 1UL << (40 + i);
+        }
+        return input;
+    }
+
     /// <summary>R, G, B in bytes 1-3 (AN515-57: <c>0x552DFF00</c> is #FF2D55).</summary>
     public static RgbColor ZoneColorValue(ulong output) => new((byte)(output >> 8), (byte)(output >> 16), (byte)(output >> 24));
 

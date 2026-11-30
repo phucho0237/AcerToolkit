@@ -1,20 +1,32 @@
 # Changelog
 
-## 1.0.2 (unreleased)
+## 1.1.0 (unreleased)
 
-### Fixed
+> **Acer Toolkit now works as OpenSense does:** a Windows service drives the laptop, and the app is only its window. Install this version with its `Setup.exe` (or let 1.0.1 or a 1.0.2 beta update itself): it installs the service and moves your settings over.
 
-- **Keyboard at the lock screen:** your preset now shows as soon as the lock screen appears, as with OpenSense ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
-  - A small Windows service, **Acer Toolkit**, replaces the "AcerToolkit Keyboard at boot" task. It starts with Windows and sets the lighting at boot and each time Windows wakes, including a power-on with Fast Startup.
-  - **Start with Windows** installs it, and the first start of this version swaps out the old task. Turning Start with Windows off, or uninstalling, removes the service.
-  - The service has its own small exe, `AcerToolkit.Service.exe`, next to `AcerToolkit.exe`, as OpenSense's has. It doesn't load the whole app, and in Setup and the portable zip it is precompiled, so it should set the lighting while Windows is still loading rather than at the lock screen. Its log line says how long it took to start. The first start of this version moves a service installed by 1.0.2-beta.2 or beta.3 to it.
-  - After a shutdown, the keyboard took the service's lighting but kept showing red until sign-in. The service now sends the preset again 2, 5, 9 and 15 seconds after the first time, whatever the keyboard reports, as OpenSense does after waking.
-  - Turning on **Start with Windows** starts the service straight away, not only at the next boot.
-  - The red between power-on and Windows comes from the firmware, as it does with NitroSense and OpenSense.
+### New
+
+- **The Acer Toolkit service** (`AcerToolkit.Service.exe`) now does everything that touches the laptop: power modes, fans, keyboard lighting, battery, sensors, GPU overclock, boot logo, the Mode key and the automatic actions. It runs as SYSTEM and starts with Windows, whether or not anyone signs in, as OpenSense's does.
+  - Your power mode, fan mode and keyboard preset are set **at boot**, before the lock screen, and again after waking, after a power-on with Fast Startup, and when the adapter is plugged in or out ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)).
+  - The fans keep following your curve with the app **closed**. Stopping the service (or uninstalling) hands them back to the firmware's Auto.
+  - Setup always installs and starts it. **Start with Windows** no longer installs anything.
+- **No more UAC prompt.** The app runs as you and talks to the service over a local pipe that only the service can create, so starting it, Start with Windows and the tray need no administrator rights. Updating asks once, for Setup.
+- If the service isn't running, a red bar says so, with a **Start the service** button (one UAC prompt).
+- **Settings → Troubleshooting → Logs and settings** opens the app's folder or the service's (`C:\ProgramData\AcerToolkit`), where the service keeps its log and the fan, lighting and action settings.
+
+### Changed
+
+- **Fans follow OpenSense's fan control:** one control loop each second; a curve uses the temperature averaged over 3 seconds, speeds up at once and slows down only when the next reading confirms it, and ignores changes under 2%. A custom speed is sent again every 30 seconds in case the firmware dropped it. If the CPU temperature can't be read for 3 seconds, the fans go back to Auto and a notice says so. **Quiet** keeps the fans on Auto, as NitroSense does; the Fans page says when.
+- **Keyboard:** the service sends your preset as OpenSense's does, at start (backlight auto-off, Windows key, then the lighting) and 6 seconds after waking, whatever the keyboard reports. A static colour is sent in OpenSense's order: the four zones switched on (`SetGamingLED`), the backlight, then each zone's colour.
+- **Settings are split:** the fans, lighting, power and actions are the laptop's and live with the service in `C:\ProgramData\AcerToolkit\settings.json` (only administrators can change the file; the app changes them through the service). The theme, units, tray, notices and updates are yours, in `%LocalAppData%\AcerToolkit` as before. The first start after updating takes the laptop's settings from the old file, once.
+- **Start with Windows** is now an ordinary sign-in entry (the Run key), which opens the app in the tray. The old elevated logon tasks are removed by Setup.
+- **The portable zips** have no service: they ask for administrator rights and drive the laptop from the app, as 1.0 did, while the app is open.
+- **Uninstalling** stops and removes the service (the fans go back to Auto) and asks whether to remove the service's settings and log too.
+- The red between power-on and Windows comes from the firmware, as it does with NitroSense and OpenSense.
 
 ### Improved
 
-- **New installer**, made with Inno Setup instead of WiX. It lets you choose the **install folder** (Program Files by default), a **Start menu shortcut** (ticked) and a **desktop shortcut**, and ends with **Run Acer Toolkit now**. Its window follows Windows' light or dark mode. Updates keep the folder you chose. A new folder outside Program Files is made writable by administrators only, as Program Files is, because the keyboard service runs from it. Installing it over 1.0.1 or an earlier 1.0.2 beta removes the old installer's entry, so Settings → Apps lists Acer Toolkit once, and keeps your settings and Start with Windows. Updating from those versions shows the new installer's wizard once; after that, updates install on their own again.
+- **New installer**, made with Inno Setup instead of WiX. It lets you choose the **install folder** (Program Files by default), a **Start menu shortcut** (ticked) and a **desktop shortcut**, and ends with **Run Acer Toolkit now** (as you, not as administrator). Its window follows Windows' light or dark mode. Updates keep the folder you chose. A new folder outside Program Files is made writable by administrators only, as Program Files is, because the service runs from it. Installing it over 1.0.1 or a 1.0.2 beta removes the old installer's entry, so Settings → Apps lists Acer Toolkit once, and keeps your settings and Start with Windows.
 - **Less memory in the tray:** Task Manager shows about 5–10 MB instead of 55–70 MB. Acer Toolkit hands its unused memory back to Windows when the window closes, and 15 seconds after starting in the tray.
 
 ## 1.0.1 (2026-11-30)

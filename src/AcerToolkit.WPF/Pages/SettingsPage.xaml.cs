@@ -20,7 +20,7 @@ namespace AcerToolkit.WPF.Pages;
 
 public partial class SettingsPage : UiPage
 {
-    private readonly AcerController _controller = AppServices.Controller;
+    private readonly ToolkitClient _controller = AppServices.Controller;
     private bool _loading = true;
 
     public SettingsPage()
@@ -57,6 +57,9 @@ public partial class SettingsPage : UiPage
 
     private static AppSettings Settings => AppServices.Settings;
 
+    /// <summary>The service's settings (keys, power, sensors).</summary>
+    private static MachineSettings Machine => AppServices.Controller.Settings;
+
     private void Load()
     {
         _loading = true;
@@ -67,9 +70,9 @@ public partial class SettingsPage : UiPage
         _startMinimized.IsChecked = s.StartMinimized;
         _minimizeToTray.IsChecked = s.MinimizeToTrayOnClose;
         _nitroKey.IsChecked = s.NitroSenseKeyOpensApp;
-        _modeKey.IsChecked = s.ModeKeyCyclesPowerMode;
-        _syncWindows.IsChecked = s.SyncWindowsPowerMode;
-        _nvidia.IsChecked = s.UseNvidiaSensors;
+        _modeKey.IsChecked = Machine.ModeKeyCyclesPowerMode;
+        _syncWindows.IsChecked = Machine.SyncWindowsPowerMode;
+        _nvidia.IsChecked = Machine.UseNvidiaSensors;
         _checkUpdates.IsChecked = s.CheckForUpdates;
         _betaUpdates.IsChecked = s.IncludeBetaUpdates;
         ShowPawnIO();
@@ -84,7 +87,7 @@ public partial class SettingsPage : UiPage
     {
         var installed = _controller.Sensors.PawnIOInstalled;
         _pawn.IsEnabled = installed;
-        _pawn.IsChecked = installed && Settings.UsePawnIO;
+        _pawn.IsChecked = installed && Machine.UsePawnIO;
         _pawnGet.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
         _pawnHeader.Warning = installed ? "" : "PawnIO isn't installed. Download and install it, then click Check again.";
     }
@@ -94,10 +97,10 @@ public partial class SettingsPage : UiPage
         _modeCycle.Children.Clear();
         foreach (var mode in _controller.Capabilities.OperatingModes)
         {
-            var box = new CheckBox { Content = AcerController.Name(mode), IsChecked = Settings.ModeKeyCycle.Contains(mode), Margin = new Thickness(0, 4, 0, 4) };
+            var box = new CheckBox { Content = ToolkitEngine.Name(mode), IsChecked = Machine.ModeKeyCycle.Contains(mode), Margin = new Thickness(0, 4, 0, 4) };
             box.Click += (_, _) =>
             {
-                var modes = Settings.ModeKeyCycle.Where(m => m != mode).ToList();
+                var modes = Machine.ModeKeyCycle.Where(m => m != mode).ToList();
                 if (box.IsChecked == true)
                     modes.Add(mode);
                 if (modes.Count < 2)
@@ -107,8 +110,8 @@ public partial class SettingsPage : UiPage
                     return;
                 }
                 // Keep the firmware order so the key steps predictably.
-                Settings.ModeKeyCycle = [.. _controller.Capabilities.OperatingModes.Where(modes.Contains)];
-                AppServices.Store.Save();
+                Machine.ModeKeyCycle = [.. _controller.Capabilities.OperatingModes.Where(modes.Contains)];
+                _ = _controller.SaveSettingsAsync();
             };
             _modeCycle.Children.Add(box);
         }
@@ -128,7 +131,7 @@ public partial class SettingsPage : UiPage
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.Children.Add(new TextBlock
             {
-                Text = AcerController.Name(mode),
+                Text = ToolkitEngine.Name(mode),
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = (System.Windows.Media.Brush)FindResource("TextFillColorPrimaryBrush"),
             });
@@ -136,17 +139,17 @@ public partial class SettingsPage : UiPage
             combo.Items.Add(new ComboBoxItem { Content = "Don't change", Tag = Guid.Empty });
             foreach (var plan in plans)
                 combo.Items.Add(new ComboBoxItem { Content = plan.Name, Tag = plan.Id });
-            var current = Settings.PowerPlanForMode.GetValueOrDefault(mode);
+            var current = Machine.PowerPlanForMode.GetValueOrDefault(mode);
             combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (Guid)i.Tag == current) ?? combo.Items[0];
             combo.SelectionChanged += (_, _) =>
             {
                 if (combo.SelectedItem is not ComboBoxItem { Tag: Guid id })
                     return;
                 if (id == Guid.Empty)
-                    Settings.PowerPlanForMode.Remove(mode);
+                    Machine.PowerPlanForMode.Remove(mode);
                 else
-                    Settings.PowerPlanForMode[mode] = id;
-                AppServices.Store.Save();
+                    Machine.PowerPlanForMode[mode] = id;
+                _ = _controller.SaveSettingsAsync();
             };
             Grid.SetColumn(combo, 1);
             row.Children.Add(combo);
@@ -180,13 +183,19 @@ public partial class SettingsPage : UiPage
             s.StartMinimized = _startMinimized.IsChecked == true;
             s.MinimizeToTrayOnClose = _minimizeToTray.IsChecked == true;
             s.NitroSenseKeyOpensApp = _nitroKey.IsChecked == true;
-            s.ModeKeyCyclesPowerMode = _modeKey.IsChecked == true;
-            s.SyncWindowsPowerMode = _syncWindows.IsChecked == true;
-            s.UsePawnIO = _pawn.IsChecked == true;
-            s.UseNvidiaSensors = _nvidia.IsChecked == true;
             s.CheckForUpdates = _checkUpdates.IsChecked == true;
             s.IncludeBetaUpdates = _betaUpdates.IsChecked == true;
         });
+        if (sender == _modeKey || sender == _syncWindows || sensorsChanged)
+        {
+            _ = _controller.UpdateSettings(m =>
+            {
+                m.ModeKeyCyclesPowerMode = _modeKey.IsChecked == true;
+                m.SyncWindowsPowerMode = _syncWindows.IsChecked == true;
+                m.UsePawnIO = _pawn.IsChecked == true;
+                m.UseNvidiaSensors = _nvidia.IsChecked == true;
+            });
+        }
         if (sensorsChanged)
             MainWindow.Toast("Sensors", "Takes effect within a few seconds.");
     }
@@ -223,10 +232,10 @@ public partial class SettingsPage : UiPage
     {
         var on = _autostart.IsChecked == true;
         var exe = Environment.ProcessPath;
-        var ok = await Task.Run(() => on ? exe is not null && Autostart.Enable(exe, AppServices.Store.FilePath) : Autostart.Disable());
+        var ok = await Task.Run(() => on ? exe is not null && Autostart.Enable(exe) : Autostart.Disable());
         if (!ok)
         {
-            MainWindow.Toast("Start with Windows", "The scheduled task couldn't be changed.", error: true);
+            MainWindow.Toast("Start with Windows", "Windows' list of programs that start at sign-in couldn't be changed.", error: true);
             _autostart.IsChecked = await Task.Run(Autostart.IsEnabled);
             return;
         }
@@ -303,6 +312,18 @@ public partial class SettingsPage : UiPage
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Log.Directory}\"") { UseShellExecute = true });
     }
 
+    /// <summary>ProgramData\AcerToolkit: the service's log and settings, which users may read.</summary>
+    private void OpenServiceFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = Lib.Settings.SettingsPaths.MachineDirectory;
+        if (!System.IO.Directory.Exists(folder))
+        {
+            MainWindow.Toast("Service", "The service hasn't written anything yet.", error: true);
+            return;
+        }
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+    }
+
     private void Reset_Click(object sender, RoutedEventArgs e)
     {
         var box = new Wpf.Ui.Controls.MessageBox
@@ -324,8 +345,7 @@ public partial class SettingsPage : UiPage
             box.Close();
             AppServices.Store.Reset();
             ThemeService.Apply(Settings.Theme);
-            _controller.AutomationChanged();
-            await _controller.ApplyFansAsync();
+            await _controller.ResetSettingsAsync();
             Load();
             MainWindow.Toast("Settings", "Back to the defaults.");
         };

@@ -30,8 +30,9 @@ public sealed record UpdateInfo(AppVersion Version, string Tag, Uri Page, Update
 
 /// <summary>
 /// Updates from the GitHub releases. Each download's SHA-256 is checked against the one GitHub lists for it (or the
-/// release's SHA256SUMS.txt) before anything runs. Downloads go to a fresh folder in ProgramData that only
-/// administrators can write to, because the app runs elevated and runs what it downloads.
+/// release's SHA256SUMS.txt) before anything runs. An elevated copy (a portable one, which drives the hardware itself)
+/// downloads to a fresh folder in ProgramData that only administrators can write to, because it runs what it downloads
+/// elevated; the installed app runs as the user and downloads to its own folder, and Setup asks for administrator rights.
 /// </summary>
 public static class Updater
 {
@@ -130,7 +131,7 @@ public static class Updater
         return best;
     }
 
-    /// <summary>Downloads the update and checks its SHA-256. Returns the file, in a folder only administrators can change.</summary>
+    /// <summary>Downloads the update and checks its SHA-256. Returns the file, in a new folder (see <see cref="NewPrivateFolder"/>).</summary>
     /// <exception cref="InvalidDataException">No checksum, or the download doesn't match it.</exception>
     public static async Task<string> DownloadAsync(UpdateInfo update, IProgress<double>? progress, CancellationToken ct = default)
     {
@@ -176,21 +177,23 @@ public static class Updater
         }
     }
 
+    /// <summary>Passed to Setup: it starts the app again, as the signed-in user, once it has installed.</summary>
+    public const string RelaunchSwitch = "/RELAUNCH=1";
+
     /// <summary>
-    /// Runs the new Setup.exe without questions, showing only its progress (it closes this app through its own --quit
-    /// step and keeps the shortcuts chosen before), then starts the installed app again. The caller quits right after.
+    /// Runs the new Setup.exe without questions, showing only its progress. It asks for administrator rights itself
+    /// (one UAC prompt), closes this app through its own --quit step, keeps the folder and shortcuts chosen before, and
+    /// starts the installed app again unelevated. Returns Setup's process: when it exits and this app is still running,
+    /// the update didn't happen (the prompt was declined, say).
     /// </summary>
-    public static void RunSetup(string setupPath, string exePath)
+    public static Process RunSetup(string setupPath)
     {
-        // cmd runs them one after the other; this process is elevated, so both are too, without a UAC prompt.
-        // Inno Setup's switches. Versions up to 1.0.2-beta.2 pass WiX's /passive, which Inno ignores: they get the wizard.
-        var args = $"/d /s /c \"\"{setupPath}\" /SILENT /SUPPRESSMSGBOXES /NORESTART & start \"\" \"{exePath}\" {AfterUpdateArgument} {Environment.ProcessId}\"";
         Log.Write($"Update: running {Path.GetFileName(setupPath)}");
-        using var _ = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), args)
+        return Process.Start(new ProcessStartInfo(setupPath, $"/SILENT /SUPPRESSMSGBOXES /NORESTART {RelaunchSwitch}")
         {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        });
+            UseShellExecute = true,
+            WorkingDirectory = Path.GetDirectoryName(setupPath),
+        }) ?? throw new InvalidOperationException("Setup didn't start.");
     }
 
     /// <summary>
@@ -307,7 +310,20 @@ public static class Updater
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
         }
+        try
+        {
+            if (Directory.Exists(UserDownloads))
+                foreach (var folder in Directory.EnumerateDirectories(UserDownloads))
+                    if (!new DirectoryInfo(folder).Attributes.HasFlag(FileAttributes.ReparsePoint))
+                        DeleteFolder(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
     }
+
+    /// <summary>Where the app, running as the user, downloads updates.</summary>
+    private static string UserDownloads => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AcerToolkit", "updates");
 
     private static HttpClient NewClient(TimeSpan timeout)
     {
@@ -337,9 +353,16 @@ public static class Updater
     private static bool IsReleaseDownload(Uri url) =>
         IsGitHub(url) && url.AbsolutePath.StartsWith($"/{Repository}/releases/download/", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A new folder in ProgramData that only administrators and SYSTEM can change (and this user when not elevated).</summary>
+    /// <summary>
+    /// A new folder for a download. Elevated: in ProgramData, only administrators and SYSTEM can change it, since what's in
+    /// it runs elevated. Not elevated: in the user's own AppData, as Setup's UAC prompt is the user's to answer anyway.
+    /// </summary>
     private static string NewPrivateFolder()
     {
+        using (var current = WindowsIdentity.GetCurrent())
+            if (!new WindowsPrincipal(current).IsInRole(WindowsBuiltInRole.Administrator))
+                return Directory.CreateDirectory(Path.Combine(UserDownloads, Guid.NewGuid().ToString("N"))).FullName;
+
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), FolderPrefix + Guid.NewGuid().ToString("N"));
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
@@ -347,9 +370,6 @@ public static class Updater
             InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
         Allow(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
         Allow(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null));
-        using var identity = WindowsIdentity.GetCurrent();
-        if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator) && identity.User is { } user)
-            Allow(user);
         security.CreateDirectory(folder);
         return folder;
     }

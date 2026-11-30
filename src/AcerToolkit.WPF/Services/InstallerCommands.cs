@@ -7,40 +7,64 @@ using AcerToolkit.Lib.Platform;
 namespace AcerToolkit.WPF.Services;
 
 /// <summary>
-/// Commands the installer runs before it removes or replaces the app (as SYSTEM, in another session):
-/// <c>--quit</c> stops the keyboard service and asks a running Acer Toolkit to exit (so it hands the fans back), closing it
-/// if it doesn't; <c>--uninstall</c> does the same and also removes the autostart task and the service.
+/// Commands Setup runs, elevated, in the signed-in user's session:
+/// <c>--quit</c> stops the service (which hands the fans back) and asks a running Acer Toolkit to exit, closing it if it
+/// doesn't, so the files can be replaced; <c>--install-service</c> installs the service from this folder (or points it here)
+/// and starts it; <c>--uninstall</c> closes everything and removes the service and "Start with Windows".
+/// <c>--start-service</c> is the app's own "Start the service" button, run elevated.
 /// </summary>
 public static class InstallerCommands
 {
-    /// <summary>Signalled to make the running app quit. Global, so the installer's session can reach it.</summary>
-    public const string QuitEventName = @"Global\AcerToolkit.Quit";
+    /// <summary>Signalled to make the running app quit. Created by the app in its own session, which Setup's is.</summary>
+    public const string QuitEventName = @"Local\AcerToolkit.Quit";
 
-    public static bool TryRun(string[] args)
+    public const string StartService = "--start-service";
+
+    /// <returns>The exit code, or null when the arguments hold no installer command.</returns>
+    public static int? TryRun(string[] args)
     {
-        var quit = args.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase));
-        var uninstall = args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase));
-        if (!quit && !uninstall)
-            return false;
+        bool Has(string name) => args.Any(a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-        Log.Write(uninstall ? "Installer: uninstalling" : "Installer: closing the app");
-        // Stopped through Windows, not killed below, which would make Windows restart it from the exe being replaced.
-        Autostart.StopService();
+        if (Has("--install-service"))
+        {
+            Log.Write("Installer: installing the service");
+            return ToolkitService.Install(AppContext.BaseDirectory) ? 0 : 1;
+        }
+        if (Has(StartService))
+        {
+            Log.Write("Starting the service");
+            return ToolkitService.Start() ? 0 : 1;
+        }
+
+        var quit = Has("--quit");
+        var uninstall = Has("--uninstall");
+        if (!quit && !uninstall)
+            return null;
+
+        Log.Write(uninstall ? "Installer: uninstalling" : "Installer: closing the app and the service");
+        // Stopped through Windows, not killed, which would make Windows restart it from the exe being replaced.
+        ToolkitService.Stop();
         CloseRunningApp();
         if (uninstall)
-            Log.Write(Autostart.Disable() ? "Installer: autostart task removed" : "Installer: autostart task could not be removed");
-        return true;
+        {
+            ToolkitService.Remove();
+            Log.Write(Autostart.Disable() ? "Installer: Start with Windows removed" : "Installer: Start with Windows could not be removed");
+        }
+        return 0;
     }
 
     private static void CloseRunningApp()
     {
-        try
+        foreach (var name in new[] { QuitEventName, @"Global\AcerToolkit.Quit" }) // and 1.0's
         {
-            using var quit = EventWaitHandle.OpenExisting(QuitEventName);
-            quit.Set();
-        }
-        catch (Exception ex) when (ex is WaitHandleCannotBeOpenedException or UnauthorizedAccessException or IOException)
-        {
+            try
+            {
+                using var quit = EventWaitHandle.OpenExisting(name);
+                quit.Set();
+            }
+            catch (Exception ex) when (ex is WaitHandleCannotBeOpenedException or UnauthorizedAccessException or IOException)
+            {
+            }
         }
 
         var self = Environment.ProcessId;

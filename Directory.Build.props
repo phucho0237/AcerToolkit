@@ -16,4 +16,12 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
   </PropertyGroup>
+
+  <!--
+    StreamJsonRpc (the pipe between the service and the app) brings MessagePack, whose advisory is about reading untrusted
+    MessagePack data: the pipe speaks JSON (SystemTextJsonFormatter), and MessagePack is never used.
+  -->
+  <ItemGroup>
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-qhrr-8q5h-9q3h" />
+  </ItemGroup>
 </Project>

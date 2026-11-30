@@ -17,19 +17,78 @@ public partial class MainWindow : UiWindow
         InitializeComponent();
         _instance = this;
 
-        var controller = AppServices.Controller;
-        var machine = controller.Machine;
-        _deviceBadgeText.Text = string.IsNullOrWhiteSpace(machine.Model) ? "Unknown device" : machine.Model;
+        ShowStatus();
 
-        if (!controller.Ready && AcerToolkit.Lib.Hardware.DeviceCapabilities.PreviewRequested)
+        Closing += OnClosing;
+        Closed += OnClosed;
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized && AppServices.Settings.MinimizeToTrayOnClose)
+                Dispatcher.BeginInvoke(ReleaseToTray);
+        };
+    }
+
+    private bool _releasing;
+
+    /// <summary>What the engine can do, as the pages were built with: they are built again when it changes.</summary>
+    private string? _builtFor;
+
+    /// <summary>The connection to the service came or went, or what the laptop can do changed.</summary>
+    public static void ConnectionChanged()
+    {
+        if (_instance is not { } window)
+            return;
+        var now = CapabilitiesKey();
+        if (window._builtFor is { } built && built != now && window.IsVisible)
+        {
+            // The pages show what the engine said when they were built: build the window again.
+            window.ReleaseToTray();
+            AppServices.ShowMainWindow();
+            return;
+        }
+        window.ShowStatus();
+    }
+
+    private static string CapabilitiesKey()
+    {
+        var client = AppServices.Controller;
+        return $"{client.State}|{client.Capabilities.Diagnostics}";
+    }
+
+    /// <summary>The bar at the bottom: the service, the firmware, the model, NitroSense.</summary>
+    private void ShowStatus()
+    {
+        var client = AppServices.Controller;
+        _builtFor ??= CapabilitiesKey();
+        var machine = client.Machine;
+        _deviceBadgeText.Text = string.IsNullOrWhiteSpace(machine.Model) ? "Unknown device" : machine.Model;
+        _warningBar.Visibility = _errorBar.Visibility = _startService.Visibility = Visibility.Collapsed;
+
+        string? error = client.Status switch
+        {
+            ClientStatus.NotInstalled => "The Acer Toolkit service isn't installed, so nothing reaches the hardware. Install Acer Toolkit with its Setup, or run this copy as administrator.",
+            ClientStatus.ServiceStopped => "The Acer Toolkit service isn't running, so nothing reaches the hardware.",
+            ClientStatus.Connecting => "Connecting to the Acer Toolkit service…",
+            ClientStatus.VersionMismatch => "The Acer Toolkit service is another version than this app. Install Acer Toolkit again with its Setup.",
+            _ => null,
+        };
+        if (error is null && client.State == AcerToolkit.Lib.Ipc.EngineState.Starting)
+            error = "The service is waiting for the Acer firmware…";
+        if (error is not null)
+        {
+            _errorText.Text = error;
+            _errorBar.Visibility = Visibility.Visible;
+            _startService.Visibility = client.Status == ClientStatus.ServiceStopped ? Visibility.Visible : Visibility.Collapsed;
+        }
+        else if (!client.Ready && AcerToolkit.Lib.Hardware.DeviceCapabilities.PreviewRequested)
         {
             _warningText.Text = "Preview mode: every feature is shown, but nothing is sent to the hardware (this PC has no Acer gaming firmware).";
             _warningBar.Visibility = Visibility.Visible;
         }
-        else if (!controller.Ready)
+        else if (!client.Ready)
         {
-            _errorText.Text = controller.Capabilities.AccessDenied
-                ? "Acer Toolkit needs administrator rights to talk to the firmware. Restart it as administrator."
+            _errorText.Text = client.State == AcerToolkit.Lib.Ipc.EngineState.Failed
+                ? $"The Acer Toolkit service couldn't start: {client.Error}"
                 : "The Acer gaming firmware interface wasn't found. Acer Toolkit only works on the Acer Nitro 5 AN515-57.";
             _errorBar.Visibility = Visibility.Visible;
         }
@@ -43,17 +102,16 @@ public partial class MainWindow : UiWindow
             _warningText.Text = "NitroSense is running. Close or uninstall it, otherwise the two fight over the fans and lighting.";
             _warningBar.Visibility = Visibility.Visible;
         }
-
-        Closing += OnClosing;
-        Closed += OnClosed;
-        StateChanged += (_, _) =>
-        {
-            if (WindowState == WindowState.Minimized && AppServices.Settings.MinimizeToTrayOnClose)
-                Dispatcher.BeginInvoke(ReleaseToTray);
-        };
     }
 
-    private bool _releasing;
+    private async void StartService_Click(object sender, RoutedEventArgs e)
+    {
+        _startService.IsEnabled = false;
+        var started = await Task.Run(ToolkitClient.StartServiceElevated);
+        _startService.IsEnabled = true;
+        if (!started)
+            Toast("Service", "The service didn't start. Details are in the log.", error: true);
+    }
 
     /// <summary>
     /// Going to the tray closes the window for real rather than hiding it: its pages, charts and render resources are

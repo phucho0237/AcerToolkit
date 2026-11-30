@@ -38,6 +38,32 @@ public sealed class KeyboardController(AcerDevice device)
         return Apply(off);
     }
 
+    /// <summary>The keyboard shows <paramref name="wanted"/>: only what the effect uses is compared, as the firmware keeps it.</summary>
+    public static bool SameLighting(KeyboardLighting shown, KeyboardLighting wanted)
+    {
+        var effect = wanted.Effect;
+        if (shown.Effect != effect || shown.Brightness != Math.Clamp(wanted.Brightness, 0, 100))
+            return false;
+        if (KeyboardProtocol.UsesSpeed(effect) && shown.Speed != Math.Clamp(wanted.Speed, KeyboardProtocol.MinSpeed, KeyboardProtocol.MaxSpeed))
+            return false;
+        if (KeyboardProtocol.UsesDirection(effect) && shown.Direction != wanted.Direction)
+            return false;
+        if (KeyboardProtocol.UsesColor(effect) && !Same(shown.Color, wanted.Color))
+            return false;
+        if (effect == KeyboardEffect.Static)
+        {
+            for (var i = 0; i < KeyboardProtocol.Zones; i++)
+            {
+                var want = i < wanted.ZoneColors.Length ? wanted.ZoneColors[i] : wanted.Color;
+                if (i >= shown.ZoneColors.Length || !Same(shown.ZoneColors[i], want))
+                    return false;
+            }
+        }
+        return true;
+
+        static bool Same(string a, string b) => RgbColor.FromHex(a) == RgbColor.FromHex(b);
+    }
+
     /// <summary>What the firmware has now, as a lighting setup; null when it doesn't answer.</summary>
     public KeyboardLighting? Read()
     {

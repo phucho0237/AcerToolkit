@@ -218,6 +218,11 @@ public sealed class AcerController : IDisposable
         }
         PowerMode = mode;
         Log.Write($"Power mode: {mode}");
+        // The firmware puts the fans back to Auto when the mode changes, and on a plug-in it may switch the mode itself a
+        // moment later (issue #2): set the fans again now, and check both shortly.
+        if (Capabilities.FanControl)
+            Fans.Apply(Sensors.Latest);
+        _ = CheckPowerModeLaterAsync(mode, Interlocked.Increment(ref _powerModeCheck));
 
         if (Settings.SyncWindowsPowerMode)
         {
@@ -233,6 +238,43 @@ public sealed class AcerController : IDisposable
 
         if (notify)
             Notify(NotificationKind.PowerMode, Name(mode), "Power mode");
+    }
+
+    private int _powerModeCheck;
+
+    /// <summary>Two seconds after a mode change (unless another came since): the mode is still the one set, and the fans too.</summary>
+    private async Task CheckPowerModeLaterAsync(OperatingMode mode, int check)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+        if (check != Volatile.Read(ref _powerModeCheck))
+            return;
+        var changed = false;
+        await RunAsync(() =>
+        {
+            if (check != Volatile.Read(ref _powerModeCheck))
+                return;
+            try
+            {
+                if (Device.GetOperatingMode() is { } actual && actual != mode)
+                {
+                    Log.Write($"Power mode: the firmware switched to {actual} after {mode}; setting {mode} again");
+                    if (!Device.SetOperatingMode(mode))
+                    {
+                        Log.Write($"Power mode {mode} refused by the firmware");
+                        PowerMode = actual;
+                    }
+                    changed = true;
+                }
+                if (Capabilities.FanControl)
+                    Fans.Apply(Sensors.Latest);
+            }
+            catch (AcerWmiException ex)
+            {
+                Log.Write("Power mode check failed", ex);
+            }
+        }).ConfigureAwait(false);
+        if (changed)
+            StateChanged?.Invoke();
     }
 
     /// <summary>The Mode key: the next mode of the cycle.</summary>
@@ -289,6 +331,27 @@ public sealed class AcerController : IDisposable
         if (notify)
             Notify(NotificationKind.Keyboard, preset == 0 ? "Keyboard backlight off" : $"Keyboard preset {preset}");
     }
+
+    /// <summary>Sends the active preset again if the keyboard no longer shows it.</summary>
+    private Task CheckKeyboardAfterResumeAsync() => RunAsync(() =>
+    {
+        var presets = Settings.Keyboard.Presets;
+        var preset = Settings.Keyboard.ActivePreset;
+        if (!Capabilities.RgbKeyboard || !Settings.Keyboard.ApplyOnStartup || preset < 1 || preset > presets.Count)
+            return;
+        try
+        {
+            var wanted = presets[preset - 1];
+            if (Keyboard.Read() is { } shown && KeyboardController.SameLighting(shown, wanted))
+                return;
+            Log.Write($"Keyboard: not showing preset {preset} after waking; sending it again");
+            Keyboard.Apply(wanted);
+        }
+        catch (AcerWmiException ex)
+        {
+            Log.Write("Keyboard check after waking failed", ex);
+        }
+    });
 
     public Task ApplyLightingAsync(KeyboardLighting lighting) => RunAsync(() => Keyboard.Apply(lighting));
 
@@ -578,6 +641,9 @@ public sealed class AcerController : IDisposable
                     await Task.Delay(TimeSpan.FromSeconds(3));
                     await ApplyStartupStateAsync();
                     await RunAutomationAsync(AutomationTrigger.Resume);
+                    // The keyboard may put back its own lighting a few seconds after waking (issue #2).
+                    await Task.Delay(TimeSpan.FromSeconds(7));
+                    await CheckKeyboardAfterResumeAsync();
                 });
                 break;
             case PowerModes.StatusChange:

@@ -131,6 +131,8 @@ internal sealed class IntelPackageSensor : IDisposable
 {
     private const ulong TemperatureTarget = 0x1A2;  // MSR_TEMPERATURE_TARGET; bits 23:16 = TjMax, 29:24 = TCC offset
     private const ulong PackageThermStatus = 0x1B1; // IA32_PACKAGE_THERM_STATUS; bits 22:16 = degrees below TjMax
+    private const ulong RaplPowerUnit = 0x606;      // MSR_RAPL_POWER_UNIT; bits 3:0 = power unit, 1/2^n W
+    private const ulong PackagePowerLimit = 0x610;  // MSR_PKG_POWER_LIMIT; PL1 = bits 14:0, PL2 = bits 46:32
 
     private readonly PawnIOModule _module;
     private readonly int _tjMax;
@@ -178,6 +180,18 @@ internal sealed class IntelPackageSensor : IDisposable
             Limit = _tjMax - (int)((target >> 24) & 0x3F);
         var celsius = _tjMax - (int)((status >> 16) & 0x7F);
         return celsius > 0 ? celsius : null;
+    }
+
+    /// <summary>
+    /// The package power limits PL1 (long term) and PL2 (short term) in watts, from the MSR. The firmware's power modes
+    /// should move these; Intel DTT can also set limits elsewhere (MMIO), which this doesn't see.
+    /// </summary>
+    public (double Pl1, double Pl2)? ReadPowerLimits()
+    {
+        if (_module.Call("ioctl_read_msr", RaplPowerUnit) is not { } unit || _module.Call("ioctl_read_msr", PackagePowerLimit) is not { } limit)
+            return null;
+        var watts = 1.0 / (1 << (int)(unit & 0xF));
+        return ((limit & 0x7FFF) * watts, ((limit >> 32) & 0x7FFF) * watts);
     }
 
     public void Dispose() => _module.Dispose();

@@ -40,7 +40,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | # | Do | Expected |
 |---|---|---|
 | 3.1 | Dashboard → Power mode: try each mode listed (Quiet, Balanced, Performance, and Turbo if shown). | A notice appears, and the mode sticks when you leave the page and come back. |
-| 3.2 | Run a CPU benchmark (for example Cinebench) in **Quiet**, then in **Performance**. | Clearly higher CPU power or score in Performance. Write both scores in your report. |
+| 3.2 | Run a CPU benchmark (for example Cinebench) in **Quiet**, then in **Performance**. | Clearly higher CPU power or score in Performance. Write both scores in your report. With PawnIO on, the log has a "CPU power limits" line after each mode change: include those lines too. |
 | 3.3 | Press the laptop's **Mode** key a few times. | The mode steps through the ones ticked in Settings, with a notice each time. |
 | 3.4 | Turbo, if listed: try it on battery, then plugged in. | It works plugged in. On battery it may be refused, and that's fine. |
 
@@ -57,6 +57,8 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 4.4d | Make a curve with 4 or more points, close Acer Toolkit from the tray and start it again. | The curve is the same, and the fans still follow it (4.4). |
 | 4.5 | **CoolBoost** on, then off. | Fans faster with it on. |
 | 4.6 | While on **Max**, exit from the tray. | The fans go back to Auto, the firmware's normal behaviour. |
+| 4.6b | Then start Acer Toolkit again (with the "Plugged in" rule on, if you use it). | The fans go back to **Max** and stay there. |
+| 4.6c | On **Max** or **Curve**, change the power mode, and plug the adapter in and out. | The fans stay on Max or follow the curve; they don't drop to Auto. |
 
 ## 5. Keyboard
 
@@ -69,7 +71,7 @@ If 1.1 fails, stop here and send the diagnostics and log (Settings → Log and s
 | 5.5 | **Read from keyboard**. | The page shows what the keyboard displays. |
 | 5.6 | Backlight auto-off on, then don't type for 30 s. | The backlight turns off, and comes back when you type. |
 | 5.7 | Windows key lock on. | The Windows key does nothing. Off brings it back. |
-| 5.8 | Sleep the laptop, then wake it. | The lighting is restored, if "Restore lighting at start" is on. |
+| 5.8 | Sleep the laptop, then wake it, and wait 15 seconds. | The active preset is restored, if "Restore lighting at start" is on, and stays. |
 
 ## 6. Battery
 

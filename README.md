@@ -79,7 +79,7 @@ To check a new build or a different BIOS in full, follow [TESTING.md](TESTING.md
 | --- | --- |
 | **Laptop** | Acer Nitro 5 **AN515-57**. Other models aren't supported. |
 | **Windows** | Windows 10 version 2004 or later, or Windows 11, 64-bit. |
-| **Rights** | An administrator account: the Acer firmware only answers administrators. With **Start with Windows** on, Acer Toolkit starts elevated through a scheduled task, so there's no UAC prompt at sign-in, and a second task sets the keyboard lighting when Windows starts, before sign-in. |
+| **Rights** | An administrator account: the Acer firmware only answers administrators. With **Start with Windows** on, Acer Toolkit starts elevated through a scheduled task, so there's no UAC prompt at sign-in, and a small Windows service ("Acer Toolkit", as OpenSense has) sets the keyboard lighting when Windows starts or wakes, before sign-in. |
 | **.NET** | Nothing for `Setup.exe` or the portable zip; they include it. The small zip needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). |
 
 ### Acer software

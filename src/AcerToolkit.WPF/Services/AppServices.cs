@@ -52,6 +52,7 @@ public static class AppServices
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             GC.WaitForPendingFinalizers();
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            Lib.Platform.KeyboardService.TrimWorkingSet();
         });
 
     public static void ToggleMainWindow()

@@ -8,8 +8,8 @@ namespace AcerToolkit.WPF.Services;
 
 /// <summary>
 /// Commands the installer runs before it removes or replaces the app (as SYSTEM, in another session):
-/// <c>--quit</c> asks a running Acer Toolkit to exit (so it hands the fans back) and closes it if it doesn't;
-/// <c>--uninstall</c> does the same and also removes the autostart task.
+/// <c>--quit</c> stops the keyboard service and asks a running Acer Toolkit to exit (so it hands the fans back), closing it
+/// if it doesn't; <c>--uninstall</c> does the same and also removes the autostart task and the service.
 /// </summary>
 public static class InstallerCommands
 {
@@ -24,6 +24,8 @@ public static class InstallerCommands
             return false;
 
         Log.Write(uninstall ? "Installer: uninstalling" : "Installer: closing the app");
+        // Stopped through Windows, not killed below, which would make Windows restart it from the exe being replaced.
+        Autostart.StopService();
         CloseRunningApp();
         if (uninstall)
             Log.Write(Autostart.Disable() ? "Installer: autostart task removed" : "Installer: autostart task could not be removed");

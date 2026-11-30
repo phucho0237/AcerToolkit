@@ -12,7 +12,7 @@ public static class Log
 
     public static string FilePath => Path.Combine(Directory, "log.txt");
 
-    /// <summary>Writes to another folder: the boot task runs as SYSTEM but logs next to the user's settings.</summary>
+    /// <summary>Writes to another folder: the keyboard service runs as SYSTEM but logs next to the user's settings.</summary>
     public static void UseDirectory(string directory)
     {
         lock (Gate)

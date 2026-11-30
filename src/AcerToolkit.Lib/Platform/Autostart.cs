@@ -6,33 +6,94 @@ namespace AcerToolkit.Lib.Platform;
 
 /// <summary>
 /// Starts Acer Toolkit at sign-in through a Task Scheduler task with the highest privileges, so it starts elevated without
-/// a UAC prompt (as Legion Toolkit does). A second task sets the keyboard lighting at boot, before sign-in
-/// (<see cref="BootLighting"/>).
+/// a UAC prompt (as Legion Toolkit does). With it comes a service that sets the keyboard lighting at boot and on waking,
+/// before sign-in (<see cref="KeyboardService"/>).
 /// </summary>
 public static class Autostart
 {
     private const string TaskName = "AcerToolkit Autostart";
-    private const string BootTaskName = "AcerToolkit Keyboard at boot";
+
+    /// <summary>The task 1.0.1 and 1.0.2-beta.1 set the keyboard at boot with; the service replaces it.</summary>
+    private const string OldBootTaskName = "AcerToolkit Keyboard at boot";
 
     public static bool IsEnabled() => Run("/Query", "/TN", $"\"{TaskName}\"") == 0;
 
-    /// <param name="settingsPath">The user's settings.json, read by the boot task (which runs as SYSTEM).</param>
+    /// <param name="settingsPath">The user's settings.json, read by the keyboard service (which runs as SYSTEM).</param>
     public static bool Enable(string executable, string settingsPath)
     {
         if (!EnableLogonTask(executable))
             return false;
-        if (!EnableBootTask(executable, settingsPath))
-            Log.Write("The keyboard boot task could not be created");
+        InstallService(executable, settingsPath);
         return true;
     }
 
     /// <summary>
-    /// Creates the boot task again when autostart is on: for versions before it existed, and when the app has moved.
+    /// At each start, when autostart is on: installs the keyboard service for versions before it, points it at this copy
+    /// and restarts it when it still runs an older one (a portable update renames the old exe and leaves it running).
     /// </summary>
-    public static void RefreshBootTask(string executable, string settingsPath)
+    public static void RefreshService(string executable, string settingsPath)
     {
-        if (IsEnabled() && !EnableBootTask(executable, settingsPath))
-            Log.Write("The keyboard boot task could not be created");
+        if (!IsEnabled() || !InstallService(executable, settingsPath))
+            return;
+        try
+        {
+            if (ServiceManager.ProcessId(KeyboardService.Name) is { } pid && !RunsFrom(pid, executable))
+            {
+                Log.Write("Keyboard service: restarting it on this version");
+                ServiceManager.Stop(KeyboardService.Name, TimeSpan.FromSeconds(15));
+            }
+            ServiceManager.Start(KeyboardService.Name);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception or global::System.ServiceProcess.TimeoutException)
+        {
+            Log.Write("The keyboard service could not be started", ex);
+        }
+    }
+
+    /// <summary>Stops the keyboard service so the installer can replace the exe it runs from; it starts again with the app.</summary>
+    public static void StopService()
+    {
+        try
+        {
+            ServiceManager.Stop(KeyboardService.Name, TimeSpan.FromSeconds(15));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception or global::System.ServiceProcess.TimeoutException)
+        {
+            Log.Write("The keyboard service could not be stopped", ex);
+        }
+    }
+
+    /// <summary>
+    /// The command line quotes both paths; the Service Control Manager starts it after WMI. Also removes the old boot task.
+    /// </summary>
+    private static bool InstallService(string executable, string settingsPath)
+    {
+        try
+        {
+            ServiceManager.Install(KeyboardService.Name, KeyboardService.DisplayName, KeyboardService.Description,
+                $"\"{executable}\" {KeyboardService.Argument} \"{settingsPath}\"", "Winmgmt");
+        }
+        catch (Exception ex) when (ex is global::System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Log.Write("The keyboard service could not be installed", ex);
+            return false;
+        }
+        if (Run("/Query", "/TN", $"\"{OldBootTaskName}\"") == 0 && Run("/Delete", "/F", "/TN", $"\"{OldBootTaskName}\"") != 0)
+            Log.Write("The old keyboard boot task could not be removed");
+        return true;
+    }
+
+    private static bool RunsFrom(int pid, string executable)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return process.MainModule?.FileName is { } path && string.Equals(Path.GetFullPath(path), Path.GetFullPath(executable), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or global::System.ComponentModel.Win32Exception)
+        {
+            return true;
+        }
     }
 
     private static bool EnableLogonTask(string executable)
@@ -88,76 +149,6 @@ public static class Autostart
         return Create(TaskName, xml);
     }
 
-    /// <summary>
-    /// As SYSTEM (S-1-5-18), which needs no one signed in: at boot, and on waking, which also covers a power-on with
-    /// Fast Startup (Windows resumes from hibernation then, so the boot trigger doesn't fire). For waking it listens for
-    /// the earliest events: Kernel-Boot 27 (logged as the system starts, also with Fast Startup) and Kernel-Power 107
-    /// (resumed); Power-Troubleshooter 1 comes seconds later and is kept as a fallback. Several may fire for one power-on:
-    /// a second run while the first is busy is ignored, and a later one just sends the same lighting.
-    /// </summary>
-    private static bool EnableBootTask(string executable, string settingsPath) => Create(BootTaskName, BootTaskXml(executable, settingsPath));
-
-    internal static string BootTaskXml(string executable, string settingsPath)
-    {
-        const string wake = """
-            <QueryList>
-              <Query Id="0" Path="System">
-                <Select Path="System">*[System[Provider[@Name='Microsoft-Windows-Kernel-Boot'] and EventID=27]]</Select>
-                <Select Path="System">*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=107]]</Select>
-                <Select Path="System">*[System[Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and EventID=1]]</Select>
-              </Query>
-            </QueryList>
-            """;
-        return $"""
-            <?xml version="1.0" encoding="UTF-16"?>
-            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-              <RegistrationInfo>
-                <Description>Sets the keyboard lighting from Acer Toolkit's settings when Windows starts or wakes, before you sign in.</Description>
-              </RegistrationInfo>
-              <Triggers>
-                <BootTrigger>
-                  <Enabled>true</Enabled>
-                </BootTrigger>
-                <EventTrigger>
-                  <Enabled>true</Enabled>
-                  <Subscription>{SecurityElement.Escape(wake)}</Subscription>
-                </EventTrigger>
-              </Triggers>
-              <Principals>
-                <Principal id="Author">
-                  <UserId>S-1-5-18</UserId>
-                  <RunLevel>HighestAvailable</RunLevel>
-                </Principal>
-              </Principals>
-              <Settings>
-                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-                <AllowHardTerminate>true</AllowHardTerminate>
-                <StartWhenAvailable>false</StartWhenAvailable>
-                <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
-                <IdleSettings>
-                  <StopOnIdleEnd>false</StopOnIdleEnd>
-                  <RestartOnIdle>false</RestartOnIdle>
-                </IdleSettings>
-                <AllowStartOnDemand>true</AllowStartOnDemand>
-                <Enabled>true</Enabled>
-                <Hidden>false</Hidden>
-                <RunOnlyIfIdle>false</RunOnlyIfIdle>
-                <WakeToRun>false</WakeToRun>
-                <ExecutionTimeLimit>PT5M</ExecutionTimeLimit>
-                <Priority>5</Priority>
-              </Settings>
-              <Actions Context="Author">
-                <Exec>
-                  <Command>"{SecurityElement.Escape(executable)}"</Command>
-                  <Arguments>{BootLighting.Argument} "{SecurityElement.Escape(settingsPath)}"</Arguments>
-                </Exec>
-              </Actions>
-            </Task>
-            """;
-    }
-
     private static bool Create(string name, string xml)
     {
         var file = Path.Combine(Path.GetTempPath(), $"AcerToolkit-task-{Guid.NewGuid():N}.xml");
@@ -180,8 +171,16 @@ public static class Autostart
 
     public static bool Disable()
     {
-        if (Run("/Query", "/TN", $"\"{BootTaskName}\"") == 0 && Run("/Delete", "/F", "/TN", $"\"{BootTaskName}\"") != 0)
-            Log.Write("The keyboard boot task could not be removed");
+        try
+        {
+            ServiceManager.Delete(KeyboardService.Name);
+        }
+        catch (Exception ex) when (ex is global::System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Log.Write("The keyboard service could not be removed", ex);
+        }
+        if (Run("/Query", "/TN", $"\"{OldBootTaskName}\"") == 0 && Run("/Delete", "/F", "/TN", $"\"{OldBootTaskName}\"") != 0)
+            Log.Write("The old keyboard boot task could not be removed");
         return !IsEnabled() || Run("/Delete", "/F", "/TN", $"\"{TaskName}\"") == 0;
     }
 

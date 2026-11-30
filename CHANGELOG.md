@@ -4,7 +4,8 @@
 
 ### Fixed
 
-- The keyboard preset comes on sooner at the sign-in screen, closer to OpenSense ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)). The boot task now starts without loading the app's window code, sends the lighting after two firmware calls instead of the full check, and runs on the earliest events Windows logs at a power-on with Fast Startup. For 12 seconds afterwards it checks the keyboard every second and sends the preset again if the keyboard puts its own lighting back. The log says how long each step took.
+- The keyboard preset now comes on at the lock screen, as with OpenSense ([#2](https://github.com/phucho0237/AcerToolkit/issues/2)). The boot task is replaced by a Windows service, "Acer Toolkit" (`AcerToolkit.exe --service`), which works like OpenSense's. It runs as LocalSystem and Windows starts it automatically at boot, after WMI. It sends the active preset when it starts, and again each time Windows resumes. A power-on with Fast Startup counts as a resume, which a service hears about straight away; the event-log trigger the old task waited for came seconds later. For 12 seconds after each send it checks the keyboard every second and sends the preset again if the keyboard put its own lighting back. Between those moments it gives its memory back to Windows, a few MB. **Start with Windows** installs the service, and turning it off or uninstalling removes it. The first start of this version replaces the old "AcerToolkit Keyboard at boot" task with the service.
+- Less memory in the tray: when the window closes, or 15 seconds after starting in the tray, Acer Toolkit hands its unused pages back to Windows. Task Manager shows about 5–10 MB instead of 55–70 MB.
 
 ## 1.0.1 (2026-11-30)
 

@@ -8,6 +8,8 @@
   <ItemGroup>
     <PackageReference Include="System.Management" Version="10.0.0" />
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.0" />
+    <!-- ServiceBase, for the keyboard lighting service. -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
   </ItemGroup>
 
   <!-- Signed PawnIO module from https://github.com/namazso/PawnIO.Modules (LGPL-2.1), used to read the CPU's own thermal sensor. -->

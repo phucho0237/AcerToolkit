@@ -8,7 +8,7 @@
     <RootNamespace>AcerToolkit.WPF</RootNamespace>
     <AssemblyName>AcerToolkit</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- Program.Main, not the one generated from App.xaml: the boot task runs before WPF starts. -->
+    <!-- Program.Main, not the one generated from App.xaml: the keyboard service runs without WPF. -->
     <StartupObject>AcerToolkit.WPF.Program</StartupObject>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

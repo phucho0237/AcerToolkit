@@ -71,8 +71,9 @@ public partial class App : Application
             {
                 _ = Task.Run(() =>
                 {
+                    // The service first: after a portable update it may still run the old exe that clean-up removes.
+                    Autostart.RefreshService(exe, AppServices.Store.FilePath);
                     Updater.CleanUp(Path.GetDirectoryName(exe)!);
-                    Autostart.RefreshBootTask(exe, AppServices.Store.FilePath);
                 });
             }
         }
@@ -152,6 +153,21 @@ public partial class App : Application
         // Started to the tray: no window at all until it's opened, which saves its memory.
         if (!(minimized || store.Settings.StartMinimized))
             AppServices.ShowMainWindow();
+        else
+            ReleaseMemoryAfterStart();
+    }
+
+    /// <summary>Once start-up's work (the firmware probe, the update check) is over, hands back what it used, as closing the window does.</summary>
+    private static void ReleaseMemoryAfterStart()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (Current.MainWindow is not { IsVisible: true })
+                AppServices.ReleaseMemory();
+        };
+        timer.Start();
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

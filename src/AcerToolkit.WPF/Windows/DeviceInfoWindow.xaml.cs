@@ -16,7 +16,8 @@ namespace AcerToolkit.WPF.Windows;
 /// <summary>"About your device": the hardware, firmware and battery at a glance, with copy buttons for support requests.</summary>
 public partial class DeviceInfoWindow : UiWindow
 {
-    public const string WarrantyUrl = "https://service.acer.com/warranty/en/US";
+    /// <summary>Acer's support search, which opens on the visitor's own region: the US warranty page only knows US laptops.</summary>
+    public const string WarrantyUrl = "https://www.acer.com/support";
 
     public DeviceInfoWindow()
     {
@@ -65,14 +66,16 @@ public partial class DeviceInfoWindow : UiWindow
         var device = Card(_column1, "Device", SymbolRegular.Laptop24);
         Field(device, "Model", Join(d.Manufacturer, d.Model));
         Field(device, "Family", d.Family);
-        Field(device, "Product number (SKU)", d.Sku, copy: true);
+        Field(device, "Part number", d.PartNumber, copy: true);
+        if (!string.Equals(d.Sku, d.PartNumber?.Replace(".", ""), StringComparison.OrdinalIgnoreCase))
+            Field(device, "Product number (SKU)", d.Sku, copy: true);
         SecretField(device, "Serial number", d.SerialNumber);
         Field(device, "BIOS version", d.BiosVersion, copy: true);
         Field(device, "BIOS date", d.BiosDate?.ToString("d"));
         Field(device, "Windows", d.Windows);
 
         var warranty = Card(_column1, "Warranty", SymbolRegular.ShieldCheckmark24);
-        Text(warranty, "Acer's warranty check needs the serial number or SNID from the label under the laptop.", secondary: true);
+        Text(warranty, "Acer's support site, for your region, shows the warranty from the serial number, SNID or part number.", secondary: true);
         var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         var check = new Button { Content = "Check warranty", Icon = SymbolRegular.Open24, Appearance = ControlAppearance.Primary, Margin = new Thickness(0, 4, 8, 0) };
         check.Click += (_, _) => Open(WarrantyUrl);
@@ -108,8 +111,9 @@ public partial class DeviceInfoWindow : UiWindow
             var c = Card(_column2, "Processor", SymbolRegular.DeveloperBoard24);
             Field(c, "Name", cpu.Name);
             Field(c, "Cores", cpu.Cores > 0 ? $"{cpu.Cores} cores, {cpu.Threads} threads" : null);
-            Field(c, "Base clock", cpu.MaxClockMhz > 0 ? $"{cpu.MaxClockMhz / 1000.0:0.0#} GHz" : null);
-            Field(c, "Cache", cpu.L3Kb > 0 ? $"L2 {Size(cpu.L2Kb * 1024L)}, L3 {Size(cpu.L3Kb * 1024L)}" : null);
+            // Windows reports the clock from the bus speed (2688 MHz for a 2.70 GHz i5-11400H): to the nearest 50 MHz, as Intel and AMD rate them.
+            Field(c, "Base clock", cpu.MaxClockMhz > 0 ? $"{Math.Round(cpu.MaxClockMhz / 50.0) * 50 / 1000.0:0.00} GHz" : null);
+            Field(c, "Cache", cpu.L3Kb > 0 ? $"L2 {CacheSize(cpu.L2Kb)}, L3 {CacheSize(cpu.L3Kb)}" : null);
         }
 
         if (d.Gpus.Count > 0)
@@ -338,6 +342,9 @@ public partial class DeviceInfoWindow : UiWindow
     private static string Join(params string?[] parts) => string.Join(" ", parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()));
 
     private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    /// <summary>A cache size from KB: 7680 KB is 7.5 MB, not 8.</summary>
+    private static string CacheSize(int kb) => kb >= 1024 ? $"{kb / 1024.0:0.##} MB" : $"{kb} KB";
 
     private static string Size(long bytes) => bytes switch
     {

@@ -67,6 +67,7 @@ public partial class SettingsPage : UiPage
         _loading = true;
         var s = Settings;
         _theme.SelectedItem = _theme.Items.OfType<ComboBoxItem>().First(i => (AppTheme)i.Tag == s.Theme);
+        _windowsAccent.IsChecked = s.UseWindowsAccent;
         _unit.SelectedItem = _unit.Items.OfType<ComboBoxItem>().First(i => (TemperatureUnit)i.Tag == s.TemperatureUnit);
         _osd.IsChecked = s.ShowOsd;
         _startMinimized.IsChecked = s.StartMinimized;
@@ -164,7 +165,15 @@ public partial class SettingsPage : UiPage
         if (_loading || _theme.SelectedItem is not ComboBoxItem { Tag: AppTheme theme })
             return;
         AppServices.Store.Update(s => s.Theme = theme);
-        ThemeService.Apply(theme);
+        ThemeService.Apply(Settings);
+    }
+
+    private void Accent_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+            return;
+        AppServices.Store.Update(s => s.UseWindowsAccent = _windowsAccent.IsChecked == true);
+        ThemeService.Apply(Settings);
     }
 
     private void Unit_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -346,7 +355,7 @@ public partial class SettingsPage : UiPage
         {
             box.Close();
             AppServices.Store.Reset();
-            ThemeService.Apply(Settings.Theme);
+            ThemeService.Apply(Settings);
             await _controller.ResetSettingsAsync();
             Load();
             MainWindow.Toast("Settings", "Back to the defaults.");

@@ -156,8 +156,8 @@ public partial class App : Application
     {
         var store = OpenUserSettings();
         AppServices.Store = store;
-        ThemeService.Apply(store.Settings.Theme);
-        ThemeService.WatchSystem(() => store.Settings.Theme);
+        ThemeService.Apply(store.Settings);
+        ThemeService.WatchSystem(() => store.Settings);
         if (Environment.ProcessPath is { } exe)
             Autostart.MoveFromLogonTask(exe, store.Settings.Autostart);
 

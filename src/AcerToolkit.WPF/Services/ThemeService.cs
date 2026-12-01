@@ -3,6 +3,7 @@ using System.Windows.Media;
 using AcerToolkit.Lib.Settings;
 using Microsoft.Win32;
 using Wpf.Ui.Appearance;
+using UIColor = global::Windows.UI.ViewManagement.UIColorType;
 
 namespace AcerToolkit.WPF.Services;
 
@@ -16,7 +17,9 @@ public static class ThemeService
 
     public static bool IsDark { get; private set; } = true;
 
-    public static void Apply(AppTheme theme)
+    public static void Apply(AppSettings settings) => Apply(settings.Theme, settings.UseWindowsAccent);
+
+    public static void Apply(AppTheme theme, bool windowsAccent)
     {
         IsDark = theme switch
         {
@@ -36,18 +39,53 @@ public static class ThemeService
         {
             Theme.Apply(type, BackgroundType.Mica, false);
         }
-        var accent = AcerRed;
-        Accent.Apply(accent, accent, accent, accent);
+        if (windowsAccent && WindowsAccent(IsDark) is { } palette)
+        {
+            Accent.Apply(palette.System, palette.Primary, palette.Secondary, palette.Tertiary);
+        }
+        else
+        {
+            var accent = AcerRed;
+            Accent.Apply(accent, accent, accent, accent);
+        }
         Applied?.Invoke();
     }
 
-    public static void WatchSystem(Func<AppTheme> current)
+    /// <summary>Applies the theme again when Windows' light/dark mode or accent colour changes, if the app follows it.</summary>
+    public static void WatchSystem(Func<AppSettings> current)
     {
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
-            if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color && current() == AppTheme.System)
-                Application.Current.Dispatcher.BeginInvoke(() => Apply(AppTheme.System));
+            var settings = current();
+            if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color
+                && (settings.Theme == AppTheme.System || settings.UseWindowsAccent))
+                Application.Current.Dispatcher.BeginInvoke(() => Apply(current()));
         };
+    }
+
+    /// <summary>
+    /// Windows' accent and its shades, as WinUI uses them: the lighter shades on a dark theme, the darker ones on a light
+    /// theme, so text and controls in the accent stay readable. Null if Windows doesn't say.
+    /// </summary>
+    private static (Color System, Color Primary, Color Secondary, Color Tertiary)? WindowsAccent(bool dark)
+    {
+        try
+        {
+            var ui = new global::Windows.UI.ViewManagement.UISettings();
+            Color Get(UIColor type)
+            {
+                var c = ui.GetColorValue(type);
+                return Color.FromArgb(c.A, c.R, c.G, c.B);
+            }
+            return dark
+                ? (Get(UIColor.Accent), Get(UIColor.AccentLight1), Get(UIColor.AccentLight2), Get(UIColor.AccentLight3))
+                : (Get(UIColor.Accent), Get(UIColor.AccentDark1), Get(UIColor.AccentDark2), Get(UIColor.AccentDark3));
+        }
+        catch (Exception ex)
+        {
+            AcerToolkit.Lib.Log.Write("Windows' accent colour could not be read", ex);
+            return null;
+        }
     }
 
     private static bool SystemUsesDarkTheme()

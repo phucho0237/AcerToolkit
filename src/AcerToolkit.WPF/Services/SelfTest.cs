@@ -47,7 +47,11 @@ public static class SelfTest
             var before = failures;
             try
             {
-                var device = new DeviceInfoWindow { Owner = Application.Current.MainWindow };
+                // The owner is taken first: with no main window yet, a new window becomes it, and can't own itself.
+                var owner = Application.Current.MainWindow;
+                var device = new DeviceInfoWindow();
+                if (owner is { IsVisible: true } && owner != device)
+                    device.Owner = owner;
                 device.Show();
                 await device.LoadAsync();
                 await Task.Delay(800);

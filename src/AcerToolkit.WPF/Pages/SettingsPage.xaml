@@ -19,6 +19,13 @@
             <ComboBox x:Name="_theme" MinWidth="160" SelectionChanged="Theme_SelectionChanged" />
         </wpfui:CardControl>
 
+        <wpfui:CardControl Icon="Color24">
+            <wpfui:CardControl.Header>
+                <controls:CardHeader Title="Follow Windows' accent colour" Subtitle="Uses the accent colour from Windows' Personalisation settings instead of Acer's red." />
+            </wpfui:CardControl.Header>
+            <wpfui:ToggleSwitch x:Name="_windowsAccent" Click="Accent_Click" />
+        </wpfui:CardControl>
+
         <wpfui:CardControl Icon="Temperature24">
             <wpfui:CardControl.Header>
                 <controls:CardHeader Title="Temperature unit" />

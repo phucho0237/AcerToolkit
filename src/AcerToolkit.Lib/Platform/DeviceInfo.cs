@@ -16,6 +16,15 @@ public sealed record DeviceInfo
     public string Family { get; init; } = "";
     public string Sku { get; init; } = "";
     public string SerialNumber { get; init; } = "";
+
+    /// <summary>
+    /// Acer's part number (P/N), e.g. NH.QEHSV.001: the first 10 characters of an Acer serial number, which has 22. The
+    /// firmware's own SKU field is often left as zeros. Null when the serial isn't in Acer's format.
+    /// </summary>
+    public string? PartNumber =>
+        SerialNumber.Length == 22 && SerialNumber.All(char.IsAsciiLetterOrDigit) && char.IsAsciiLetter(SerialNumber[0])
+            ? $"{SerialNumber[..2]}.{SerialNumber[2..7]}.{SerialNumber[7..10]}".ToUpperInvariant()
+            : null;
     public string BiosVersion { get; init; } = "";
     public DateTime? BiosDate { get; init; }
     public string Windows { get; init; } = "";
@@ -57,7 +66,7 @@ public sealed record DeviceInfo
                     Manufacturer = Str(o["Manufacturer"]),
                     Model = Str(o["Model"]),
                     Family = Str(o["SystemFamily"]),
-                    Sku = Str(o["SystemSKUNumber"]),
+                    Sku = Placeholder(Str(o["SystemSKUNumber"])) ? "" : Str(o["SystemSKUNumber"]),
                 };
         });
         Try(() =>
@@ -307,6 +316,15 @@ public sealed record DeviceInfo
         value is ushort[] chars ? new string([.. chars.TakeWhile(c => c != 0).Select(c => (char)c)]).Trim() : "";
 
     private static string Str(object? value) => (value as string)?.Trim() ?? "";
+
+    /// <summary>
+    /// What firmware puts in a field nobody filled in: all zeros (the AN515-57's SKU), or the board vendor's template text.
+    /// </summary>
+    private static bool Placeholder(string value) =>
+        value.Length == 0 || value.All(c => c == '0')
+        || value.Equals("Default string", StringComparison.OrdinalIgnoreCase)
+        || value.Equals("To be filled by O.E.M.", StringComparison.OrdinalIgnoreCase)
+        || value.Equals("System SKUNumber", StringComparison.OrdinalIgnoreCase);
 
     private static int Int(object? value) => value is null ? 0 : (int)Math.Min(Convert.ToInt64(value), int.MaxValue);
 

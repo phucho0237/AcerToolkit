@@ -13,6 +13,7 @@
   - **Fans with the app closed:** the service keeps following your curve. Stopping or uninstalling it hands the fans back to the firmware's Auto.
 - **No UAC prompt:** the app runs as you and talks to the service over a local pipe that only the service can create. Only Setup asks for administrator rights, when installing or updating.
 - **Service status:** a red bar shows when the service isn't installed or isn't running, with a **Start the service** button.
+- **Follow Windows' accent colour:** a switch in Settings → Appearance uses your Windows accent colour instead of Acer's red, and follows it when you change it. It is off by default.
 - **Logs and settings:** Settings → Troubleshooting has a **Service** button for `C:\ProgramData\AcerToolkit` (the service's log and settings) next to the app's folder.
 
 ### Changed
@@ -39,7 +40,7 @@
   - Over 1.0.1 or a 1.0.2 beta, it removes the old installer's entry, so Settings → Apps lists Acer Toolkit once.
 - **Less memory in the tray:** about 5–10 MB in Task Manager instead of 55–70 MB.
 
-### Security and reliability (since 1.1.0-beta.1)
+### Fixed since 1.1.0-beta.1
 
 - **The service's folder is checked before it is used.** If `C:\ProgramData\AcerToolkit` is a link, or someone other than SYSTEM or Administrators made it, it is moved aside and made again. Links and other people's files inside it are removed. If the folder still can't be trusted, the service doesn't run.
 - **The portable copy secures the same folder.** If it can't, it keeps the laptop's settings in your own folder.
@@ -51,6 +52,10 @@
 - **A settings save that fails no longer stops the service.**
 - **Fewer leaks.** Process and firmware events are released at once, and Setup's close step releases the processes it checks.
 - **Settings → Updates** shows the update status again after you leave the page and come back.
+- **About your device:**
+  - It shows the **Part number** (such as NH.QEHSV.001), taken from the serial number. The firmware's SKU field is all zeros on the AN515-57, so it is no longer shown.
+  - **Check warranty** opens Acer's support page for your region. It takes the serial number, SNID or part number. The US page it opened before only knows laptops sold in the US.
+  - The base clock and cache sizes are shown as Intel rates them (2.70 GHz, L2 7.5 MB), not rounded.
 
 ## 1.0.1 (2026-11-30)
 

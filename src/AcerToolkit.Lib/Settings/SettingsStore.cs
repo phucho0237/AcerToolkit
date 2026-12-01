@@ -88,6 +88,9 @@ public sealed class AppSettings
 {
     // Appearance and behaviour
     public AppTheme Theme { get; set; } = AppTheme.System;
+
+    /// <summary>Windows' accent colour instead of Acer's red. Off by default.</summary>
+    public bool UseWindowsAccent { get; set; }
     public TemperatureUnit TemperatureUnit { get; set; } = TemperatureUnit.Celsius;
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool StartMinimized { get; set; }

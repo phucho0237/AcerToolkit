@@ -42,6 +42,21 @@ public static class SelfTest
             }
             Log.Write($"Self-test: {page} {(failures == before ? "OK" : "FAILED")}");
         }
+        if (folder is not null)
+        {
+            // Every keyboard effect at a few moments, one row each, to check the preview's animation frame by frame.
+            var before = failures;
+            try
+            {
+                CaptureKeyboardEffects(Path.Combine(folder, "keyboard-effects.png"));
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Self-test: keyboard effects", ex);
+                failures++;
+            }
+            Log.Write($"Self-test: keyboard effects {(failures == before ? "OK" : "FAILED")}");
+        }
         {
             // The "About your device" window. Shown modeless so the test can carry on; the serial stays masked.
             var before = failures;
@@ -132,6 +147,70 @@ public static class SelfTest
         }
         Walk(root);
         return found;
+    }
+
+    private static void CaptureKeyboardEffects(string path)
+    {
+        const double width = 360, height = 110, label = 130, pad = 6;
+        double[] times = [0, 0.6, 1.2, 1.8, 2.4];
+        var rows = AcerToolkit.Lib.Hardware.KeyboardProtocol.Effects
+            .SelectMany(e => AcerToolkit.Lib.Hardware.KeyboardProtocol.UsesDirection(e)
+                ? new[] { (e, AcerToolkit.Lib.Hardware.KeyboardDirection.Right), (e, AcerToolkit.Lib.Hardware.KeyboardDirection.Left) }
+                : [(e, AcerToolkit.Lib.Hardware.KeyboardDirection.Right)])
+            .ToList();
+        var visual = new DrawingVisual();
+        var total = new Size(label + times.Length * (width + pad), rows.Count * (height + pad));
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20)), null, new Rect(total));
+            for (var r = 0; r < rows.Count; r++)
+            {
+                var (effect, direction) = rows[r];
+                var name = AcerToolkit.Lib.Hardware.KeyboardProtocol.UsesDirection(effect)
+                    ? $"{effect} {(direction == AcerToolkit.Lib.Hardware.KeyboardDirection.Left ? "←" : "→")}" : effect.ToString();
+                dc.DrawText(new FormattedText(name, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    new Typeface("Segoe UI"), 14, Brushes.White, 1.0), new Point(8, r * (height + pad) + height / 2 - 10));
+                for (var c = 0; c < times.Length; c++)
+                {
+                    // The same blocks as the Keyboard page's XAML.
+                    var zones = new System.Windows.Controls.Grid();
+                    double[] widths = [4, 3, 3, 2.2];
+                    CornerRadius[] corners = [new(6, 2, 2, 6), new(2), new(2), new(2, 6, 6, 2)];
+                    var blocks = new System.Windows.Controls.Border[widths.Length];
+                    for (var z = 0; z < widths.Length; z++)
+                    {
+                        zones.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(widths[z], GridUnitType.Star) });
+                        blocks[z] = new System.Windows.Controls.Border { Margin = new Thickness(2), CornerRadius = corners[z] };
+                        System.Windows.Controls.Grid.SetColumn(blocks[z], z);
+                        zones.Children.Add(blocks[z]);
+                    }
+                    var outline = new System.Windows.Controls.Border
+                    {
+                        Padding = new Thickness(8), Background = new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x18)),
+                        BorderBrush = new SolidColorBrush(Color.FromRgb(0x2B, 0x2D, 0x33)), BorderThickness = new Thickness(2),
+                        CornerRadius = new CornerRadius(10), Child = zones,
+                    };
+                    var preview = new Controls.KeyboardPreview(zones, blocks) { Time = times[c] };
+                    preview.Show(new AcerToolkit.Lib.Settings.KeyboardLighting
+                    {
+                        Effect = effect, Direction = direction, Speed = 5, Brightness = 100, Color = "#FF2D55",
+                        ZoneColors = ["#FF2D55", "#FFB000", "#00D0FF", "#7A5CFF"],
+                    }, off: false);
+                    outline.Measure(new Size(width, height));
+                    outline.Arrange(new Rect(0, 0, width, height));
+                    var frame = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
+                    frame.Render(outline);
+                    dc.DrawImage(frame, new Rect(label + c * (width + pad), r * (height + pad), width, height));
+                }
+            }
+        }
+        var bitmap = new RenderTargetBitmap((int)total.Width, (int)total.Height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var file = File.Create(path);
+        encoder.Save(file);
     }
 
     private static void Capture(Window window, string path)

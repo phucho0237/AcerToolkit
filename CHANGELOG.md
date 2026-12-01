@@ -5,6 +5,7 @@
 ### New
 
 - **Nitro 5 AN515-55 support.** It uses the same Acer firmware interface as the AN515-57, so the same features work wherever its firmware answers for them; the rest are hidden. It hasn't been tested on a real AN515-55 yet: About says so, and test reports are welcome.
+- **Live keyboard preview.** The four zones on the **Keyboard** page now play the effect zone by zone, at the chosen speed and brightness, instead of pulsing together: Wave and Shifting move left to right or right to left, as set; Breathing fades every zone in and out together; Zoom spreads from the middle. The firmware doesn't report its animation, so the preview follows the effect closely but isn't a frame-for-frame copy of the keyboard.
 
 ### Fixed
 

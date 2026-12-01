@@ -20,11 +20,13 @@ public partial class KeyboardPage : UiPage
     private readonly ToolkitClient _controller = AppServices.Controller;
     private readonly DispatcherTimer _applyTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
     private readonly List<Button> _presetButtonList = [];
+    private readonly KeyboardPreview _preview;
     private bool _loading = true;
 
     public KeyboardPage()
     {
         InitializeComponent();
+        _preview = new KeyboardPreview(_zonesPreview, _zone1Preview, _zone2Preview, _zone3Preview, _zone4Preview);
         var caps = _controller.Capabilities;
         _unsupported.IsOpen = !caps.RgbKeyboard;
         _lightingPanel.Visibility = caps.RgbKeyboard ? Visibility.Visible : Visibility.Collapsed;
@@ -122,38 +124,7 @@ public partial class KeyboardPage : UiPage
     {
         var lighting = Edited;
         var off = Keyboard.ActivePreset == 0 || lighting.Brightness == 0;
-        var opacity = off ? 0.08 : 0.35 + 0.65 * lighting.Brightness / 100.0;
-        var previews = new[] { _zone1Preview, _zone2Preview, _zone3Preview, _zone4Preview };
-        Brush[] brushes = lighting.Effect switch
-        {
-            KeyboardEffect.Static => [.. lighting.ZoneColors.Take(4).Select(Brush)],
-            KeyboardEffect.Neon or KeyboardEffect.Wave => [Brush("#FF0040"), Brush("#FFD000"), Brush("#00FF80"), Brush("#0080FF")],
-            _ => [.. Enumerable.Repeat(Brush(lighting.Color), 4)],
-        };
-        for (var i = 0; i < previews.Length; i++)
-        {
-            previews[i].Background = i < brushes.Length ? brushes[i] : Brushes.Transparent;
-            previews[i].Opacity = opacity;
-            previews[i].Effect = off ? null : new System.Windows.Media.Effects.DropShadowEffect
-            {
-                Color = (brushes[i] as SolidColorBrush)?.Color ?? Colors.White, BlurRadius = 22, ShadowDepth = 0, Opacity = 0.8,
-            };
-        }
-        _previewEffect.Text = off ? "Off" : lighting.Effect == KeyboardEffect.Static ? "" : lighting.Effect.ToString();
-
-        // A gentle pulse hints at the animated effects.
-        var animated = !off && lighting.Effect != KeyboardEffect.Static;
-        _zonesPreview.BeginAnimation(OpacityProperty, animated
-            ? new DoubleAnimation(1, 0.55, TimeSpan.FromSeconds(1.2 - lighting.Speed * 0.1)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever }
-            : null);
-        if (!animated)
-            _zonesPreview.Opacity = 1;
-
-        static SolidColorBrush Brush(string hex)
-        {
-            var c = RgbColor.FromHex(hex);
-            return new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
-        }
+        _preview.Show(lighting, off);
     }
 
     private async Task SelectPresetAsync(int preset)

@@ -69,13 +69,6 @@
                         <TextBlock Grid.Column="2" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Zone 3 · right" />
                         <TextBlock Grid.Column="3" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Zone 4 · numpad" />
                     </Grid>
-                    <TextBlock
-                        x:Name="_previewEffect"
-                        Margin="0,6,10,0"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        FontSize="11"
-                        Foreground="#99FFFFFF" />
                 </Grid>
             </Border>
 

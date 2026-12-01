@@ -82,8 +82,8 @@ Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreve
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Acer Toolkit"; Filename: "{app}\AcerToolkit.exe"; Comment: "Fans, power modes, keyboard lighting and battery for the Nitro 5 AN515-57"; Tasks: startmenu
-Name: "{autodesktop}\Acer Toolkit"; Filename: "{app}\AcerToolkit.exe"; Comment: "Fans, power modes, keyboard lighting and battery for the Nitro 5 AN515-57"; Tasks: desktopicon
+Name: "{autoprograms}\Acer Toolkit"; Filename: "{app}\AcerToolkit.exe"; Comment: "Fans, power modes, keyboard lighting and battery for the Nitro 5 AN515-57 and AN515-55"; Tasks: startmenu
+Name: "{autodesktop}\Acer Toolkit"; Filename: "{app}\AcerToolkit.exe"; Comment: "Fans, power modes, keyboard lighting and battery for the Nitro 5 AN515-57 and AN515-55"; Tasks: desktopicon
 
 [InstallDelete]
 ; Installing again with a shortcut unticked removes the one made last time.

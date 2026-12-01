@@ -1,4 +1,4 @@
-# Testing Acer Toolkit on a Nitro 5 AN515-57
+# Testing Acer Toolkit on a Nitro 5 AN515-57 or AN515-55
 
 Use this checklist to test a **new build** or a **different BIOS**. Each check says what to do and what should happen.
 
@@ -9,6 +9,8 @@ What still needs a real laptop most:
 - everything not re-tested since the app moved into the service (sections 4–10).
 
 Checks marked **✓ 1.1.0-beta.1** passed on the tester's AN515-57 (BIOS V1.22); repeat them only on a new BIOS or if something changed.
+
+**On an AN515-55:** nothing has been tried yet, so do every section. Read AN515-55 wherever this list says AN515-57. A card the firmware doesn't answer for is hidden: note which ones are missing, and send the service log, which lists what the firmware answered.
 
 It takes 45–60 minutes. Skip anything marked **Optional** if you're short on time. Send the results with the **[test report form](https://github.com/phucho0237/AcerToolkit/issues/new?template=test-report.yml)**.
 

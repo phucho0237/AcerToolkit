@@ -1,4 +1,4 @@
-name: Test report (Nitro 5 AN515-57)
+name: Test report (Nitro 5 AN515-57 or AN515-55)
 description: Results from following TESTING.md on a real laptop.
 title: "Test report: <version>"
 labels: [test-report]

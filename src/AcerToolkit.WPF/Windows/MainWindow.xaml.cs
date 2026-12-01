@@ -89,12 +89,12 @@ public partial class MainWindow : UiWindow
         {
             _errorText.Text = client.State == AcerToolkit.Lib.Ipc.EngineState.Failed
                 ? $"The Acer Toolkit service couldn't start: {client.Error}"
-                : "The Acer gaming firmware interface wasn't found. Acer Toolkit only works on the Acer Nitro 5 AN515-57.";
+                : $"The Acer gaming firmware interface wasn't found. Acer Toolkit only works on the Acer Nitro 5 {Lib.Platform.MachineInfo.SupportedModelList}.";
             _errorBar.Visibility = Visibility.Visible;
         }
         else if (!machine.IsSupportedModel)
         {
-            _warningText.Text = $"Acer Toolkit is made for the Nitro 5 AN515-57; this is a {machine.Model}. Features may not behave as expected.";
+            _warningText.Text = $"Acer Toolkit is made for the Nitro 5 {Lib.Platform.MachineInfo.SupportedModelList}; this is a {machine.Model}. Features may not behave as expected.";
             _warningBar.Visibility = Visibility.Visible;
         }
         else if (IsNitroSenseRunning())

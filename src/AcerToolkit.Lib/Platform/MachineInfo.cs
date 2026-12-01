@@ -13,13 +13,28 @@ public sealed record MachineInfo(
     string OsVersion,
     string SerialNumber)
 {
-    /// <summary>The model code AcerToolkit is built for.</summary>
-    public const string SupportedModel = "AN515-57";
+    /// <summary>The model AcerToolkit was built and tested on.</summary>
+    public const string TestedModel = "AN515-57";
+
+    /// <summary>
+    /// The models AcerToolkit is made for. They share the AcerGamingFunction interface, and what each one's firmware answers
+    /// is probed at start (<see cref="Hardware.DeviceCapabilities"/>), so a feature it lacks is hidden.
+    /// </summary>
+    public static IReadOnlyList<string> SupportedModels { get; } = [TestedModel, "AN515-55"];
+
+    /// <summary>"AN515-57 and AN515-55", for messages.</summary>
+    public static string SupportedModelList => string.Join(" and ", SupportedModels);
 
     public bool IsAcer => Manufacturer.Contains("Acer", StringComparison.OrdinalIgnoreCase);
 
-    public bool IsSupportedModel =>
-        Regex.IsMatch(Model, $"(?<![A-Za-z0-9]){Regex.Escape(SupportedModel)}(?![A-Za-z0-9])", RegexOptions.IgnoreCase);
+    /// <summary>The supported model this is, or null.</summary>
+    public string? SupportedModel => SupportedModels.FirstOrDefault(code =>
+        Regex.IsMatch(Model, $"(?<![A-Za-z0-9]){Regex.Escape(code)}(?![A-Za-z0-9])", RegexOptions.IgnoreCase));
+
+    public bool IsSupportedModel => SupportedModel is not null;
+
+    /// <summary>Supported, but not yet confirmed on a real one of these laptops.</summary>
+    public bool IsUntestedModel => SupportedModel is { } code && code != TestedModel;
 
     public static MachineInfo Read()
     {

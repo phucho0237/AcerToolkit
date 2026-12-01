@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using AcerToolkit.Lib.Platform;
 using AcerToolkit.WPF.Services;
 using Wpf.Ui.Controls;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -22,7 +23,9 @@ public partial class AboutPage : UiPage
             ("Processor", m.Cpu),
             ("Graphics", m.Gpu),
             ("Windows", m.OsVersion),
-            ("Supported", m.IsSupportedModel ? "Yes" : "No — Acer Toolkit is made for the Nitro 5 AN515-57 only"),
+            ("Supported", m.IsUntestedModel ? "Yes, newly added: please report anything that doesn't work"
+                : m.IsSupportedModel ? "Yes"
+                : $"No — Acer Toolkit is made for the Nitro 5 {MachineInfo.SupportedModelList} only"),
         ];
         for (var i = 0; i < rows.Length; i++)
         {

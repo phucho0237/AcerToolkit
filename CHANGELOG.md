@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (unreleased)
+
+### New
+
+- **Nitro 5 AN515-55 support.** It uses the same Acer firmware interface as the AN515-57, so the same features work wherever its firmware answers for them; the rest are hidden. It hasn't been tested on a real AN515-55 yet: About says so, and test reports are welcome.
+
 ## 1.1.0 (2026-12-01)
 
 > **Acer Toolkit now works as OpenSense does:** a Windows service drives the laptop from boot, and the app is its window, without a UAC prompt. Install this version with its `Setup.exe`, or let 1.0.1 or a 1.0.2 beta update itself. Setup installs the service, and your settings move over by themselves.

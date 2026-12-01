@@ -1,6 +1,6 @@
 # Acer Toolkit
 
-A lightweight, open-source replacement for **NitroSense** on the **Acer Nitro 5 AN515-57**.
+A lightweight, open-source replacement for **NitroSense** on the **Acer Nitro 5 AN515-57** and **AN515-55**.
 
 [![Latest release](https://img.shields.io/github/v/release/phucho0237/AcerToolkit)](https://github.com/phucho0237/AcerToolkit/releases/latest)
 [![License](https://img.shields.io/github/license/phucho0237/AcerToolkit)](LICENSE)
@@ -8,7 +8,7 @@ A lightweight, open-source replacement for **NitroSense** on the **Acer Nitro 5 
 Fans, power modes, the RGB keyboard, battery care and more, talking to the laptop's firmware directly. It builds on two open-source projects, [OpenSense](https://github.com/archivesteak/opensense) and [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit); see [Acknowledgements](#acknowledgements).
 
 > [!IMPORTANT]
-> Acer Toolkit is made for the **AN515-57 only**. On other laptops it starts, shows a warning and turns off whatever the firmware doesn't answer.
+> Acer Toolkit is made for the **AN515-57** and the **AN515-55** only. On other laptops it starts, shows a warning and turns off whatever the firmware doesn't answer.
 
 ## How it works
 
@@ -70,7 +70,7 @@ Everything OpenSense does on the AN515-57 is here. These are left out because th
 
 ## Requirements
 
-- **Laptop:** Acer Nitro 5 AN515-57.
+- **Laptop:** Acer Nitro 5 AN515-57 or AN515-55. The AN515-55 is new in 1.2.0 and not yet confirmed on a real one. Each feature shows only if the laptop's firmware answers for it.
 - **Windows:** Windows 10 version 2004 or later, or Windows 11, 64-bit.
 - **Administrator rights to install.** The Acer firmware only answers administrators, so the service runs as SYSTEM. After Setup, the app needs no administrator rights, from a standard account too.
 - **.NET:** included in `Setup.exe` and the portable zip. Only the small zip needs the .NET 10 Desktop Runtime.
@@ -88,7 +88,7 @@ To check that the firmware interface is there, run this in PowerShell:
 if (Get-CimClass -Namespace root/WMI -ClassName AcerGamingFunction -ErrorAction SilentlyContinue) { "Found" } else { "Not found" }
 ```
 
-If it says **Not found** on an AN515-57, update the BIOS from Acer's support site.
+If it says **Not found** on an AN515-57 or AN515-55, update the BIOS from Acer's support site.
 
 ### Optional
 
@@ -98,6 +98,8 @@ If it says **Not found** on an AN515-57, update the BIOS from Acer's support sit
 ## Status
 
 Tested on a real AN515-57 (i5-11400H, GTX 1650, BIOS V1.22) through seven 1.0 betas and 1.1.0-beta.1. See [CHANGELOG.md](CHANGELOG.md) for each version.
+
+The AN515-55 hasn't been tested yet. If you have one, a test report following [TESTING.md](TESTING.md) helps a lot.
 
 - **Confirmed with the service (1.1.0-beta.1):** the keyboard preset shows before sign-in after a shutdown, a restart and sleep, with no delay; the fans follow the curve with the app closed; 1.0's settings move over; the app starts at sign-in without a UAC prompt.
 - **Not yet confirmed on the laptop:** the GPU overclock, and updating from inside 1.1.

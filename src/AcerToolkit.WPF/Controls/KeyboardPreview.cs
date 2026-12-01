@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
-using System.Windows.Threading;
 using AcerToolkit.Lib.Hardware;
 using AcerToolkit.Lib.Settings;
 
@@ -23,8 +22,8 @@ public sealed class KeyboardPreview
     private readonly Border[] _zones;
     private readonly SolidColorBrush[] _fills;
     private readonly DropShadowEffect[] _glows;
-    private readonly DispatcherTimer _timer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private bool _running;
     private KeyboardEffect _effect = KeyboardEffect.Static;
     private int _speed = 5, _brightness = 100;
     private KeyboardDirection _direction = KeyboardDirection.Right;
@@ -45,10 +44,9 @@ public sealed class KeyboardPreview
             zones[i].Background = _fills[i];
             zones[i].Effect = _glows[i];
         }
-        _timer.Tick += (_, _) => Draw();
         host.IsVisibleChanged += (_, _) => UpdateTimer();
         host.Loaded += (_, _) => UpdateTimer();
-        host.Unloaded += (_, _) => _timer.Stop();
+        host.Unloaded += (_, _) => UpdateTimer();
     }
 
     /// <summary>Seconds into the animation; set to draw one moment (the self-test does), null to follow the clock.</summary>
@@ -70,13 +68,23 @@ public sealed class KeyboardPreview
 
     private bool Animated => !_off && _effect != KeyboardEffect.Static;
 
+    /// <summary>
+    /// Draws on every frame WPF renders (in step with the screen) while an animated effect is shown. The handler is a static
+    /// event's, so it is always removed when the page goes, or the page would never be freed.
+    /// </summary>
     private void UpdateTimer()
     {
-        if (Animated && _host.IsVisible && _host.IsLoaded && Time is null)
-            _timer.Start();
+        var run = Animated && _host.IsVisible && _host.IsLoaded && Time is null;
+        if (run == _running)
+            return;
+        _running = run;
+        if (run)
+            CompositionTarget.Rendering += OnRendering;
         else
-            _timer.Stop();
+            CompositionTarget.Rendering -= OnRendering;
     }
+
+    private void OnRendering(object? sender, EventArgs e) => Draw();
 
     /// <summary>Colours the blocks for the current moment: a lit zone at the brightness's opacity and glowing, as before.</summary>
     private void Draw()
@@ -115,9 +123,9 @@ public sealed class KeyboardPreview
                 return (Hue(phase - position * 0.25), 1);
             case KeyboardEffect.Shifting:
             {
-                // A band of light that crosses the keyboard and comes back in from the start.
-                var head = Frac(phase) * (KeyboardProtocol.Zones + 1.5) - 0.75;
-                return (_color, Math.Max(0, 1 - Math.Abs(head - position) / 1.1));
+                // A band of light that crosses the keyboard and comes back in from the start, with soft edges.
+                var head = Frac(phase) * (KeyboardProtocol.Zones + 2) - 1;
+                return (_color, Ease(1 - Math.Abs(head - position) / 1.4));
             }
             case KeyboardEffect.Zoom:
             {
@@ -127,10 +135,10 @@ public sealed class KeyboardPreview
             }
             case KeyboardEffect.Meteor:
             {
-                // A bright head with a fading tail, across the keyboard from left to right.
-                var head = Frac(phase) * (KeyboardProtocol.Zones + 2) - 0.5;
+                // A bright head that lights each zone quickly, then a tail that fades out slowly, from left to right.
+                var head = Frac(phase) * (KeyboardProtocol.Zones + 3) - 0.5;
                 var behind = head - zone;
-                return (_color, behind < -0.5 ? 0 : behind < 0.5 ? 1 : Math.Max(0, 1 - (behind - 0.5) / 2.2));
+                return (_color, behind < 0 ? Ease(1 + behind / 0.5) : behind < 0.4 ? 1 : Math.Exp(-(behind - 0.4) * 1.3));
             }
             case KeyboardEffect.Twinkling:
             {
@@ -146,6 +154,13 @@ public sealed class KeyboardPreview
     }
 
     private static double Frac(double x) => x - Math.Floor(x);
+
+    /// <summary>0-1 with soft ends (smoothstep): light that eases in and out instead of starting and stopping sharply.</summary>
+    private static double Ease(double x)
+    {
+        x = Math.Clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
 
     /// <summary>0 → 1 → 0 over one cycle, smoothly.</summary>
     private static double Breath(double phase) => 0.5 - 0.5 * Math.Cos(2 * Math.PI * Frac(phase));

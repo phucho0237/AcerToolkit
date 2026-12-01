@@ -198,7 +198,7 @@ public partial class DeviceInfoWindow : UiWindow
     {
         var body = new StackPanel();
         var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-        header.Children.Add(new SymbolIcon { Symbol = icon, FontSize = 18, Margin = new Thickness(0, 0, 8, 0), Foreground = Brush("SystemAccentColorPrimaryBrush") });
+        header.Children.Add(new SymbolIcon { Symbol = icon, FontSize = 18, Margin = new Thickness(0, 0, 8, 0), Foreground = Brush("SystemAccentBrush") });
         header.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("TextFillColorPrimaryBrush") });
         body.Children.Add(header);
         column.Children.Add(new Border

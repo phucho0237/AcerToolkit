@@ -6,6 +6,10 @@
 
 - **Nitro 5 AN515-55 support.** It uses the same Acer firmware interface as the AN515-57, so the same features work wherever its firmware answers for them; the rest are hidden. It hasn't been tested on a real AN515-55 yet: About says so, and test reports are welcome.
 
+### Fixed
+
+- A few icons didn't follow the app's accent colour: the battery icon on the **Battery** page, the icons in **About your device** and the update window, the update window's **What's new in this version** link, and the on-screen pop-up. They now use Acer red, or your Windows accent colour with **Follow Windows' accent colour** turned on, like the rest of the app.
+
 ## 1.1.0 (2026-12-01)
 
 > **Acer Toolkit now works as OpenSense does:** a Windows service drives the laptop from boot, and the app is its window, without a UAC prompt. Install this version with its `Setup.exe`, or let 1.0.1 or a 1.0.2 beta update itself. Setup installs the service, and your settings move over by themselves.

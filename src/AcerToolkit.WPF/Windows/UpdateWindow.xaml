@@ -39,7 +39,7 @@
             <wpfui:SymbolIcon
                 Margin="0,0,8,0"
                 FontSize="16"
-                Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
+                Foreground="{DynamicResource SystemAccentBrush}"
                 Symbol="ArrowDownload24" />
             <TextBlock
                 VerticalAlignment="Center"
@@ -67,7 +67,7 @@
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 TextWrapping="Wrap" />
             <TextBlock Margin="0,12,0,0">
-                <Hyperlink Click="WhatsNew_Click" Foreground="{DynamicResource SystemAccentColorPrimaryBrush}">
+                <Hyperlink Click="WhatsNew_Click" Foreground="{DynamicResource SystemAccentBrush}">
                     What's new in this version
                 </Hyperlink>
             </TextBlock>

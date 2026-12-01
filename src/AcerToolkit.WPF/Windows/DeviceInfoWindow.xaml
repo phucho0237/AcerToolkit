@@ -39,7 +39,7 @@
             <wpfui:SymbolIcon
                 Margin="0,0,8,0"
                 FontSize="16"
-                Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
+                Foreground="{DynamicResource SystemAccentBrush}"
                 Symbol="Laptop24" />
             <TextBlock
                 VerticalAlignment="Center"

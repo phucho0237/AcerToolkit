@@ -29,7 +29,7 @@ public sealed class OsdWindow : Window
         SizeToContent = SizeToContent.WidthAndHeight;
         Focusable = false;
 
-        _icon.SetResourceReference(ForegroundProperty, "SystemAccentColorSecondaryBrush");
+        _icon.SetResourceReference(ForegroundProperty, "SystemAccentBrush");
         _title.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
         _message.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
 

@@ -37,7 +37,6 @@ public partial class BatteryPage : UiPage
         _usbCharging.Items.Add(new ComboBoxItem { Content = "Off", Tag = 0 });
         foreach (var floor in AcerProtocol.UsbChargingFloors)
             _usbCharging.Items.Add(new ComboBoxItem { Content = $"Until {floor}%", Tag = floor });
-        _batteryIcon.Foreground = new System.Windows.Media.SolidColorBrush(ThemeService.AcerRed);
 
         for (var i = 0; i < DetailNames.Length; i++)
         {

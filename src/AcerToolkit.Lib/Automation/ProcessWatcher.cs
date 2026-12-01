@@ -33,7 +33,9 @@ public sealed class ProcessWatcher : IDisposable
 
     private void Raise(EventArrivedEventArgs e, bool started)
     {
-        if (e.NewEvent["ProcessName"] is string name && !string.IsNullOrWhiteSpace(name))
+        // One for every process that starts or ends: released now rather than when the finalizer gets to it.
+        using var trace = e.NewEvent;
+        if (trace["ProcessName"] is string name && !string.IsNullOrWhiteSpace(name))
             Changed?.Invoke(name, started);
     }
 

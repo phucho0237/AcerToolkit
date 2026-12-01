@@ -77,10 +77,18 @@ public static unsafe partial class PowerPlans
         PowerReadFriendlyName(0, &id, null, null, null, ref size);
         if (size == 0)
             return null;
-        var buffer = stackalloc byte[(int)size];
-        if (PowerReadFriendlyName(0, &id, null, null, buffer, ref size) != 0)
+        // Any account can name a plan: a long name goes on the heap, and the text is read only as far as the buffer goes.
+        if (size > 64 * 1024)
             return null;
-        return Marshal.PtrToStringUni((nint)buffer);
+        var bytes = new byte[size];
+        fixed (byte* buffer = bytes)
+        {
+            if (PowerReadFriendlyName(0, &id, null, null, buffer, ref size) != 0)
+                return null;
+            var text = new string((char*)buffer, 0, (int)Math.Min(size, (uint)bytes.Length) / 2);
+            var end = text.IndexOf('\0');
+            return end >= 0 ? text[..end] : text;
+        }
     }
 
     public static WindowsPowerMode? GetWindowsPowerMode()

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-01)
 
 > **Acer Toolkit now works as OpenSense does:** a Windows service drives the laptop from boot, and the app is its window, without a UAC prompt. Install this version with its `Setup.exe`, or let 1.0.1 or a 1.0.2 beta update itself. Setup installs the service, and your settings move over by themselves.
 >
@@ -38,6 +38,19 @@
   - A new folder outside Program Files is writable by administrators only, because the service runs from it.
   - Over 1.0.1 or a 1.0.2 beta, it removes the old installer's entry, so Settings → Apps lists Acer Toolkit once.
 - **Less memory in the tray:** about 5–10 MB in Task Manager instead of 55–70 MB.
+
+### Security and reliability (since 1.1.0-beta.1)
+
+- **The service's folder is checked before it is used.** If `C:\ProgramData\AcerToolkit` is a link, or someone other than SYSTEM or Administrators made it, it is moved aside and made again. Links and other people's files inside it are removed. If the folder still can't be trusted, the service doesn't run.
+- **The portable copy secures the same folder.** If it can't, it keeps the laptop's settings in your own folder.
+- **The service checks what the app sends.**
+  - Settings from the app or from the file are kept within the ranges the app offers: fan speeds, curves, temperatures, keyboard colours, presets and actions.
+  - Missing parts get their defaults, so a damaged file can no longer stop the fans being controlled.
+  - Power modes and GPU modes the laptop doesn't have are ignored.
+  - A boot logo over 35 MB is refused before it is read.
+- **A settings save that fails no longer stops the service.**
+- **Fewer leaks.** Process and firmware events are released at once, and Setup's close step releases the processes it checks.
+- **Settings → Updates** shows the update status again after you leave the page and come back.
 
 ## 1.0.1 (2026-11-30)
 

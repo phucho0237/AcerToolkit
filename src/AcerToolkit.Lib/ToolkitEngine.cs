@@ -38,6 +38,9 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     /// <summary>Settings are written this long after the last change (OpenSense's SaveDelay).</summary>
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
 
+    private static readonly string EngineVersion =
+        typeof(ToolkitEngine).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+
     private readonly SettingsStore<MachineSettings> _store;
     private readonly WmiFirmwareEvents _events = new();
     private readonly ProcessWatcher _processes = new();
@@ -64,7 +67,18 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     public ToolkitEngine(SettingsStore<MachineSettings> store)
     {
         _store = store;
-        _saveTimer = new Timer(_ => _store.Save());
+        _saveTimer = new Timer(_ =>
+        {
+            try
+            {
+                _store.Save();
+            }
+            catch (Exception ex)
+            {
+                // On a pool thread an exception would end the service.
+                Log.Write("Settings could not be saved", ex);
+            }
+        });
     }
 
     public EngineState State { get; private set; } = EngineState.Starting;
@@ -387,7 +401,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     private EngineSnapshot Snapshot(bool history) => new()
     {
-        EngineVersion = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "",
+        EngineVersion = EngineVersion,
         State = State,
         Error = Error,
         Machine = Machine,
@@ -418,11 +432,26 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     public Task SetSettingsAsync(MachineSettings settings) => Invoke(() =>
     {
+        ArgumentNullException.ThrowIfNull(settings);
         var old = Settings;
+        Accept(settings, old);
         _store.Replace(settings);
         SettingsReplaced(old);
         SettingsUpdated();
     });
+
+    /// <summary>
+    /// Settings from an app, made safe to run: values in range (see <see cref="MachineSettings.Normalize"/>), and what only
+    /// the engine knows kept as it is: the driver's clock limits, which bound the offsets sent to the GPU, and the
+    /// bookkeeping.
+    /// </summary>
+    private static void Accept(MachineSettings settings, MachineSettings old)
+    {
+        settings.Normalize();
+        settings.GpuOverclock.Limits = old.GpuOverclock.Limits;
+        settings.SettingsVersion = MachineSettings.CurrentVersion;
+        settings.Imported = old.Imported;
+    }
 
     /// <summary>What a new set of settings changes: the fans, the rules' watcher, the GPU clocks.</summary>
     private void SettingsReplaced(MachineSettings old)
@@ -442,11 +471,13 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     public Task<bool> ImportSettingsAsync(MachineSettings settings) => Invoke(() =>
     {
+        ArgumentNullException.ThrowIfNull(settings);
         if (Settings.Imported)
             return false;
         MachineSettings.Migrate(settings);
-        settings.Imported = true;
         var old = Settings;
+        Accept(settings, old);
+        settings.Imported = true;
         _store.Replace(settings);
         Log.Write("Engine: the settings 1.0 kept in the user's folder were brought over");
         SettingsReplaced(old);
@@ -492,6 +523,11 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     public async Task SetPowerModeAsync(OperatingMode mode)
     {
+        if (!Capabilities.OperatingModes.Contains(mode))
+        {
+            Log.Write($"Power mode {mode} isn't one this laptop has; ignored");
+            return;
+        }
         await Run(() =>
         {
             ApplyPowerMode(mode, notify: true);
@@ -576,6 +612,8 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     public async Task SetFanModeAsync(FanMode mode, bool notify)
     {
+        if (!Enum.IsDefined(mode))
+            return;
         await Invoke(() =>
         {
             UpdateSettings(s => s.Fans.Mode = mode);
@@ -651,7 +689,12 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
         }
     }
 
-    public Task<bool> PreviewLightingAsync(KeyboardLighting lighting) => Change(_ => _keyboard!.Apply(lighting));
+    public Task<bool> PreviewLightingAsync(KeyboardLighting lighting)
+    {
+        ArgumentNullException.ThrowIfNull(lighting);
+        lighting.Normalize();
+        return Change(_ => _keyboard!.Apply(lighting));
+    }
 
     public Task<KeyboardLighting?> ReadLightingAsync() => Read(_ => _keyboard!.Read());
 
@@ -706,7 +749,8 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     public Task<GpuMode?> GetGpuModeAsync() => Read(d => d.GetGpuMode());
 
-    public Task<bool> SetGpuModeAsync(GpuMode mode) => Change(d => d.SetGpuMode(mode));
+    public Task<bool> SetGpuModeAsync(GpuMode mode) =>
+        Enum.IsDefined(mode) && Capabilities.GpuSwitch ? Change(d => d.SetGpuMode(mode)) : Task.FromResult(false);
 
     // --- GPU overclock (OpenSense's clock offsets for each mode) -------------------------------
 
@@ -829,8 +873,11 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     /// </summary>
     public async Task<BootLogoResult> SetBootLogoAsync(byte[] image)
     {
+        ArgumentNullException.ThrowIfNull(image);
         if (!BootLogoSupported || !Ready)
             return BootLogoResult.Unsupported;
+        if (image.Length > BootLogoRules.MaxBytes)
+            return BootLogoResult.FileTooLarge;
         BootLogoResult result;
         await _bootLogoGate.WaitAsync().ConfigureAwait(false);
         try
@@ -976,11 +1023,19 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
         if (!Settings.AutomationEnabled)
             return;
         foreach (var rule in rules)
-            await RunRuleAsync(rule).ConfigureAwait(false);
+            await ApplyRuleAsync(rule).ConfigureAwait(false);
         RaiseStateChanged();
     }
 
-    public async Task RunRuleAsync(AutomationRule rule)
+    /// <summary>An app's "Run now": the rule it sends is checked first, as settings are.</summary>
+    public Task RunRuleAsync(AutomationRule rule)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        rule.Normalize();
+        return ApplyRuleAsync(rule);
+    }
+
+    private async Task ApplyRuleAsync(AutomationRule rule)
     {
         Log.Write($"Automation: {rule.Name} ({rule.Trigger})");
         if (rule.PowerMode is { } mode && Capabilities.OperatingModes.Contains(mode))

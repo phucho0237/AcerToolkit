@@ -67,23 +67,33 @@ public static class InstallerCommands
             }
         }
 
-        var self = Environment.ProcessId;
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (DateTime.UtcNow < deadline && Others().Count > 0)
+        while (DateTime.UtcNow < deadline && CountOthers() > 0)
             Thread.Sleep(250);
-        foreach (var process in Others())
+        foreach (var process in Process.GetProcessesByName("AcerToolkit"))
         {
-            try
+            using (process)
             {
-                Log.Write($"Installer: closing process {process.Id} by force");
-                process.Kill();
-                process.WaitForExit(5000);
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-            {
+                if (process.Id == Environment.ProcessId)
+                    continue;
+                try
+                {
+                    Log.Write($"Installer: closing process {process.Id} by force");
+                    process.Kill();
+                    process.WaitForExit(5000);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                }
             }
         }
 
-        List<Process> Others() => [.. Process.GetProcessesByName("AcerToolkit").Where(p => p.Id != self)];
+        static int CountOthers()
+        {
+            var processes = Process.GetProcessesByName("AcerToolkit");
+            foreach (var process in processes)
+                process.Dispose();
+            return processes.Length - 1; // this one
+        }
     }
 }

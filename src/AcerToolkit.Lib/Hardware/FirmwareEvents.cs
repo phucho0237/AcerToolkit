@@ -114,7 +114,8 @@ public sealed class WmiFirmwareEvents : IFirmwareEvents
 
     private void OnEventArrived(object sender, EventArrivedEventArgs e)
     {
-        if (FirmwareEvent.Decode(e.NewEvent["EventDetail"] as byte[]) is { } firmwareEvent)
+        using var raised = e.NewEvent;
+        if (FirmwareEvent.Decode(raised["EventDetail"] as byte[]) is { } firmwareEvent)
             Raised?.Invoke(firmwareEvent);
     }
 

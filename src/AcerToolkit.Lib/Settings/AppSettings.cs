@@ -37,7 +37,7 @@ public enum FanMode
 /// <summary>A point of a fan curve: at <see cref="Temperature"/> °C the fan gets <see cref="Boost"/> % over Auto.</summary>
 public sealed record CurvePoint(int Temperature, int Boost);
 
-public sealed class FanSettings
+public sealed partial class FanSettings
 {
     public FanMode Mode { get; set; } = FanMode.Auto;
     public int CpuBoost { get; set; } = 30;
@@ -58,7 +58,7 @@ public sealed class FanSettings
 }
 
 /// <summary>A keyboard lighting setup.</summary>
-public sealed class KeyboardLighting
+public sealed partial class KeyboardLighting
 {
     public KeyboardEffect Effect { get; set; } = KeyboardEffect.Static;
     public int Speed { get; set; } = 4;
@@ -74,7 +74,7 @@ public sealed class KeyboardLighting
     };
 }
 
-public sealed class KeyboardSettings
+public sealed partial class KeyboardSettings
 {
     /// <summary>Lighting is applied from these settings at start and after sleep.</summary>
     public bool ApplyOnStartup { get; set; } = true;
@@ -102,7 +102,7 @@ public enum AutomationTrigger
 }
 
 /// <summary>When <see cref="Trigger"/> happens, apply every action that is set.</summary>
-public sealed class AutomationRule
+public sealed partial class AutomationRule
 {
     /// <summary><see cref="RefreshRate"/> values that pick the screen's own highest or lowest rate.</summary>
     public const int HighestRefreshRate = 0, LowestRefreshRate = -1;

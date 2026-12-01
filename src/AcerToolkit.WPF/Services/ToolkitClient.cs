@@ -132,7 +132,18 @@ public sealed class ToolkitClient : IDisposable
     private void StartInProcess()
     {
         Log.Write("No service installed: running the engine in the app (portable copy)");
-        var store = new SettingsStore<MachineSettings>(SettingsPaths.MachineFile, MachineSettings.Migrate,
+        var file = SettingsPaths.MachineFile;
+        try
+        {
+            SettingsPaths.SecureMachineDirectory();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // Elevated, this copy mustn't write where other accounts can change things: keep the settings in this account's folder.
+            file = Path.Combine(SettingsPaths.UserDirectory, "machine-settings.json");
+            Log.Write($"The service's settings folder can't be made safe; using {file}", ex);
+        }
+        var store = new SettingsStore<MachineSettings>(file, MachineSettings.LoadFixes,
             s => s.SettingsVersion = MachineSettings.CurrentVersion);
         var engine = new ToolkitEngine(store);
         _engine = engine;

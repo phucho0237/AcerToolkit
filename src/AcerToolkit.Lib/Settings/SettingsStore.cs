@@ -11,7 +11,7 @@ namespace AcerToolkit.Lib.Settings;
 /// What the hardware does, kept by the service (OpenSense's machine settings) in %ProgramData%\AcerToolkit\settings.json:
 /// every account on the laptop shares it, and it is in force before anyone signs in.
 /// </summary>
-public sealed class MachineSettings
+public sealed partial class MachineSettings
 {
     // Power
     public OperatingMode? PowerMode { get; set; }
@@ -71,6 +71,14 @@ public sealed class MachineSettings
         return true;
     }
 
+    /// <summary>For a file read from disk: <see cref="Migrate"/>, then <see cref="Normalize"/>. True when Migrate changed it.</summary>
+    public static bool LoadFixes(MachineSettings settings)
+    {
+        var migrated = Migrate(settings);
+        settings.Normalize();
+        return migrated;
+    }
+
     /// <summary>A deep copy (through JSON, as it travels over the pipe).</summary>
     public MachineSettings Clone() => SettingsJson.Clone(this);
 }
@@ -120,11 +128,63 @@ public static class SettingsPaths
     /// <summary>
     /// Creates the service's folder, or puts its permissions back, as OpenSense does: only SYSTEM and Administrators may
     /// change what is in it; everyone may read it (the app shows the service's log).
+    /// <para>
+    /// Anyone may create folders in ProgramData, so before the service writes there as SYSTEM, a folder it didn't make is
+    /// moved aside: a link (junction or symbolic link) to somewhere else, or one owned by someone other than SYSTEM or
+    /// Administrators. Inside it, a link or a file someone else owns is deleted (a portable copy may have made the folder
+    /// with ProgramData's permissions, which let any user add files).
+    /// </para>
     /// </summary>
+    /// <exception cref="InvalidOperationException">The folder still can't be trusted; it must not be used.</exception>
     [SupportedOSPlatform("windows")]
     public static void SecureMachineDirectory()
     {
-        var directory = Directory.CreateDirectory(MachineDirectory);
+        var path = MachineDirectory;
+        if (File.Exists(path) || Directory.Exists(path) && !Trusted(new DirectoryInfo(path)))
+        {
+            var aside = $"{path}.untrusted-{Guid.NewGuid():N}";
+            if (File.Exists(path))
+                File.Move(path, aside);
+            else
+                Directory.Move(path, aside); // a link is moved, not what it points to
+            Log.Write($"Settings folder: {path} wasn't made by Acer Toolkit; moved to {aside}");
+        }
+
+        var security = MachineDirectorySecurity();
+        if (!Directory.Exists(path))
+            security.CreateDirectory(path); // with its permissions from the start
+        var directory = new DirectoryInfo(path);
+        directory.SetAccessControl(security);
+        if (!Trusted(directory))
+            throw new InvalidOperationException($"{path} isn't owned by SYSTEM or Administrators");
+
+        foreach (var entry in directory.EnumerateFileSystemInfos())
+        {
+            if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint) || entry is FileInfo file && !Trusted(file))
+            {
+                Log.Write($"Settings folder: removing {entry.Name}, which Acer Toolkit didn't make");
+                if (entry is DirectoryInfo link)
+                    link.Delete(recursive: false); // the link only
+                else
+                    entry.Delete();
+            }
+        }
+    }
+
+    /// <summary>Not a link, and owned by SYSTEM or Administrators.</summary>
+    [SupportedOSPlatform("windows")]
+    private static bool Trusted(FileSystemInfo entry)
+    {
+        if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            return false;
+        var owner = (entry is DirectoryInfo d ? (FileSystemSecurity)d.GetAccessControl() : ((FileInfo)entry).GetAccessControl())
+            .GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+        return owner is not null && (owner.IsWellKnown(WellKnownSidType.LocalSystemSid) || owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid));
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static DirectorySecurity MachineDirectorySecurity()
+    {
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
         security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
@@ -134,7 +194,7 @@ public static class SettingsPaths
         Allow(WellKnownSidType.LocalSystemSid, FileSystemRights.FullControl);
         Allow(WellKnownSidType.BuiltinAdministratorsSid, FileSystemRights.FullControl);
         Allow(WellKnownSidType.BuiltinUsersSid, FileSystemRights.ReadAndExecute);
-        directory.SetAccessControl(security);
+        return security;
     }
 }
 

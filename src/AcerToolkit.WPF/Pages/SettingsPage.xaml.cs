@@ -38,10 +38,12 @@ public partial class SettingsPage : UiPage
         _bootLogoCard.Visibility = _controller.BootLogoSupported ? Visibility.Visible : Visibility.Collapsed;
         GroupVisibility.Update(_root);
 
-        AppServices.Updates.Changed += ShowUpdate;
         Unloaded += (_, _) => AppServices.Updates.Changed -= ShowUpdate;
         Loaded += async (_, _) =>
         {
+            // Here, not in the constructor: the page is loaded again each time it is shown, after Unloaded let go.
+            AppServices.Updates.Changed -= ShowUpdate;
+            AppServices.Updates.Changed += ShowUpdate;
             Load();
             ShowUpdate();
             if (caps.BootAnimation)

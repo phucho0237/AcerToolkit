@@ -44,12 +44,15 @@ internal sealed class ServiceHost : ServiceBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            Log.Write("Service: the settings folder's permissions could not be set", ex);
+            // Written as SYSTEM, a folder others can change could send the log or the settings anywhere: don't run. The
+            // Service Control Manager starts the service again 5 s later, which tries again. (This goes to SYSTEM's own log.)
+            Log.Write("Service: the settings folder can't be made safe, so the service won't run", ex);
+            return 1;
         }
         Log.UseDirectory(SettingsPaths.MachineDirectory);
         try
         {
-            var store = new SettingsStore<MachineSettings>(SettingsPaths.MachineFile, MachineSettings.Migrate,
+            var store = new SettingsStore<MachineSettings>(SettingsPaths.MachineFile, MachineSettings.LoadFixes,
                 s => s.SettingsVersion = MachineSettings.CurrentVersion);
             ServiceBase.Run(new ServiceHost(new ToolkitEngine(store)));
             return 0;

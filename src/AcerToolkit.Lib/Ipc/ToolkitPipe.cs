@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text.Json.Serialization;
+using AcerToolkit.Lib.Hardware.Boot;
 using Microsoft.Win32;
 using StreamJsonRpc;
 
@@ -18,6 +19,12 @@ public static class ToolkitPipe
 
     /// <summary>Raised whenever <see cref="IToolkitService"/> changes incompatibly; app and service must agree.</summary>
     public const int ProtocolVersion = 1;
+
+    /// <summary>
+    /// The largest message the service reads from a client: the largest boot logo (<see cref="BootLogoRules.MaxBytes"/>)
+    /// in base64, with room for the rest of the request. Anything larger closes that client's connection.
+    /// </summary>
+    public const long MaxRequestBytes = (BootLogoRules.MaxBytes + 2) / 3 * 4 + 1024 * 1024;
 
     /// <summary>The service is registered on this PC (Setup's copy, not the portable zip).</summary>
     public static bool IsServiceInstalled
@@ -141,7 +148,8 @@ public sealed class PipeServer(IToolkitService engine)
     {
         await using (pipe.ConfigureAwait(false))
         {
-            using var rpc = ToolkitPipe.CreateRpc(pipe);
+            // A client can't make the service buffer an endless message: over the limit, its connection closes.
+            using var rpc = ToolkitPipe.CreateRpc(new MessageSizeLimitStream(pipe, ToolkitPipe.MaxRequestBytes));
             // Only the interface is callable; the engine's other public members stay with the host.
             rpc.AddLocalRpcTarget<IToolkitService>(engine, new JsonRpcTargetOptions { NotifyClientOfEvents = true, DisposeOnDisconnect = false });
             rpc.StartListening();

@@ -108,6 +108,22 @@ public sealed class MachineSettingsRulesTests
     }
 
     [Fact]
+    public void An_old_file_without_a_rule_list_loads()
+    {
+        // A version 1 file with "Automation": null, or with null rules, made LoadFixes throw, and the service didn't start.
+        foreach (var rules in new List<AutomationRule>?[] { null, [null!, new AutomationRule { Trigger = AutomationTrigger.AcDisconnected, RefreshRate = 60 }] })
+        {
+            var settings = new MachineSettings { SettingsVersion = 1, Automation = rules! };
+
+            Assert.True(MachineSettings.LoadFixes(settings));
+
+            Assert.Equal(MachineSettings.CurrentVersion, settings.SettingsVersion);
+            Assert.All(settings.Automation, Assert.NotNull);
+            Assert.Equal(rules is null ? 0 : 1, settings.Automation.Count);
+        }
+    }
+
+    [Fact]
     public void Rules_are_limited_and_their_values_checked()
     {
         var settings = new MachineSettings

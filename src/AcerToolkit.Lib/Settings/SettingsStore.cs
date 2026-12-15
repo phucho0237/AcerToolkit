@@ -59,8 +59,10 @@ public sealed partial class MachineSettings
             return false;
         if (settings.SettingsVersion < 2)
         {
-            var lowers = settings.Automation.Where(r => r.Trigger == AutomationTrigger.AcDisconnected && r.RefreshRate is not null).ToList();
-            foreach (var rule in settings.Automation.Where(r => r.Trigger == AutomationTrigger.AcConnected && r.Name == "Plugged in" && r.RefreshRate is null))
+            // A damaged file may have no rule list, or null rules: Normalize tidies those after this.
+            var rules = (settings.Automation ?? []).Where(r => r is not null).ToList();
+            var lowers = rules.Where(r => r.Trigger == AutomationTrigger.AcDisconnected && r.RefreshRate is not null).ToList();
+            foreach (var rule in rules.Where(r => r.Trigger == AutomationTrigger.AcConnected && r.Name == "Plugged in" && r.RefreshRate is null))
             {
                 // An enabled "Plugged in" rule changes only if an enabled rule lowers the rate; a disabled one takes the new default.
                 if (lowers.Any(r => r.Enabled) || !rule.Enabled && lowers.Count > 0)

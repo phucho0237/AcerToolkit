@@ -23,6 +23,10 @@
     <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="AcerToolkit.Tests" />
+  </ItemGroup>
+
   <!-- Signed PawnIO module from https://github.com/namazso/PawnIO.Modules (LGPL-2.1), used to read the CPU's own thermal sensor. -->
   <ItemGroup>
     <EmbeddedResource Include="Monitoring\PawnIO\*.bin" LogicalName="PawnIO.%(Filename)%(Extension)" />

@@ -38,10 +38,10 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     private static readonly TimeSpan KeyboardResumeDelay = TimeSpan.FromSeconds(6);
 
     /// <summary>WMI calls that fail in a row before the engine connects to WMI again.</summary>
-    private const int ReconnectAfterFailures = 3;
+    internal const int ReconnectAfterFailures = 3;
 
     /// <summary>The least time between two reconnects, so a firmware that stays broken isn't hammered.</summary>
-    private static readonly TimeSpan ReconnectInterval = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan ReconnectInterval = TimeSpan.FromSeconds(30);
 
     /// <summary>Settings are written this long after the last change (OpenSense's SaveDelay).</summary>
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
@@ -261,7 +261,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     private void Tick(DateTime now)
     {
-        if (Ready && _transport!.ConsecutiveFailures >= ReconnectAfterFailures && now - _lastReconnect >= ReconnectInterval)
+        if (ShouldReconnect(Ready, _shuttingDown, _transport!.ConsecutiveFailures, now, _lastReconnect))
         {
             _lastReconnect = now;
             Reconnect();
@@ -338,8 +338,11 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
         {
             if (!Device.IsPresent) // a WMI query whatever this laptop has, so the count below says something
                 Log.Write("Engine: the firmware's WMI class is missing after connecting again");
-            ReapplyAll();
-            SendKeyboard("the firmware connection was made again");
+            // Each step checks again: the engine may start stopping meanwhile (see ShouldReconnect).
+            if (!_shuttingDown)
+                ReapplyAll();
+            if (!_shuttingDown)
+                SendKeyboard("the firmware connection was made again");
         }
         catch (AcerWmiException ex)
         {
@@ -349,6 +352,15 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
             ? "Engine: the firmware answers again"
             : $"Engine: the firmware still fails; trying again in {ReconnectInterval.TotalSeconds:0} s if it goes on");
     }
+
+    /// <summary>
+    /// Whether the control loop connects to WMI again now: the engine is ready, <see cref="ReconnectAfterFailures"/> calls
+    /// failed in a row, and the last attempt was <see cref="ReconnectInterval"/> ago. Never once the engine has started
+    /// stopping: at power-off WMI goes away and calls fail, and sending the settings again then would only hold up
+    /// handing the fans back, which <see cref="Dispose"/> queues behind the tick running now.
+    /// </summary>
+    internal static bool ShouldReconnect(bool ready, bool shuttingDown, int failures, DateTime now, DateTime lastReconnect) =>
+        ready && !shuttingDown && failures >= ReconnectAfterFailures && now - lastReconnect >= ReconnectInterval;
 
     private void Wake() => _wake.Set();
 

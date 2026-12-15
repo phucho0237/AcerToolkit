@@ -22,6 +22,14 @@ jobs:
         with:
           global-json-file: global.json
 
+      # global.json lets a newer SDK build locally (rollForward latestMajor); CI and releases build with the SDK it names.
+      - name: Use the SDK in global.json
+        shell: pwsh
+        run: |
+          $sdk = (Get-Content global.json -Raw | ConvertFrom-Json).sdk.version
+          dotnet new globaljson --sdk-version $sdk --roll-forward latestFeature --force
+          dotnet --version
+
       - name: Version from the tag
         id: version
         shell: pwsh

@@ -17,6 +17,7 @@
 - **The service's pipe** now refuses a message larger than the biggest boot logo needs (about 48 MB), and closes that connection, instead of reading a message of any size.
 - **The service log** now records a failure in work the service does in the background, such as your actions, the Mode key and the steps after waking, instead of losing it.
 - **Firmware errors from WMI itself**, such as after WMI restarts, are now handled like any other firmware error instead of breaking the service's control loop. After 3 failed calls in a row the service connects to WMI again and sends your power mode, fan mode and keyboard lighting again. At boot it also keeps waiting for the firmware through these errors.
+- **When the firmware refuses the fan mode**, the service log says so once, then at most once a minute with a count, instead of every second.
 - A few icons didn't follow the app's accent colour: the battery icon on the **Battery** page, the icons in **About your device** and the update window, the update window's **What's new in this version** link, and the on-screen pop-up. They now use Acer red, or your Windows accent colour with **Follow Windows' accent colour** turned on, like the rest of the app.
 
 ## 1.1.0 (2026-12-01)

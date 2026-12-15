@@ -27,6 +27,12 @@ public sealed class FanController
     /// <summary>Ticks in a row without a CPU temperature before boosting fans are handed back.</summary>
     private const int FailsafeAfterMisses = 3;
 
+    /// <summary>
+    /// A refused fan behaviour is sent again every tick; the refusal is logged at once, then at most this often while it
+    /// goes on, so a firmware that keeps refusing doesn't fill the log.
+    /// </summary>
+    public static readonly TimeSpan RefusalLogInterval = TimeSpan.FromMinutes(1);
+
     private static readonly FanChannel[] Channels = [FanChannel.Cpu, FanChannel.Gpu];
 
     private readonly AcerDevice _device;
@@ -43,6 +49,8 @@ public sealed class FanController
     private bool _antiThrottle;
     private int _cpuMisses;
     private bool _touched;
+    private int _refusals;
+    private DateTime _lastRefusalLog = DateTime.MinValue;
 
     public FanController(AcerDevice device, Func<FanSettings> settings)
     {
@@ -143,6 +151,13 @@ public sealed class FanController
             {
                 if (_device.SetFanBehavior(Channels.Select(f => (f, targets[f.Id].Behavior)).ToArray()))
                 {
+                    if (_refusals > 0)
+                    {
+                        if (_refusals > 1)
+                            Log.Write($"Fans: the firmware took the fan behaviour after refusing it {_refusals} times");
+                        _refusals = 0;
+                        _lastRefusalLog = DateTime.MinValue;
+                    }
                     var changed = _appliedBehavior is null || targets.Any(t => _appliedBehavior.GetValueOrDefault(t.Key) != t.Value.Behavior);
                     _appliedBehavior = targets.ToDictionary(t => t.Key, t => t.Value.Behavior);
                     _appliedPercent.Clear();
@@ -153,7 +168,14 @@ public sealed class FanController
                 }
                 else
                 {
-                    Log.Write("Fans: the firmware refused the fan behaviour");
+                    _refusals++;
+                    if (now - _lastRefusalLog >= RefusalLogInterval)
+                    {
+                        _lastRefusalLog = now;
+                        Log.Write(_refusals == 1
+                            ? "Fans: the firmware refused the fan behaviour"
+                            : $"Fans: the firmware refused the fan behaviour ({_refusals} times in a row)");
+                    }
                 }
             }
             sent |= ApplySpeeds(targets, assert || behaviorDue);

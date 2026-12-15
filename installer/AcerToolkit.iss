@@ -105,6 +105,7 @@ Filename: "{app}\AcerToolkit.exe"; Parameters: "--uninstall"; Flags: runhidden w
 [Code]
 const
   UninstallKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall';
+  FileAttributeReparsePoint = $400;
   { Setup.exe up to 1.0.2-beta.2 was a WiX bundle around an MSI. }
   OldBundleUpgradeCode = '{6F8673C9-402C-4E09-B9D2-2BA30D2EDE7B}';
 
@@ -181,26 +182,110 @@ begin
   Result := Pos(Lowercase(AddBackslash(ExpandConstant('{commonpf64}'))), Lowercase(AddBackslash(Dir))) = 1;
 end;
 
-{ The service runs AcerToolkit.Service.exe as SYSTEM, so only administrators may change it, as in Program Files. A
-  folder made elsewhere (D:\Acer Toolkit, say) would otherwise let every user replace it: Setup creates it with only
-  SYSTEM and Administrators able to write, and users able to read and run. A folder that already exists is left as is. }
-procedure CurStepChanged(CurStep: TSetupStep);
+{ True when Dir has nothing in it. }
+function FolderIsEmpty(const Dir: String): Boolean;
 var
-  Dir: String;
+  FindRec: TFindRec;
 begin
-  if CurStep <> ssInstall then
+  Result := True;
+  if FindFirst(AddBackslash(Dir) + '*', FindRec) then
+  try
+    repeat
+      if (FindRec.Name <> '.') and (FindRec.Name <> '..') then
+      begin
+        Result := False;
+        Exit;
+      end;
+    until not FindNext(FindRec);
+  finally
+    FindClose(FindRec);
+  end;
+end;
+
+{ True when Dir is a junction or symbolic link, which would send the files somewhere else. }
+function IsReparsePoint(const Dir: String): Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := False;
+  if FindFirst(RemoveBackslashUnlessRoot(Dir), FindRec) then
+  try
+    Result := (FindRec.Attributes and FileAttributeReparsePoint) <> 0;
+  finally
+    FindClose(FindRec);
+  end;
+end;
+
+{ Why Dir can't take Acer Toolkit, or '' when it can. Outside Program Files Setup limits the folder to administrators
+  (see SecureFolder), so it must be new, empty, or an Acer Toolkit folder already: limiting any other folder would
+  lock the files already in it too. }
+function FolderProblem(const Dir: String): String;
+begin
+  Result := '';
+  if UnderProgramFiles(Dir) or not DirExists(Dir) then
     Exit;
-  Dir := ExpandConstant('{app}');
-  if DirExists(Dir) or UnderProgramFiles(Dir) or not ForceDirectories(Dir) then
+  if IsReparsePoint(Dir) then
+    Result := Dir + ' is a link to another folder. Choose an ordinary folder.'
+  else if not FolderIsEmpty(Dir) and not FileExists(AddBackslash(Dir) + 'AcerToolkit.exe')
+      and not FileExists(AddBackslash(Dir) + 'AcerToolkit.Service.exe') then
+    Result := Dir + ' already has other files in it. Choose a new or empty folder, or one in Program Files.';
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Problem: String;
+begin
+  Result := True;
+  if CurPageID <> wpSelectDir then
     Exit;
-  Log('Limiting ' + Dir + ' to administrators: icacls exited with ' + IntToStr(RunHidden(ExpandConstant('{sys}\icacls.exe'),
-    '"' + Dir + '" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX /Q')));
+  Problem := FolderProblem(WizardDirValue);
+  if Problem <> '' then
+  begin
+    MsgBox(Problem, mbError, MB_OK);
+    Result := False;
+  end;
+end;
+
+{ The service runs AcerToolkit.Service.exe as SYSTEM, so only administrators may change it, as in Program Files.
+  Outside Program Files (D:\Acer Toolkit, say) every user could otherwise replace it, so Setup limits the folder to
+  SYSTEM and Administrators, with users able to read and run, whether it makes the folder or it was there already.
+  Administrators become the owner first, so the user who made the folder can't give themselves access back, and what
+  is already in it is reset to take the folder's permissions. Returns why it couldn't, or ''. }
+function SecureFolder(const Dir: String): String;
+var
+  Icacls: String;
+  Code: Integer;
+begin
+  Result := FolderProblem(Dir);
+  if Result <> '' then
+    Exit;
+  if not ForceDirectories(Dir) then
+  begin
+    Result := 'Setup could not create ' + Dir + '.';
+    Exit;
+  end;
+  Icacls := ExpandConstant('{sys}\icacls.exe');
+  Code := RunHidden(Icacls, '"' + Dir + '" /setowner *S-1-5-32-544 /T /C /Q');
+  if Code = 0 then
+    Code := RunHidden(Icacls, '"' + Dir + '" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX /Q');
+  if (Code = 0) and not FolderIsEmpty(Dir) then
+    Code := RunHidden(Icacls, '"' + AddBackslash(Dir) + '*" /reset /T /C /Q');
+  Log('Limiting ' + Dir + ' to administrators: icacls exited with ' + IntToStr(Code));
+  if Code <> 0 then
+    Result := 'Setup could not limit ' + Dir + ' to administrators (icacls exited with ' + IntToStr(Code) + '). Choose a folder in Program Files.';
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Exe: String;
 begin
+  { First, before anything in the folder runs as administrator. }
+  if not UnderProgramFiles(ExpandConstant('{app}')) then
+  begin
+    Result := SecureFolder(ExpandConstant('{app}'));
+    if Result <> '' then
+      Exit;
+  end;
   Result := '';
   { Closes the running app and stops the service, so their exes can be replaced. A service installed by 1.0.2-beta.2
     or beta.3 runs AcerToolkit.exe itself; "--install-service" points it at AcerToolkit.Service.exe. }

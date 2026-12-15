@@ -149,7 +149,7 @@ In the service log, each boot has "Keyboard: the service started; sending the ke
 | 11.4 | Click **Update now**, and decline the administrator prompt. | The app stays open and says Setup didn't install the update. |
 | 11.5 | Click **Update now** again, and accept the prompt. | **One** administrator prompt (Setup's). The new version starts by itself, not elevated, with your settings kept. |
 | 11.6 | Install a newer `Setup.exe` by hand while the app runs. Untick **Desktop shortcut** this time. | It doesn't ask for a folder. The app closes (**Run Acer Toolkit now** brings it back), the desktop shortcut goes, and Settings → Apps lists Acer Toolkit once. |
-| 11.7 | **Optional:** uninstall, then install into another folder, such as `D:\Acer Toolkit`. Then **Check now**. | It runs from there, and updates offer the installer (not a zip). In the folder's Properties → Security, only SYSTEM and Administrators can modify it. |
+| 11.7 | **Optional:** uninstall, then install into another folder, such as `D:\Acer Toolkit`. Make the folder yourself first, to check that case too. Then **Check now**. | It runs from there, and updates offer the installer (not a zip). In the folder's Properties → Security, only SYSTEM and Administrators can modify it. |
 | 11.8 | With Start with Windows on and the fans on **Max**, uninstall from Settings → Apps. Answer **No** about the settings and log. | The app closes and the fans go back to Auto. The install folder and the service are gone, nothing starts at the next sign-in, and `C:\ProgramData\AcerToolkit` is still there. |
 
 ## What to send back

@@ -10,6 +10,9 @@
 # pass for it. Otherwise kind * 1000 + how many levels above the install folder the problem is (1 = its parent):
 #   1 a link (junction or symbolic link) to another folder, 2 owned by a user, 3 users can move or change it.
 # Anything else means the check itself failed, and Setup refuses the folder.
+#
+# Folders and permissions are read through .NET, not Get-Acl, Test-Path or New-Object: those load modules, which fails
+# when Windows PowerShell inherits a PSModulePath that lists PowerShell 7's modules first.
 param(
     [Parameter(Mandatory = $true)] [string] $Path
 )
@@ -40,11 +43,11 @@ $passedOn = @() # the rules a folder made here would inherit
 for ($i = $above.Count - 1; $i -ge 0; $i--) {
     $dir = $above[$i]
     $levels = $i + 1
-    if (Test-Path -LiteralPath $dir -PathType Container) {
-        if ((Get-Item -LiteralPath $dir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+    if ([IO.Directory]::Exists($dir)) {
+        if ([IO.File]::GetAttributes($dir) -band [IO.FileAttributes]::ReparsePoint) {
             exit 1000 + $levels
         }
-        $acl = Get-Acl -LiteralPath $dir
+        $acl = [IO.DirectoryInfo]::new($dir).GetAccessControl()
         if (-not (Test-Trusted $acl.GetOwner($Sid).Value)) {
             exit 2000 + $levels
         }

@@ -116,6 +116,9 @@ const
   { Setup.exe up to 1.0.2-beta.2 was a WiX bundle around an MSI. }
   OldBundleUpgradeCode = '{6F8673C9-402C-4E09-B9D2-2BA30D2EDE7B}';
 
+function SetEnvironmentVariable(lpName, lpValue: String): BOOL;
+  external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
 function RunHidden(const FileName, Params: String): Integer;
 begin
   if not Exec(FileName, Params, '', SW_HIDE, ewWaitUntilTerminated, Result) then
@@ -243,7 +246,7 @@ end;
   rather than locking those folders down too, since they hold other things. }
 function AncestorProblem(const Dir: String): String;
 var
-  Script, Folder, Advice: String;
+  Script, Folder, Advice, OldModulePath: String;
   Code: Integer;
 begin
   Result := '';
@@ -253,11 +256,17 @@ begin
   try
     ExtractTemporaryFile('check-install-folder.ps1');
     Script := ExpandConstant('{tmp}\check-install-folder.ps1');
+    { Windows PowerShell's own modules only: a PSModulePath listing PowerShell 7's first breaks module loading. }
+    OldModulePath := GetEnv('PSModulePath');
+    SetEnvironmentVariable('PSModulePath', ExpandConstant('{sys}\WindowsPowerShell\v1.0\Modules'));
     if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
         '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -Path "' + RemoveBackslashUnlessRoot(Dir) + '"',
         '', SW_HIDE, ewWaitUntilTerminated, Code) then
       Code := -1;
+    SetEnvironmentVariable('PSModulePath', OldModulePath);
   except
+    if OldModulePath <> '' then
+      SetEnvironmentVariable('PSModulePath', OldModulePath);
     Log('The folder check could not start: ' + GetExceptionMessage);
     Code := -1;
   end;

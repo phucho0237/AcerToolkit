@@ -18,16 +18,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-
-      # global.json lets a newer SDK build locally (rollForward latestMajor); CI and releases build with the SDK it names.
-      - name: Use the SDK in global.json
+      # global.json lets a newer SDK build locally (rollForward latestMajor). CI and releases build with the newest patch of
+      # the feature band it names: 10.0.400 -> 10.0.4xx.
+      - name: SDK from global.json
+        id: sdk
         shell: pwsh
         run: |
           $sdk = (Get-Content global.json -Raw | ConvertFrom-Json).sdk.version
-          dotnet new globaljson --sdk-version $sdk --roll-forward latestFeature --force
+          "version=$sdk" >> $env:GITHUB_OUTPUT
+          "band=$($sdk -replace '\d\d$', 'xx')" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ steps.sdk.outputs.band }}
+
+      # latestPatch: that band only, whatever else the runner image has (an SDK 11, a newer 10.0 band).
+      - name: Use that SDK
+        shell: pwsh
+        run: |
+          dotnet new globaljson --sdk-version ${{ steps.sdk.outputs.version }} --roll-forward latestPatch --force
           dotnet --version
 
       # Any warning fails the build, except a new security advisory for a package (NuGet audit), which stays a warning.

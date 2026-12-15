@@ -18,6 +18,17 @@
   </PropertyGroup>
 
   <!--
+    A new security advisory for a package (NuGet audit: low, moderate, high, critical) stays a warning even when CI builds
+    with -warnaserror: it is to be looked at, and can't break the build by itself. NuGet and the compiler read
+    WarningsNotAsErrors; MSBuild's -warnaserror switch reads MSBuildWarningsNotAsErrors.
+  -->
+  <PropertyGroup>
+    <NuGetAuditCodes>NU1901;NU1902;NU1903;NU1904</NuGetAuditCodes>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);$(NuGetAuditCodes)</WarningsNotAsErrors>
+    <MSBuildWarningsNotAsErrors>$(MSBuildWarningsNotAsErrors);$(NuGetAuditCodes)</MSBuildWarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!--
     StreamJsonRpc (the pipe between the service and the app) brings MessagePack, whose advisory is about reading untrusted
     MessagePack data: the pipe speaks JSON (SystemTextJsonFormatter), and MessagePack is never used.
   -->

@@ -22,8 +22,10 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Any warning fails the build, except a new security advisory for a package (NuGet audit), which stays a warning.
+      # Directory.Build.props says the same for each project; this covers what restore logs outside them.
       - name: Build
-        run: dotnet build AcerToolkit.sln -c Release -nologo -warnaserror
+        run: dotnet build AcerToolkit.sln -c Release -nologo -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
 
       - name: Unit tests
         run: dotnet test AcerToolkit.sln -c Release -nologo --no-build

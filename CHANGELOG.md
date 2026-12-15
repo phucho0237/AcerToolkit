@@ -16,6 +16,7 @@
 - **Updating from the app** now says why when Setup refuses the install folder, and that you can uninstall and install the new version into another folder. Before, it asked whether the administrator prompt was declined.
 - **The service recovers when WMI restarts.** It connects again and sends your power mode, fan mode and keyboard lighting again. Before, they could stop responding until the service restarted.
 - **The service** closes a connection that sends it an oversized message, instead of reading it all into memory.
+- **The service starts with a damaged settings file** from an older version that has no list of actions, or empty entries in it. Before, it failed to start.
 - **The service log** now records a failure in work the service does in the background, such as your actions, the Mode key and the steps after waking, instead of losing it.
 - **When the firmware refuses the fan mode**, the service log says so once, then at most once a minute with a count, instead of every second.
 - A few icons didn't follow the app's accent colour: the battery icon on the **Battery** page, the icons in **About your device** and the update window, the update window's **What's new in this version** link, and the on-screen pop-up. They now use Acer red, or your Windows accent colour with **Follow Windows' accent colour** turned on, like the rest of the app.

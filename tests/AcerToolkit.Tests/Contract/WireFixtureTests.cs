@@ -152,6 +152,46 @@ public sealed partial class WireFixtureTests
             }
         }
 
+        // The objects with the most members that can be null, with every one of them set: nothing read as null that isn't.
+        fake.Nulls = false;
+        fake.Populated = true;
+        var populated = new List<string>();
+        async Task Populated(string name, Func<Task> call)
+        {
+            await Call(name + ".populated", call);
+            populated.Add(name + ".populated");
+        }
+        await Populated("GetSnapshotAsync", () => app.GetSnapshotAsync());
+        await Populated("SetSettingsAsync", () => app.SetSettingsAsync(FakeToolkitService.PopulatedSettings()));
+        await Populated("ImportSettingsAsync", () => app.ImportSettingsAsync(FakeToolkitService.PopulatedSettings()));
+        await Populated("RunRuleAsync", () => app.RunRuleAsync(FakeToolkitService.PopulatedRule()));
+        foreach (var (name, raise) in new (string, Action)[]
+        {
+            ("TelemetryUpdated", fake.RaiseTelemetryUpdated),
+            ("SettingsChanged", fake.RaiseSettingsChanged),
+            ("StateChanged", fake.RaiseStateChanged),
+        })
+        {
+            tap.Mark();
+            raise();
+            fixtures.Add($"event-{name}.populated", Event(await tap.NextReceivedAsync()));
+            populated.Add($"event-{name}.populated");
+        }
+        fake.Populated = false;
+        foreach (var name in populated)
+        {
+            // The arguments, the answer (a method without one answers null) and the event's payload.
+            var fixture = JsonNode.Parse(fixtures[name])!;
+            if (fixture["Notification"] is { } notification)
+                AssertNoNulls(notification["Body"]!["params"], name);
+            else
+            {
+                AssertNoNulls(fixture["Request"]!["Body"]!["params"], name + " params");
+                if (fixture["Response"]!["Body"]!["result"] is { } result)
+                    AssertNoNulls(result, name + " result");
+            }
+        }
+
         // What the service answers to what the app never sends: an unknown method, a wrong argument, a missing one. Sent
         // on a connection of their own, with no proxy reading the answers.
         var (rawEnd, rawServiceEnd) = FullDuplexStream.CreatePair();
@@ -363,7 +403,9 @@ public sealed partial class WireFixtureTests
         {
             ["written-defaults.json"] = Write(FakeToolkitService.DefaultSettings()),
             ["written-full.json"] = Write(FakeToolkitService.Settings()),
+            ["written-populated.json"] = Write(FakeToolkitService.PopulatedSettings()),
         };
+        AssertNoNulls(JsonNode.Parse(files["written-populated.json"])!, "written-populated.json");
         var cases = new JsonArray();
         foreach (var (name, input) in SettingsInputs)
         {
@@ -466,7 +508,38 @@ public sealed partial class WireFixtureTests
         """),
         // Nothing at all.
         ("empty", "{}"),
+        // Members written twice (no version does): the last one counts, at every level, in a map too.
+        ("duplicates", """
+        {
+          "PowerMode": "Quiet",
+          "PowerPlanForMode": { "Turbo": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "Turbo": "a1841308-3541-4fab-bc81-f71556f20b4a" },
+          "Fans": { "CpuBoost": 10, "Mode": "Max", "CpuBoost": 30 },
+          "Automation": [ { "Id": "0a11ce00-1234-5678-9abc-def012345600", "Name": "First", "Trigger": "Resume", "Name": "Second" } ],
+          "Automation": [ { "Id": "0a11ce01-1234-5678-9abc-def012345601", "Name": "Kept", "Trigger": "Startup", "RefreshRate": 60 } ],
+          "SettingsVersion": 3,
+          "PowerMode": "Turbo"
+        }
+        """),
     ];
+
+    /// <summary>No member anywhere in <paramref name="node"/> is null.</summary>
+    private static void AssertNoNulls(JsonNode? node, string path)
+    {
+        switch (node)
+        {
+            case null:
+                Assert.Fail($"{path} is null");
+                break;
+            case JsonObject members:
+                foreach (var (name, value) in members)
+                    AssertNoNulls(value, $"{path}.{name}");
+                break;
+            case JsonArray items:
+                for (var i = 0; i < items.Count; i++)
+                    AssertNoNulls(items[i], $"{path}[{i}]");
+                break;
+        }
+    }
 
     // --- the fixture folder -------------------------------------------------------------------
 

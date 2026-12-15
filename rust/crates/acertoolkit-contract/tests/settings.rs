@@ -14,7 +14,7 @@ fn read(name: &str) -> String {
 
 #[test]
 fn settings_are_written_byte_for_byte_as_csharp_writes_them() {
-    for name in ["written-defaults.json", "written-full.json"] {
+    for name in ["written-defaults.json", "written-full.json", "written-populated.json"] {
         let text = read(name);
         let settings = MachineSettings::from_file_json(&text).unwrap().unwrap();
         let written = String::from_utf8(settings.to_file_json()).unwrap();
@@ -121,7 +121,4 @@ fn the_deliberate_differences_hold() {
         .unwrap()
         .unwrap();
     assert!(settings.power_plan_for_mode.is_empty());
-
-    // C#: the last one counts. Rust: refused.
-    assert!(MachineSettings::from_file_json(r#"{"UsePawnIO": true, "UsePawnIO": false}"#).is_err());
 }

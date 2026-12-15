@@ -523,9 +523,13 @@ impl MachineSettings {
     }
 
     /// Reads a settings file's text. `Ok(None)` for `null`, which C# reads as no settings.
+    ///
+    /// A member written twice counts once, with its last value, at every level, as System.Text.Json reads it (a map keeps
+    /// the key where it first came): the text is read into a [`serde_json::Value`] first, whose maps do the same.
     pub fn from_file_json(text: &str) -> serde_json::Result<Option<MachineSettings>> {
         // System.Text.Json skips a byte order mark.
-        serde_json::from_str(text.strip_prefix('\u{FEFF}').unwrap_or(text))
+        let value: serde_json::Value = serde_json::from_str(text.strip_prefix('\u{FEFF}').unwrap_or(text))?;
+        serde_json::from_value(value)
     }
 
     /// The file's text, as the C# service writes it (indented, `\r\n`, its escaping).

@@ -33,5 +33,10 @@
     "Input": "read-empty.json",
     "Loaded": "read-empty.loaded.json",
     "Migrated": true
+  },
+  {
+    "Input": "read-duplicates.json",
+    "Loaded": "read-duplicates.loaded.json",
+    "Migrated": false
   }
 ]

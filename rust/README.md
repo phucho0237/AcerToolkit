@@ -145,5 +145,3 @@ The Rust tests (`tests/contract.rs`, `settings.rs` and `pipe.rs`) check the foll
   (NullReferenceException in `Migrate`). The Rust service loads it with no rules, as the C# does for a version 3
   file.
 - A null in `PowerPlanForMode` is dropped. System.Text.Json can't read it, so the C# service refuses the file.
-- A member written twice in `settings.json` makes the Rust service refuse the file; System.Text.Json keeps the last.
-  Only the service writes this file, and it never writes a member twice.

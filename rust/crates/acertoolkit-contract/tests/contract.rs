@@ -186,6 +186,46 @@ fn the_fixtures_cover_every_method_and_event() {
     assert_eq!(METHODS.len(), 33, "IToolkitService has 33 methods");
 }
 
+/// The `.populated` fixtures set every member that can be null (the C# recorder checks it too), so each of those members
+/// has been read and written with a value by the tests above.
+#[test]
+fn the_populated_fixtures_have_no_nulls() {
+    fn nulls(value: &Value, path: &str, found: &mut Vec<String>) {
+        match value {
+            Value::Null => found.push(path.to_owned()),
+            Value::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    nulls(item, &format!("{path}[{i}]"), found);
+                }
+            }
+            Value::Object(members) => {
+                for (name, member) in members {
+                    nulls(member, &format!("{path}.{name}"), found);
+                }
+            }
+            _ => {}
+        }
+    }
+    let populated: Vec<_> = fixtures("wire")
+        .into_iter()
+        .filter(|(name, _)| name.ends_with(".populated"))
+        .collect();
+    assert_eq!(populated.len(), 7);
+    let mut found = Vec::new();
+    for (name, fixture) in &populated {
+        if let Some(notification) = fixture.get("Notification") {
+            nulls(&notification["Body"]["params"], name, &mut found);
+            continue;
+        }
+        nulls(&body(fixture, "Request")["params"], name, &mut found);
+        match &body(fixture, "Response")["result"] {
+            Value::Null => {}
+            result => nulls(result, name, &mut found),
+        }
+    }
+    assert!(found.is_empty(), "null members: {found:?}");
+}
+
 /// What the app never sends, answered as the C# engine would: a call by the short name, a number with no name, a null
 /// object, and calls the size limit cuts off.
 #[test]

@@ -20,6 +20,9 @@ internal sealed class FakeToolkitService : IToolkitService
 
     public bool Nulls { get; set; }
 
+    /// <summary>The snapshot and the events with every member that can be null set (<see cref="PopulatedSnapshot"/>).</summary>
+    public bool Populated { get; set; }
+
     public event EventHandler<Telemetry>? TelemetryUpdated;
     public event EventHandler<AppNotification>? NoticeRaised;
     public event EventHandler<MachineSettings>? SettingsChanged;
@@ -198,6 +201,45 @@ internal sealed class FakeToolkitService : IToolkitService
         History = [BareSensors(0)],
     };
 
+    // --- every member that can be null, set ------------------------------------------------------
+
+    /// <summary>A rule with every action set.</summary>
+    public static AutomationRule PopulatedRule(int index = 0, AutomationTrigger trigger = AutomationTrigger.AppStarted) => new()
+    {
+        Id = new Guid(0x0b0b0b00 + index, 0x1234, 0x5678, [0x9a, 0xbc, 0xde, 0xf0, 0x12, 0x34, 0x56, (byte)index]),
+        Enabled = index % 2 == 0,
+        Name = $"Everything ({trigger})",
+        Trigger = trigger,
+        Processes = ["game.exe", "launcher.exe"],
+        PowerMode = OperatingMode.Turbo,
+        FanMode = FanMode.Custom,
+        KeyboardPreset = 2,
+        RefreshRate = 165,
+        LcdOverdrive = false,
+        CoolBoost = true,
+        ChargeLimit = true,
+        PowerPlan = Guid.Parse("381b4222-f694-41f0-9685-ff5bb260df2e"),
+    };
+
+    /// <summary><see cref="Settings"/>, with a rule for each trigger, each with every action set.</summary>
+    public static MachineSettings PopulatedSettings()
+    {
+        var settings = Settings();
+        settings.Automation = [.. Enum.GetValues<AutomationTrigger>().Select((trigger, i) => PopulatedRule(i, trigger))];
+        return settings;
+    }
+
+    public static Telemetry PopulatedTelemetry() => Telemetry() with { QuietLock = true, Failsafe = true, GpuClocksUnsupported = true };
+
+    /// <summary>A snapshot with every member that can be null set, an error included.</summary>
+    public static EngineSnapshot PopulatedSnapshot() => Snapshot(history: true) with
+    {
+        Error = "The firmware stopped answering; reconnecting.",
+        Settings = PopulatedSettings(),
+        Latest = PopulatedTelemetry(),
+        History = [Sensors(-1), Sensors(0)],
+    };
+
     /// <summary>A GIF of 1 × 1 pixel.</summary>
     public static readonly byte[] Gif = Convert.FromBase64String("R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==");
 
@@ -216,7 +258,8 @@ internal sealed class FakeToolkitService : IToolkitService
         return Task.FromResult(Nulls ? none : value);
     }
 
-    public Task<EngineSnapshot> GetSnapshotAsync() => Answer(nameof(GetSnapshotAsync), Snapshot(history: true), StartingSnapshot());
+    public Task<EngineSnapshot> GetSnapshotAsync() =>
+        Answer(nameof(GetSnapshotAsync), Populated ? PopulatedSnapshot() : Snapshot(history: true), StartingSnapshot());
 
     public Task SetSettingsAsync(MachineSettings settings) => Got(nameof(SetSettingsAsync), settings);
 
@@ -291,15 +334,18 @@ internal sealed class FakeToolkitService : IToolkitService
 
     // --- events -----------------------------------------------------------------------------
 
-    public void RaiseTelemetryUpdated() => TelemetryUpdated?.Invoke(this, Nulls ? BareTelemetry() : Telemetry());
+    public void RaiseTelemetryUpdated() =>
+        TelemetryUpdated?.Invoke(this, Nulls ? BareTelemetry() : Populated ? PopulatedTelemetry() : Telemetry());
 
     public void RaiseNoticeRaised() => NoticeRaised?.Invoke(this, Nulls
         ? new AppNotification(NotificationKind.Fans, "Fans: Max")
         : new AppNotification(NotificationKind.Warning, "Fans back on Auto", "No CPU temperature to steer them by"));
 
-    public void RaiseSettingsChanged() => SettingsChanged?.Invoke(this, Nulls ? DefaultSettings() : Settings());
+    public void RaiseSettingsChanged() =>
+        SettingsChanged?.Invoke(this, Nulls ? DefaultSettings() : Populated ? PopulatedSettings() : Settings());
 
-    public void RaiseStateChanged() => StateChanged?.Invoke(this, Nulls ? UnsupportedSnapshot() : Snapshot(history: false));
+    public void RaiseStateChanged() =>
+        StateChanged?.Invoke(this, Nulls ? UnsupportedSnapshot() : Populated ? PopulatedSnapshot() : Snapshot(history: false));
 
     public void RaiseSessionActionRequested() =>
         SessionActionRequested?.Invoke(this, new SessionAction(Nulls ? AutomationRule.LowestRefreshRate : 144));

@@ -60,7 +60,7 @@ jobs:
           dotnet publish src/AcerToolkit.Service @common -o out/portable -p:SelfContained=true `
             -p:IncludeNativeLibrariesForSelfExtract=true
           # No EnableCompressionInSingleFile: compressed assemblies are unpacked into private memory, about 80 MB more
-          # in Task Manager. The zip and the MSI compress the exe for download anyway.
+          # in Task Manager. The zips and Setup compress the exe for download anyway.
 
       - name: UI self-test
         shell: pwsh
@@ -105,16 +105,18 @@ jobs:
           }
           $notes = if ($m.Success) { $m.Groups[1].Value.Trim() + "`n`n---`n`n" } else { '' }
           $notes += @'
-          For the **Acer Nitro 5 AN515-57** only.
+          Made for the **Acer Nitro 5 AN515-57**. The **AN515-55** should work too, but hasn't been tested on one yet.
 
           **Which download?**
-          - `AcerToolkit-{v}-Setup.exe`: **recommended.** Installs to Program Files with a Start menu shortcut, and updates an older version in place. Uninstall from Windows Settings → Apps.
-          - `AcerToolkit-{v}-portable.zip`: no install; unzip and run `AcerToolkit.exe`.
-          - `AcerToolkit-{v}.zip`: smaller, needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
+          - `AcerToolkit-{v}-Setup.exe`: **recommended.** Installs the app and its service, with a Start menu shortcut, and updates an older version in place. It installs to Program Files by default, or a folder you choose. Setup refuses a folder that other users could change. Uninstall from Windows **Settings → Apps**.
+          - `AcerToolkit-{v}-portable.zip`: no install and no service. Unzip and run `AcerToolkit.exe`.
+          - `AcerToolkit-{v}.zip`: the portable copy, smaller. It needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
 
-          No Acer app is needed, but close NitroSense before starting Acer Toolkit. Windows asks for administrator rights because the Acer firmware needs them. See [Requirements](https://github.com/{repo}#requirements).
+          **Administrator rights:** installed, the app runs without an administrator prompt. Setup asks once, when it installs or updates. The portable zips ask each time they start, because the Acer firmware only answers administrators.
 
-          The downloads aren't code-signed yet; if SmartScreen warns, click **More info → Run anyway**.
+          **No Acer app is needed.** Close NitroSense and stop it starting with Windows, or uninstall it: the two fight over the fans and lighting. See [Requirements](https://github.com/{repo}#requirements).
+
+          The downloads aren't code-signed yet. If SmartScreen warns, click **More info → Run anyway**.
 
           **Testing this build?** Follow [TESTING.md](https://github.com/{repo}/blob/{tag}/TESTING.md) and report with the [test report form](https://github.com/{repo}/issues/new?template=test-report.yml).
           '@

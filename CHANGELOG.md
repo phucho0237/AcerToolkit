@@ -7,17 +7,16 @@
 - **Nitro 5 AN515-55 support.** It uses the same Acer firmware interface as the AN515-57, so the same features work wherever its firmware answers for them; the rest are hidden. It hasn't been tested on a real AN515-55 yet: About says so, and test reports are welcome.
 - **Live keyboard preview.** The four zones on the **Keyboard** page now play the effect zone by zone, at the chosen speed and brightness, instead of pulsing together: Wave and Shifting move left to right or right to left, as set; Breathing fades every zone in and out together; Zoom spreads from the middle. The firmware doesn't report its animation, so the preview follows the effect closely but isn't a frame-for-frame copy of the keyboard.
 
-### Changed
-
-- **Shutting down** hands the fans back to Auto first, because Windows ends the service soon after it hears of the shutdown. Each step has its own time limit, and the service log says when it started stopping and how long it took.
-
 ### Fixed
 
-- **Installing outside Program Files** into a folder that already existed left its permissions as they were, so other users could replace the service's files. Setup now limits that folder to administrators too, as it does a folder it makes. It refuses a folder that has other files in it or is a link to another folder. It also refuses a place where other users could move the folder aside, such as inside a folder you made yourself: they could then put their own service in its place. If Setup can't check this, for example because PowerShell is blocked, it refuses the folder too. Program Files is always allowed.
+- **Shutting down** now hands the fans back to Auto first. Before, Windows could end the service before it did. The service log also says when it started stopping and how long it took.
+- **Installing outside Program Files:** Setup now limits the install folder to administrators even when the folder was already there. Before, other users could replace the service's files in it.
+- **Setup refuses a folder** that has other files in it, is a link to another folder, or sits where other users could move it aside, such as inside a folder you made yourself. Program Files is always allowed.
+- **If Setup can't check the folder**, for example because PowerShell is blocked, it refuses it rather than install there.
 - **Updating from the app** now says why when Setup refuses the install folder, and that you can uninstall and install the new version into another folder. Before, it asked whether the administrator prompt was declined.
-- **The service's pipe** now refuses a message larger than the biggest boot logo needs (about 48 MB), and closes that connection, instead of reading a message of any size.
+- **The service recovers when WMI restarts.** It connects again and sends your power mode, fan mode and keyboard lighting again. Before, they could stop responding until the service restarted.
+- **The service** closes a connection that sends it an oversized message, instead of reading it all into memory.
 - **The service log** now records a failure in work the service does in the background, such as your actions, the Mode key and the steps after waking, instead of losing it.
-- **Firmware errors from WMI itself**, such as after WMI restarts, are now handled like any other firmware error instead of breaking the service's control loop. After 3 failed calls in a row the service connects to WMI again and sends your power mode, fan mode and keyboard lighting again, but not once it has started shutting down. At boot it also keeps waiting for the firmware through these errors.
 - **When the firmware refuses the fan mode**, the service log says so once, then at most once a minute with a count, instead of every second.
 - A few icons didn't follow the app's accent colour: the battery icon on the **Battery** page, the icons in **About your device** and the update window, the update window's **What's new in this version** link, and the on-screen pop-up. They now use Acer red, or your Windows accent colour with **Follow Windows' accent colour** turned on, like the rest of the app.
 

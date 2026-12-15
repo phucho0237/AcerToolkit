@@ -108,8 +108,8 @@ fn what_csharp_refuses_to_read_is_refused() {
 /// Where the Rust service deliberately differs from the C# one (README, "Deliberate differences").
 #[test]
 fn the_deliberate_differences_hold() {
-    // C#: a NullReferenceException in Migrate, and the service doesn't start. Rust: no rules, as C# gives a version 3
-    // file (the read-nulls fixture).
+    // No rules, as C# gives a version 3 file (the read-nulls fixture). The C# service failed to start here until it was
+    // fixed on main (c941232); once main is merged, the recorder adds this file as a fixture.
     let mut settings = MachineSettings::from_file_json(r#"{"SettingsVersion": 1, "Automation": null}"#)
         .unwrap()
         .unwrap();

@@ -147,7 +147,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
             RaiseStateChanged();
             Wake();
 
-            _ = Task.Run(async () =>
+            Forget(Task.Run(async () =>
             {
                 await RunAutomationAsync(AutomationTrigger.Startup);
                 // Until now the adapter checks wait (_lastOnAc is null), so the rules for the power source run once, here.
@@ -156,7 +156,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
                     _lastOnAc = onAc = PowerSource.IsOnAc();
                 if (onAc is not null)
                     await RunAutomationAsync(onAc.Value ? AutomationTrigger.AcConnected : AutomationTrigger.AcDisconnected);
-            });
+            }), "running the start-up rules");
         }
         catch (Exception ex)
         {
@@ -434,6 +434,17 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
         }
     }
 
+    /// <summary>
+    /// Lets <paramref name="task"/> run on its own. Nothing awaits it, so a failure would go unseen: it is logged as
+    /// "Engine: <paramref name="what"/> failed".
+    /// </summary>
+    private static void Forget(Task task, string what) =>
+        task.ContinueWith(
+            t => Log.Write($"Engine: {what} failed", t.Exception!.InnerExceptions.Count == 1 ? t.Exception.InnerException! : t.Exception),
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+
     private void Notify(NotificationKind kind, string title, string? message = null) =>
         NoticeRaised?.Invoke(this, new AppNotification(kind, title, message));
 
@@ -592,7 +603,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
         // moment later (issue #2): the fans go out again at the next tick, and both are checked shortly.
         _fans?.Reapply();
         Wake();
-        _ = CheckPowerModeLaterAsync(mode, Interlocked.Increment(ref _powerModeCheck));
+        Forget(CheckPowerModeLaterAsync(mode, Interlocked.Increment(ref _powerModeCheck)), "checking the power mode again");
 
         if (Settings.SyncWindowsPowerMode)
         {
@@ -989,13 +1000,13 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
             return;
         _appliedClocks = null; // apply again once the GPU is up
         ReapplyAfter(TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(12));
-        _ = Task.Run(async () =>
+        Forget(Task.Run(async () =>
         {
             await Task.Delay(KeyboardResumeDelay).ConfigureAwait(false);
             await Run(() => SendKeyboard($"Windows woke up {KeyboardResumeDelay.TotalSeconds:0} s ago")).ConfigureAwait(false);
             await RunAutomationAsync(AutomationTrigger.Resume).ConfigureAwait(false);
             RaiseStateChanged();
-        });
+        }), "sending the keyboard and running the rules after waking");
     }
 
     /// <summary>The adapter came or went (or Windows says something about power changed): checked at the next tick.</summary>
@@ -1007,7 +1018,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     {
         Log.Write($"Firmware event: {e}");
         if (e.ModeKeyPressed && Settings.ModeKeyCyclesPowerMode && Capabilities.OperatingModes.Count > 0)
-            _ = CyclePowerModeAsync();
+            Forget(CyclePowerModeAsync(), "the Mode key");
     }
 
     /// <summary>
@@ -1026,7 +1037,8 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
         }
         Log.Write(ac ? "Adapter plugged in" : "On battery");
         ReapplyAfter(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(8));
-        _ = RunAutomationAsync(ac ? AutomationTrigger.AcConnected : AutomationTrigger.AcDisconnected);
+        Forget(RunAutomationAsync(ac ? AutomationTrigger.AcConnected : AutomationTrigger.AcDisconnected),
+            ac ? "running the Plugged in rules" : "running the On battery rules");
     }
 
     /// <summary>The automation rules changed: (re)start the process watcher if a rule needs it.</summary>
@@ -1046,7 +1058,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
         var rules = Settings.Automation.Where(r => r.Enabled && r.Trigger == trigger
             && r.Processes.Any(p => string.Equals(Normalize(p), Normalize(name), StringComparison.OrdinalIgnoreCase))).ToList();
         if (rules.Count > 0)
-            _ = RunRulesAsync(rules);
+            Forget(RunRulesAsync(rules), $"running the rules for {name}");
 
         static string Normalize(string process) => Path.GetFileNameWithoutExtension(process.Trim().Trim('"'));
     }

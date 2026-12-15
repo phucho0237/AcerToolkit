@@ -1,6 +1,7 @@
 name: Build
 
-# Every push and pull request: build, run the UI self-test, and upload the app as a workflow artifact.
+# Every push and pull request: build (any warning fails it), run the unit tests and the UI self-test, and upload the app
+# as a workflow artifact.
 on:
   push:
     branches: [main]
@@ -22,7 +23,10 @@ jobs:
           global-json-file: global.json
 
       - name: Build
-        run: dotnet build AcerToolkit.sln -c Release -nologo
+        run: dotnet build AcerToolkit.sln -c Release -nologo -warnaserror
+
+      - name: Unit tests
+        run: dotnet test AcerToolkit.sln -c Release -nologo --no-build
 
       - name: Publish
         shell: pwsh

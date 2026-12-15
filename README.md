@@ -134,6 +134,12 @@ Needs the .NET 10 SDK.
 dotnet build AcerToolkit.sln -c Release
 ```
 
+The build has no warnings, and CI fails on any (`-warnaserror`). The unit tests in `tests\AcerToolkit.Tests` need no Acer laptop: they check the fan control against a fake firmware, the boot logo and settings rules, version comparison and the pipe's message limit.
+
+```powershell
+dotnet test AcerToolkit.sln -c Release
+```
+
 The app ends up in `src\AcerToolkit.WPF\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`. Without the service installed, it runs as the portable copy does.
 
 To build the installer, install [Inno Setup 7](https://jrsoftware.org/isdl.php) (or `winget install JRSoftware.InnoSetup`; Inno Setup 6 also works, without the dark wizard). Then publish the self-contained app and the service into one folder, and compile the script:

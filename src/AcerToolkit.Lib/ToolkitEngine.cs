@@ -51,6 +51,11 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     private readonly object _powerSourceGate = new();
     private Thread? _loop;
     private volatile bool _stopping;
+    /// <summary>Set first when the engine stops: the loop stops ticking (no sensor reads, no fan changes) but still runs queued work.</summary>
+    private volatile bool _shuttingDown;
+    private int _disposed;
+    /// <summary>A settings change not yet written; the save timer and <see cref="Dispose"/> write it.</summary>
+    private volatile bool _unsaved;
     private WmiTransport? _transport;
     private AcerDevice? _device;
     private SensorService? _sensors;
@@ -67,18 +72,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     public ToolkitEngine(SettingsStore<MachineSettings> store)
     {
         _store = store;
-        _saveTimer = new Timer(_ =>
-        {
-            try
-            {
-                _store.Save();
-            }
-            catch (Exception ex)
-            {
-                // On a pool thread an exception would end the service.
-                Log.Write("Settings could not be saved", ex);
-            }
-        });
+        _saveTimer = new Timer(_ => SaveSettings());
     }
 
     public EngineState State { get; private set; } = EngineState.Starting;
@@ -233,7 +227,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
             while (_work.TryDequeue(out var work))
                 work();
             var now = DateTime.Now;
-            if (State != EngineState.Starting && now - _lastSample >= Interval * 0.8)
+            if (!_shuttingDown && State != EngineState.Starting && now - _lastSample >= Interval * 0.8)
             {
                 _lastSample = now;
                 try
@@ -418,6 +412,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     /// <summary>A setting changed: saved shortly, and every client hears of it.</summary>
     private void SettingsUpdated()
     {
+        _unsaved = true;
         _saveTimer.Change(SaveDelay, Timeout.InfiniteTimeSpan);
         SettingsChanged?.Invoke(this, Settings.Clone());
     }
@@ -1072,36 +1067,64 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     // --- stop -------------------------------------------------------------------------------
 
-    /// <summary>OpenSense's Shutdown: events off, the fans handed back and the GPU clocks reset, the settings written.</summary>
+    /// <summary>
+    /// OpenSense's Shutdown, most important first: at power-off Windows ends the service soon after telling it, so the
+    /// fans are handed back before anything else, then the GPU clocks reset and the settings written. Each firmware step
+    /// runs on the control loop (the WMI thread) with its own time limit, so one slow step can't hold up the next.
+    /// </summary>
     public void Dispose()
     {
-        if (_stopping)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
             return;
-        _events.Dispose();
-        _processes.Dispose();
+        var stopwatch = Stopwatch.StartNew();
+        _shuttingDown = true; // no more ticks: a tick could set the fans again after they're released
+
         if (Ready)
         {
-            try
-            {
-                Invoke(() =>
-                {
-                    ResetGpuClocks();
-                    if (Capabilities.FanControl)
-                        _fans?.Release();
-                }).Wait(TimeSpan.FromSeconds(10));
-            }
-            catch (Exception ex)
-            {
-                Log.Write("Engine: handing the fans back failed", ex);
-            }
+            if (Capabilities.FanControl)
+                OnLoopForStop("handing the fans back", () => _fans?.Release(), TimeSpan.FromSeconds(4));
+            OnLoopForStop("putting the GPU clock offsets back", ResetGpuClocks, TimeSpan.FromSeconds(3));
         }
+        SaveSettings();
+
+        _events.Dispose();
+        _processes.Dispose();
         _stopping = true;
         Wake();
-        _loop?.Join(TimeSpan.FromSeconds(5));
+        _loop?.Join(TimeSpan.FromSeconds(3));
         _saveTimer.Dispose();
-        _store.Save();
+        if (_unsaved)
+            SaveSettings(); // changed by work the loop ran after the save above
         _sensors?.Dispose();
         _transport?.Dispose();
-        Log.Write("Engine: stopped");
+        Log.Write($"Engine: stopped after {stopwatch.ElapsedMilliseconds} ms");
+    }
+
+    /// <summary>Runs one step of <see cref="Dispose"/> on the control loop; a timeout or failure is logged and the stop goes on.</summary>
+    private void OnLoopForStop(string what, Action work, TimeSpan limit)
+    {
+        try
+        {
+            if (!Invoke(work).Wait(limit))
+                Log.Write($"Engine: {what} took over {limit.TotalSeconds:0} s; going on");
+        }
+        catch (AggregateException ex)
+        {
+            Log.Write($"Engine: {what} failed", ex.InnerException ?? ex);
+        }
+    }
+
+    private void SaveSettings()
+    {
+        _unsaved = false;
+        try
+        {
+            _store.Save();
+        }
+        catch (Exception ex)
+        {
+            // From the save timer, on a pool thread, an exception would end the service; in Dispose it would stop the stop.
+            Log.Write("Settings could not be saved", ex);
+        }
     }
 }

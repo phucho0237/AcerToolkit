@@ -7,6 +7,10 @@
 - **Nitro 5 AN515-55 support.** It uses the same Acer firmware interface as the AN515-57, so the same features work wherever its firmware answers for them; the rest are hidden. It hasn't been tested on a real AN515-55 yet: About says so, and test reports are welcome.
 - **Live keyboard preview.** The four zones on the **Keyboard** page now play the effect zone by zone, at the chosen speed and brightness, instead of pulsing together: Wave and Shifting move left to right or right to left, as set; Breathing fades every zone in and out together; Zoom spreads from the middle. The firmware doesn't report its animation, so the preview follows the effect closely but isn't a frame-for-frame copy of the keyboard.
 
+### Changed
+
+- **Shutting down** hands the fans back to Auto first, because Windows ends the service soon after it hears of the shutdown. Each step has its own time limit, and the service log says when it started stopping and how long it took.
+
 ### Fixed
 
 - A few icons didn't follow the app's accent colour: the battery icon on the **Battery** page, the icons in **About your device** and the update window, the update window's **What's new in this version** link, and the on-screen pop-up. They now use Acer red, or your Windows accent colour with **Follow Windows' accent colour** turned on, like the rest of the app.

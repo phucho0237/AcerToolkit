@@ -106,12 +106,14 @@ internal sealed class ServiceHost : ServiceBase
         return true;
     }
 
-    protected override void OnStop() => Finish();
+    protected override void OnStop() => Finish("stop");
 
-    protected override void OnShutdown() => Finish();
+    protected override void OnShutdown() => Finish("shutdown");
 
-    private void Finish()
+    /// <param name="reason">"stop" (Services, Setup, uninstall) or "shutdown" (power-off or restart).</param>
+    private void Finish(string reason)
     {
+        Log.Write($"Service: stopping ({reason})");
         RequestAdditionalTime(15000);
         _stop.Cancel();
         _engine.Dispose(); // hands the fans back, resets the GPU clocks, writes the settings

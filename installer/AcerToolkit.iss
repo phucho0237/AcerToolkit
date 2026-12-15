@@ -80,6 +80,8 @@ Source: "{#AppDir}\AcerToolkit.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#AppDir}\AcerToolkit.Service.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+; Checks the folders above an install folder outside Program Files (see AncestorProblem); not installed.
+Source: "check-install-folder.ps1"; Flags: dontcopy
 
 [Icons]
 Name: "{autoprograms}\Acer Toolkit"; Filename: "{app}\AcerToolkit.exe"; Comment: "Fans, power modes, keyboard lighting and battery for the Nitro 5 AN515-57 and AN515-55"; Tasks: startmenu
@@ -219,16 +221,66 @@ end;
 { Why Dir can't take Acer Toolkit, or '' when it can. Outside Program Files Setup limits the folder to administrators
   (see SecureFolder), so it must be new, empty, or an Acer Toolkit folder already: limiting any other folder would
   lock the files already in it too. }
+{ The folder Levels above Dir (1: its parent). }
+function FolderAbove(const Dir: String; Levels: Integer): String;
+begin
+  Result := RemoveBackslashUnlessRoot(Dir);
+  while Levels > 0 do
+  begin
+    Result := ExtractFileDir(Result);
+    Levels := Levels - 1;
+  end;
+end;
+
+{ Why the folders above Dir make it unsafe for the service, or '' when they don't. Locking Dir down is not enough if a
+  user can move it aside: check-install-folder.ps1 checks that no folder above it can be renamed, deleted, emptied or
+  have its permissions changed by a user, and that each belongs to the administrators. Setup refuses such a place
+  rather than locking those folders down too, since they hold other things. }
+function AncestorProblem(const Dir: String): String;
+var
+  Script, Folder, Advice: String;
+  Code: Integer;
+begin
+  Result := '';
+  ExtractTemporaryFile('check-install-folder.ps1');
+  Script := ExpandConstant('{tmp}\check-install-folder.ps1');
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -Path "' + RemoveBackslashUnlessRoot(Dir) + '"',
+      '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Code := -1;
+  Log('Checking the folders above ' + Dir + ': ' + IntToStr(Code));
+  if Code = 0 then
+    Exit;
+  Folder := FolderAbove(Dir, Code mod 1000);
+  Advice := ' Acer Toolkit''s service runs as SYSTEM, so its folder must be somewhere only administrators can change.'
+    + ' Choose a folder in Program Files, or a new folder directly on a drive, such as D:\Acer Toolkit.';
+  case Code div 1000 of
+    1: Result := Folder + ' is a link to another folder.' + Advice;
+    2: Result := Folder + ' belongs to a user account, not to the administrators.' + Advice;
+    3: Result := 'Users other than administrators can rename or delete ' + Folder + ', delete what is in it, or change its permissions.' + Advice;
+  else
+    Result := 'Setup could not check the permissions of the folders above ' + Dir + ' (' + IntToStr(Code) + ').'
+      + ' Choose a folder in Program Files.';
+  end;
+end;
+
+{ Why Dir can't take Acer Toolkit, or '' when it can. Outside Program Files Setup limits the folder to administrators
+  (see SecureFolder), so it must be new, empty, or an Acer Toolkit folder already (an update): limiting any other folder
+  would lock the files already in it too. And the folders above it must be safe (see AncestorProblem). }
 function FolderProblem(const Dir: String): String;
 begin
   Result := '';
-  if UnderProgramFiles(Dir) or not DirExists(Dir) then
+  if UnderProgramFiles(Dir) then
     Exit;
-  if IsReparsePoint(Dir) then
+  if ExtractFileDir(RemoveBackslashUnlessRoot(Dir)) = RemoveBackslashUnlessRoot(Dir) then
+    Result := Dir + ' is a whole drive. Choose a folder on it, such as ' + AddBackslash(Dir) + 'Acer Toolkit.'
+  else if DirExists(Dir) and IsReparsePoint(Dir) then
     Result := Dir + ' is a link to another folder. Choose an ordinary folder.'
-  else if not FolderIsEmpty(Dir) and not FileExists(AddBackslash(Dir) + 'AcerToolkit.exe')
+  else if DirExists(Dir) and not FolderIsEmpty(Dir) and not FileExists(AddBackslash(Dir) + 'AcerToolkit.exe')
       and not FileExists(AddBackslash(Dir) + 'AcerToolkit.Service.exe') then
-    Result := Dir + ' already has other files in it. Choose a new or empty folder, or one in Program Files.';
+    Result := Dir + ' already has other files in it. Choose a new or empty folder, or one in Program Files.'
+  else
+    Result := AncestorProblem(Dir);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

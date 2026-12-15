@@ -13,7 +13,7 @@
 
 ### Fixed
 
-- **Installing outside Program Files** into a folder that already existed left its permissions as they were, so other users could replace the service's files. Setup now limits that folder to administrators too, as it does a folder it makes. It refuses a folder that has other files in it or is a link to another folder.
+- **Installing outside Program Files** into a folder that already existed left its permissions as they were, so other users could replace the service's files. Setup now limits that folder to administrators too, as it does a folder it makes. It refuses a folder that has other files in it or is a link to another folder. It also refuses a place where other users could move the folder aside, such as inside a folder you made yourself: they could then put their own service in its place.
 - **The service's pipe** now refuses a message larger than the biggest boot logo needs (about 48 MB), and closes that connection, instead of reading a message of any size.
 - **The service log** now records a failure in work the service does in the background, such as your actions, the Mode key and the steps after waking, instead of losing it.
 - **Firmware errors from WMI itself**, such as after WMI restarts, are now handled like any other firmware error instead of breaking the service's control loop. After 3 failed calls in a row the service connects to WMI again and sends your power mode, fan mode and keyboard lighting again, but not once it has started shutting down. At boot it also keeps waiting for the firmware through these errors.

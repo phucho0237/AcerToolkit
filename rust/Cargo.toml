@@ -3,7 +3,8 @@
 #   cargo build --release
 #   cargo clippy --all-targets -- -D warnings
 #   cargo test
-# OpenSense's crates (GPL-3.0-or-later) come from its repository at one pinned commit, unchanged.
+# Ported from the C# AcerToolkit.Lib, the reference behaviour; no dependency on OpenSense's crates. Files ported from C#
+# files adapted from OpenSense, or that took code from OpenSense, say so in their header (GPL-3.0-or-later).
 
 [workspace]
 resolver = "3"
@@ -18,12 +19,8 @@ authors = ["AcerToolkit contributors"]
 repository = "https://github.com/phucho0237/AcerToolkit"
 publish = false
 
-# Every dependency version lives here; member crates write `name.workspace = true`. The versions are OpenSense's at the
-# pinned commit, so both share one copy of each.
+# Every dependency version lives here; member crates write `name.workspace = true`.
 [workspace.dependencies]
-# OpenSense 0.9.0 (https://github.com/archivesteak/opensense, commit fad760e, 2026-12-13).
-opensense-contract = { git = "https://github.com/archivesteak/opensense", rev = "fad760e4202696a56cba396c80ed17f0cf4076a6" }
-
 serde = { version = "1.0.230", features = ["derive"] }
 # Members in declaration order, as System.Text.Json writes them.
 serde_json = { version = "1.0.157", features = ["preserve_order"] }

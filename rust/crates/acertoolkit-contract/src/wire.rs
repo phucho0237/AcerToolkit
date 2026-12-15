@@ -13,7 +13,7 @@ use std::io;
 use serde::de::{self, DeserializeOwned};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-pub use opensense_contract::wire::{DateTimeOffset, Guid, base64_bytes, base64_bytes_opt};
+pub use crate::dotnet::{DateTime, DateTimeKind, Guid, base64_bytes, base64_bytes_opt};
 
 /// An enum stored by name, as .NET's `JsonStringEnumConverter` writes it.
 pub trait WireEnum: Copy + Sized + 'static {

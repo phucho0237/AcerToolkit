@@ -1,5 +1,5 @@
 // Adapted from OpenSense (https://github.com/archivesteak/opensense), GPL-3.0-or-later: its rpc module's serve,
-// respond and dispatch, here for Acer Toolkit's methods. The framing is OpenSense's own (read_message, write_message).
+// respond and dispatch, here for Acer Toolkit's methods. The framing is Acer Toolkit's own (framing.rs).
 //! JSON-RPC 2.0 as the C# service speaks it to the app (StreamJsonRpc 2.25, its header-delimited message handler and
 //! System.Text.Json formatter with `JsonStringEnumConverter`), as recorded in this crate's test fixtures:
 //!
@@ -21,12 +21,12 @@ use std::io::{self, BufReader, Read, Write};
 use std::sync::mpsc::{self, TrySendError};
 use std::sync::{Arc, Condvar, Mutex};
 
-use opensense_contract::ipc::rpc::{read_message, write_message};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::MAX_REQUEST_BYTES;
+use crate::framing::{read_message, write_message};
 use crate::hardware::{GpuMode, OperatingMode};
 use crate::limit::MessageSizeLimit;
 use crate::service::{ServiceResult, ToolkitEvent, ToolkitService};
@@ -176,7 +176,7 @@ where
     let mut workers: Vec<std::thread::JoinHandle<()>> = Vec::new();
     let mut reader = BufReader::with_capacity(64 * 1024, MessageSizeLimit::new(reader, MAX_REQUEST_BYTES));
     let outcome = loop {
-        let body = match read_message(&mut reader) {
+        let body = match read_message(&mut reader, MAX_REQUEST_BYTES) {
             Ok(Some(body)) => body,
             Ok(None) => break Ok(()),
             Err(error) => break Err(error),

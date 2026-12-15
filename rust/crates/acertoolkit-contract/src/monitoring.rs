@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::wire::{DateTimeOffset, dotnet_double, wire_enum};
+use crate::wire::{DateTime, dotnet_double, wire_enum};
 
 wire_enum! {
     #[derive(Default)]
@@ -21,7 +21,7 @@ wire_enum! {
 #[serde(rename_all = "PascalCase", default)]
 pub struct SensorSnapshot {
     /// Local time with its offset, as C#'s `DateTime.Now` is written.
-    pub time: DateTimeOffset,
+    pub time: DateTime,
     #[serde(with = "dotnet_double::option")]
     pub cpu_temperature: Option<f64>,
     pub cpu_temperature_source: CpuTemperatureSource,
@@ -43,7 +43,7 @@ pub struct SensorSnapshot {
 impl Default for SensorSnapshot {
     fn default() -> Self {
         Self {
-            time: DateTimeOffset::now(),
+            time: DateTime::now(),
             cpu_temperature: None,
             cpu_temperature_source: CpuTemperatureSource::None,
             cpu_thermal_limit: None,

@@ -4,10 +4,12 @@
 //! ([`pipe`]). The app can't tell this from the C# service: `tests/contract.rs` checks it against messages recorded
 //! from the C# service (`tests/fixtures`, written by the C# tests' `WireFixtureTests`).
 //!
-//! The framing and JSON-RPC follow OpenSense's (`opensense_contract::ipc::rpc`), whose message reader and writer are
-//! used as they are; the values are written as System.Text.Json writes them ([`wire`]).
+//! The framing ([`framing`]) is StreamJsonRpc's, and the values are written as System.Text.Json writes them ([`wire`],
+//! [`dotnet`]). Nothing here depends on OpenSense's crates; files that took code from OpenSense say so in their header.
 
 pub mod boot;
+pub mod dotnet;
+pub mod framing;
 pub mod hardware;
 pub mod limit;
 pub mod machine;

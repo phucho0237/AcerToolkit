@@ -1,6 +1,7 @@
 // Adapted from OpenSense (https://github.com/archivesteak/opensense), GPL-3.0-or-later.
 using System.Globalization;
 using System.Management;
+using System.Runtime.InteropServices;
 
 namespace AcerToolkit.Lib.Hardware;
 
@@ -69,17 +70,42 @@ public class AcerWmiException(string message, Exception? inner = null) : Excepti
 public sealed class AcerWmiAccessDeniedException(Exception? inner = null)
     : AcerWmiException("Administrator rights are required to access the Acer firmware interface.", inner);
 
-/// <summary>Real transport over System.Management. Calls are serialised; the firmware is not re-entrant.</summary>
+/// <summary>
+/// Real transport over System.Management. Calls are serialised; the firmware is not re-entrant. Every error WMI raises
+/// (<see cref="ManagementException"/>, <see cref="COMException"/>, <see cref="UnauthorizedAccessException"/>) comes out
+/// as an <see cref="AcerWmiException"/>, and the calls that fail in a row are counted, so the engine can see when the
+/// connection itself has gone bad (WMI restarted, a stale instance) and <see cref="Reset"/> it.
+/// </summary>
 public sealed class WmiTransport : IWmiTransport
 {
+    private const string Namespace = @"\\.\root\WMI";
+
     private readonly object _gate = new();
     private readonly Dictionary<string, ManagementObject?> _instances = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ManagementScope _scope = new(@"\\.\root\WMI");
+    private ManagementScope _scope = new(Namespace);
+    private int _failures;
+
+    /// <summary>
+    /// WMI calls in a row that threw. A firmware that answers, even to refuse, is not a failure; a call that works sets
+    /// this back to 0, and so does <see cref="Reset"/>.
+    /// </summary>
+    public int ConsecutiveFailures => Volatile.Read(ref _failures);
+
+    /// <summary>Drops the cached instances and the connection to WMI; the next call connects again.</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            DisposeInstances();
+            _scope = new ManagementScope(Namespace);
+            Volatile.Write(ref _failures, 0);
+        }
+    }
 
     public bool IsClassAvailable(string className)
     {
         lock (_gate)
-            return GetInstance(className) is not null;
+            return Guard($"Looking for {className}", () => GetInstance(className) is not null);
     }
 
     public ulong Invoke(string className, string method, ulong input)
@@ -143,30 +169,25 @@ public sealed class WmiTransport : IWmiTransport
     {
         lock (_gate)
         {
-            try
+            return Guard<IReadOnlyList<string>>($"Reading {className}.{propertyName}", () =>
             {
-                using var searcher = new ManagementObjectSearcher(_scope, new ObjectQuery($"SELECT InstanceName, {propertyName} FROM {className}"));
-                var found = new List<(int Index, string Text)>();
-                foreach (var instance in searcher.Get().Cast<ManagementObject>())
+                try
                 {
-                    using (instance)
-                        found.Add((InstanceIndex(instance["InstanceName"] as string), instance[propertyName] as string ?? ""));
+                    using var searcher = new ManagementObjectSearcher(_scope, new ObjectQuery($"SELECT InstanceName, {propertyName} FROM {className}"));
+                    var found = new List<(int Index, string Text)>();
+                    foreach (var instance in searcher.Get().Cast<ManagementObject>())
+                    {
+                        using (instance)
+                            found.Add((InstanceIndex(instance["InstanceName"] as string), instance[propertyName] as string ?? ""));
+                    }
+                    // Instance names end in _<index>; the order the firmware numbered them in is the order it lists them in.
+                    return [.. found.OrderBy(f => f.Index).Select(f => f.Text)];
                 }
-                // Instance names end in _<index>; the order the firmware numbered them in is the order it lists them in.
-                return [.. found.OrderBy(f => f.Index).Select(f => f.Text)];
-            }
-            catch (ManagementException ex) when (ex.ErrorCode == ManagementStatus.AccessDenied)
-            {
-                throw new AcerWmiAccessDeniedException(ex);
-            }
-            catch (ManagementException ex) when (ex.ErrorCode is ManagementStatus.InvalidClass or ManagementStatus.NotFound)
-            {
-                return [];
-            }
-            catch (ManagementException ex)
-            {
-                throw new AcerWmiException($"{className}.{propertyName} could not be read: {ex.ErrorCode}", ex);
-            }
+                catch (ManagementException ex) when (ex.ErrorCode is ManagementStatus.InvalidClass or ManagementStatus.NotFound)
+                {
+                    return [];
+                }
+            });
         }
     }
 
@@ -179,30 +200,59 @@ public sealed class WmiTransport : IWmiTransport
     {
         lock (_gate)
         {
-            var instance = GetInstance(className);
-            using var inParams = instance?.GetMethodParameters(method);
-            return inParams?.Properties.Cast<PropertyData>().Any(p => p.IsArray) ?? false;
+            return Guard($"{className}.{method}'s parameters", () =>
+            {
+                var instance = GetInstance(className);
+                using var inParams = instance?.GetMethodParameters(method);
+                return inParams?.Properties.Cast<PropertyData>().Any(p => p.IsArray) ?? false;
+            });
         }
     }
 
-    private T Call<T>(string className, string method, Action<ManagementBaseObject?> fillInput, Func<ManagementBaseObject, T> readOutput)
-    {
-        var instance = GetInstance(className)
-            ?? throw new AcerWmiException($"WMI class {className} is not present on this machine.");
-        try
+    private T Call<T>(string className, string method, Action<ManagementBaseObject?> fillInput, Func<ManagementBaseObject, T> readOutput) =>
+        Guard($"{className}.{method}", () =>
         {
+            var instance = GetInstance(className)
+                ?? throw new AcerWmiException($"WMI class {className} is not present on this machine.");
             using var inParams = instance.GetMethodParameters(method);
             fillInput(inParams);
             using var outParams = instance.InvokeMethod(method, inParams, null);
             return readOutput(outParams);
+        });
+
+    /// <summary>
+    /// Runs one WMI operation (under <see cref="_gate"/>): its errors come out as <see cref="AcerWmiException"/>, and
+    /// counted in <see cref="ConsecutiveFailures"/>. An <see cref="AcerWmiException"/> thrown by the operation itself (a
+    /// missing class, a parameter that doesn't fit) is passed on as it is, and not counted.
+    /// </summary>
+    private T Guard<T>(string what, Func<T> operation)
+    {
+        try
+        {
+            var result = operation();
+            _failures = 0;
+            return result;
         }
         catch (ManagementException ex) when (ex.ErrorCode == ManagementStatus.AccessDenied)
         {
+            _failures++;
             throw new AcerWmiAccessDeniedException(ex);
         }
         catch (ManagementException ex)
         {
-            throw new AcerWmiException($"{className}.{method} failed: {ex.ErrorCode}", ex);
+            _failures++;
+            throw new AcerWmiException($"{what} failed: {ex.ErrorCode}", ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _failures++;
+            throw new AcerWmiAccessDeniedException(ex);
+        }
+        catch (COMException ex)
+        {
+            // WMI restarted or a cached instance went stale (RPC_E_DISCONNECTED, RPC_S_SERVER_UNAVAILABLE...).
+            _failures++;
+            throw new AcerWmiException($"{what} failed: 0x{ex.HResult:X8}", ex);
         }
     }
 
@@ -210,20 +260,17 @@ public sealed class WmiTransport : IWmiTransport
     private static IEnumerable<KeyValuePair<string, object?>> Outputs(ManagementBaseObject outParams) =>
         outParams.Properties.Cast<PropertyData>().Where(p => !p.IsArray).Select(p => KeyValuePair.Create(p.Name, (object?)p.Value));
 
+    /// <summary>The class's first instance, cached, or null when the class is missing. Other errors are thrown, and not cached.</summary>
     private ManagementObject? GetInstance(string className)
     {
         if (_instances.TryGetValue(className, out var cached))
             return cached;
 
-        ManagementObject? found = null;
+        ManagementObject? found;
         try
         {
             using var searcher = new ManagementObjectSearcher(_scope, new ObjectQuery($"SELECT * FROM {className}"));
             found = searcher.Get().Cast<ManagementObject>().FirstOrDefault();
-        }
-        catch (ManagementException ex) when (ex.ErrorCode == ManagementStatus.AccessDenied)
-        {
-            throw new AcerWmiAccessDeniedException(ex);
         }
         catch (ManagementException ex) when (ex.ErrorCode is ManagementStatus.InvalidClass or ManagementStatus.NotFound)
         {
@@ -234,14 +281,17 @@ public sealed class WmiTransport : IWmiTransport
         return found;
     }
 
+    private void DisposeInstances()
+    {
+        foreach (var obj in _instances.Values)
+            obj?.Dispose();
+        _instances.Clear();
+    }
+
     public void Dispose()
     {
         lock (_gate)
-        {
-            foreach (var obj in _instances.Values)
-                obj?.Dispose();
-            _instances.Clear();
-        }
+            DisposeInstances();
     }
 }
 

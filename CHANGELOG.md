@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- **Firmware errors from WMI itself**, such as after WMI restarts, are now handled like any other firmware error instead of breaking the service's control loop. After 3 failed calls in a row the service connects to WMI again and sends your power mode, fan mode and keyboard lighting again. At boot it also keeps waiting for the firmware through these errors.
 - A few icons didn't follow the app's accent colour: the battery icon on the **Battery** page, the icons in **About your device** and the update window, the update window's **What's new in this version** link, and the on-screen pop-up. They now use Acer red, or your Windows accent colour with **Follow Windows' accent colour** turned on, like the rest of the app.
 
 ## 1.1.0 (2026-12-01)

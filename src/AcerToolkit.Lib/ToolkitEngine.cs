@@ -1,7 +1,9 @@
 // The engine follows OpenSense's (https://github.com/archivesteak/opensense), GPL-3.0-or-later.
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Management;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using AcerToolkit.Lib.Automation;
 using AcerToolkit.Lib.Features;
 using AcerToolkit.Lib.Hardware;
@@ -35,6 +37,12 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     /// </summary>
     private static readonly TimeSpan KeyboardResumeDelay = TimeSpan.FromSeconds(6);
 
+    /// <summary>WMI calls that fail in a row before the engine connects to WMI again.</summary>
+    private const int ReconnectAfterFailures = 3;
+
+    /// <summary>The least time between two reconnects, so a firmware that stays broken isn't hammered.</summary>
+    private static readonly TimeSpan ReconnectInterval = TimeSpan.FromSeconds(30);
+
     /// <summary>Settings are written this long after the last change (OpenSense's SaveDelay).</summary>
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
 
@@ -63,6 +71,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
     private KeyboardController? _keyboard;
     private Telemetry? _latest;
     private DateTime _lastSample = DateTime.MinValue;
+    private DateTime _lastReconnect = DateTime.MinValue;
     private bool? _lastOnAc;
     private int _powerModeCheck;
     private volatile ClockOffsets? _appliedClocks;
@@ -172,6 +181,7 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
         {
             // A fresh connection each try: one that found nothing remembers that.
             var transport = new WmiTransport();
+            Exception? failure = null;
             try
             {
                 var device = new AcerDevice(transport);
@@ -182,11 +192,17 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
                     return transport;
                 }
             }
-            catch (AcerWmiException)
+            // The transport wraps WMI's errors; the others are caught too, in case one slips past it while WMI starts.
+            catch (Exception ex) when (ex is AcerWmiException or ManagementException or COMException or UnauthorizedAccessException)
             {
+                failure = ex;
             }
             if (_stopping || DateTime.UtcNow >= deadline)
+            {
+                if (failure is not null)
+                    Log.Write($"Engine: the firmware didn't answer after {waited.Elapsed.TotalSeconds:0.0} s", failure);
                 return transport;
+            }
             transport.Dispose();
             Thread.Sleep(500);
         }
@@ -245,6 +261,11 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
 
     private void Tick(DateTime now)
     {
+        if (Ready && _transport!.ConsecutiveFailures >= ReconnectAfterFailures && now - _lastReconnect >= ReconnectInterval)
+        {
+            _lastReconnect = now;
+            Reconnect();
+        }
         if (Ready && TakeReapply(now))
             ReapplyAll();
 
@@ -302,6 +323,31 @@ public sealed class ToolkitEngine : IToolkitService, IDisposable
             }
         }
         _fans!.Reapply();
+    }
+
+    /// <summary>
+    /// On the control loop, when WMI calls keep failing (WMI restarted, a cached instance went stale): the transport drops
+    /// its instances and its connection, and the power mode, fans and keyboard are sent again, since what the firmware got
+    /// meanwhile is unknown.
+    /// </summary>
+    private void Reconnect()
+    {
+        Log.Write($"Engine: {_transport!.ConsecutiveFailures} firmware calls failed in a row; connecting to WMI again");
+        _transport.Reset();
+        try
+        {
+            if (!Device.IsPresent) // a WMI query whatever this laptop has, so the count below says something
+                Log.Write("Engine: the firmware's WMI class is missing after connecting again");
+            ReapplyAll();
+            SendKeyboard("the firmware connection was made again");
+        }
+        catch (AcerWmiException ex)
+        {
+            Log.Write("Engine: sending the settings again failed", ex);
+        }
+        Log.Write(_transport.ConsecutiveFailures == 0
+            ? "Engine: the firmware answers again"
+            : $"Engine: the firmware still fails; trying again in {ReconnectInterval.TotalSeconds:0} s if it goes on");
     }
 
     private void Wake() => _wake.Set();

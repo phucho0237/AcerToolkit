@@ -1,0 +1,23 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 43,
+      "method": "GetBacklightAutoOffAsync",
+      "params": []
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 43,
+      "result": null
+    }
+  }
+}

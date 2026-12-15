@@ -1,0 +1,28 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 22,
+      "method": "GetBatteryHealthAsync",
+      "params": []
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 22,
+      "result": {
+        "HealthModeSupported": true,
+        "CalibrationSupported": true,
+        "HealthMode": true,
+        "Calibrating": false
+      }
+    }
+  }
+}

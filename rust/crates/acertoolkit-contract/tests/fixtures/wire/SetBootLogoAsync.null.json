@@ -1,0 +1,25 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 52,
+      "method": "SetBootLogoAsync",
+      "params": [
+        ""
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 52,
+      "result": "ScreenUnknown"
+    }
+  }
+}

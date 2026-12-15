@@ -1,0 +1,26 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 901,
+      "method": "NoSuchMethodAsync",
+      "params": []
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 901,
+      "error": {
+        "code": -32601,
+        "message": "No method by the name 'NoSuchMethodAsync' is found."
+      }
+    }
+  }
+}

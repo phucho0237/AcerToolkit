@@ -1,0 +1,25 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "method": "SetWindowsKeyEnabledAsync",
+      "params": [
+        false
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "result": null
+    }
+  }
+}

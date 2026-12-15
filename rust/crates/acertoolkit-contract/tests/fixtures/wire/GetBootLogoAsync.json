@@ -1,0 +1,31 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 29,
+      "method": "GetBootLogoAsync",
+      "params": []
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 29,
+      "result": {
+        "Custom": true,
+        "Format": "Gif",
+        "Image": "R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==",
+        "Screen": {
+          "Width": 1920,
+          "Height": 1080
+        }
+      }
+    }
+  }
+}

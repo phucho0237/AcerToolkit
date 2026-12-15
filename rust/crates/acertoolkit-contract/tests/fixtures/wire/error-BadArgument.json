@@ -1,0 +1,47 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 902,
+      "method": "SetPowerModeAsync",
+      "params": [
+        "Warp"
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 902,
+      "error": {
+        "code": -32602,
+        "message": "Unable to find method 'SetPowerModeAsync/1' on {no object} for the following reasons: Deserializing JSON-RPC argument with name \"mode\" and position 0 to type \"AcerToolkit.Lib.Hardware.OperatingMode\" failed: The JSON value could not be converted to AcerToolkit.Lib.Hardware.OperatingMode. Path: $ | LineNumber: 0 | BytePositionInLine: 6.",
+        "data": {
+          "type": "System.AggregateException",
+          "message": "One or more errors occurred. (Deserializing JSON-RPC argument with name \"mode\" and position 0 to type \"AcerToolkit.Lib.Hardware.OperatingMode\" failed: The JSON value could not be converted to AcerToolkit.Lib.Hardware.OperatingMode. Path: $ | LineNumber: 0 | BytePositionInLine: 6.)",
+          "stack": null,
+          "code": -2146233088,
+          "inner": {
+            "type": "StreamJsonRpc.RpcArgumentDeserializationException",
+            "message": "Deserializing JSON-RPC argument with name \"mode\" and position 0 to type \"AcerToolkit.Lib.Hardware.OperatingMode\" failed: The JSON value could not be converted to AcerToolkit.Lib.Hardware.OperatingMode. Path: $ | LineNumber: 0 | BytePositionInLine: 6.",
+            "stack": "   at StreamJsonRpc.SystemTextJsonFormatter.JsonRpcRequest.TryGetArgumentByNameOrIndex(String name, Int32 position, Type typeHint, Object& value)\r\n   at StreamJsonRpc.Protocol.JsonRpcRequest.TryGetTypedArguments(ReadOnlySpan`1 parameters, Span`1 typedArguments)\r\n   at StreamJsonRpc.SystemTextJsonFormatter.JsonRpcRequest.TryGetTypedArguments(ReadOnlySpan`1 parameters, Span`1 typedArguments)\r\n   at StreamJsonRpc.TargetMethod.TryGetArguments(JsonRpcRequest request, TargetMethodMetadata method, Span`1 arguments)\r\n   at StreamJsonRpc.TargetMethod..ctor(JsonRpcRequest request, List`1 candidateMethodTargets, SynchronizationContext fallbackSynchronizationContext)",
+            "code": -2146233088,
+            "inner": {
+              "type": "System.Text.Json.JsonException",
+              "message": "The JSON value could not be converted to AcerToolkit.Lib.Hardware.OperatingMode. Path: $ | LineNumber: 0 | BytePositionInLine: 6.",
+              "stack": "   at System.Text.Json.ThrowHelper.ThrowJsonException(String message)\r\n   at System.Text.Json.Serialization.Converters.EnumConverter`1.Read(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options)\r\n   at System.Text.Json.Serialization.JsonConverter`1.TryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value, Boolean& isPopulatedValue)\r\n   at System.Text.Json.Serialization.JsonConverter`1.ReadCore(Utf8JsonReader& reader, T& value, JsonSerializerOptions options, ReadStack& state)\r\n   at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.Deserialize(Utf8JsonReader& reader, ReadStack& state)\r\n   at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.DeserializeAsObject(Utf8JsonReader& reader, ReadStack& state)\r\n   at System.Text.Json.JsonSerializer.ReadFromSpanAsObject(ReadOnlySpan`1 utf8Json, JsonTypeInfo jsonTypeInfo, Nullable`1 actualByteCount)\r\n   at System.Text.Json.JsonSerializer.Deserialize(JsonElement element, Type returnType, JsonSerializerOptions options)\r\n   at StreamJsonRpc.SystemTextJsonFormatter.JsonRpcRequest.TryGetArgumentByNameOrIndex(String name, Int32 position, Type typeHint, Object& value)",
+              "code": -2146233088,
+              "inner": null
+            }
+          }
+        }
+      }
+    }
+  }
+}

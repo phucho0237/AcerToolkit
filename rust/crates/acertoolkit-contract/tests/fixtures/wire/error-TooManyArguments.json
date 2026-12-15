@@ -1,0 +1,28 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 904,
+      "method": "GetCoolBoostAsync",
+      "params": [
+        true
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 904,
+      "error": {
+        "code": -32602,
+        "message": "Unable to find method 'GetCoolBoostAsync/1' on {no object} for the following reasons: AcerToolkit.Lib.Ipc.IToolkitService.GetCoolBoostAsync() parameter(s) (excluding any CancellationToken): 0 - 0, but the request supplies 1"
+      }
+    }
+  }
+}

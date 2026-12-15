@@ -1,0 +1,37 @@
+[
+  {
+    "Input": "read-v1-enabled.json",
+    "Loaded": "read-v1-enabled.loaded.json",
+    "Migrated": true
+  },
+  {
+    "Input": "read-v1-disabled.json",
+    "Loaded": "read-v1-disabled.loaded.json",
+    "Migrated": true
+  },
+  {
+    "Input": "read-v1-untouched.json",
+    "Loaded": "read-v1-untouched.loaded.json",
+    "Migrated": true
+  },
+  {
+    "Input": "read-odd-values.json",
+    "Loaded": "read-odd-values.loaded.json",
+    "Migrated": false
+  },
+  {
+    "Input": "read-nulls.json",
+    "Loaded": "read-nulls.loaded.json",
+    "Migrated": false
+  },
+  {
+    "Input": "read-long-texts.json",
+    "Loaded": "read-long-texts.loaded.json",
+    "Migrated": false
+  },
+  {
+    "Input": "read-empty.json",
+    "Loaded": "read-empty.loaded.json",
+    "Migrated": true
+  }
+]

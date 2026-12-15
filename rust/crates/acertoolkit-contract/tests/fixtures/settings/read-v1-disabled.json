@@ -1,0 +1,6 @@
+{
+  "Automation": [
+    { "Id": "0a11ce00-1234-5678-9abc-def012345600", "Enabled": false, "Name": "Plugged in", "Trigger": "AcConnected" },
+    { "Id": "0a11ce01-1234-5678-9abc-def012345601", "Enabled": false, "Name": "On battery", "Trigger": "AcDisconnected", "RefreshRate": -1 }
+  ]
+}

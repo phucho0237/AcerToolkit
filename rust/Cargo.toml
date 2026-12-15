@@ -1,0 +1,44 @@
+# Acer Toolkit in Rust, phase 1: the service (AcerToolkit.Service.exe) the WPF app talks to over \\.\pipe\AcerToolkit.
+# Build, check and test from this folder:
+#   cargo build --release
+#   cargo clippy --all-targets -- -D warnings
+#   cargo test
+# OpenSense's crates (GPL-3.0-or-later) come from its repository at one pinned commit, unchanged.
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.2.0"
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+authors = ["AcerToolkit contributors"]
+repository = "https://github.com/phucho0237/AcerToolkit"
+publish = false
+
+# Every dependency version lives here; member crates write `name.workspace = true`. The versions are OpenSense's at the
+# pinned commit, so both share one copy of each.
+[workspace.dependencies]
+# OpenSense 0.9.0 (https://github.com/archivesteak/opensense, commit fad760e, 2026-12-13).
+opensense-contract = { git = "https://github.com/archivesteak/opensense", rev = "fad760e4202696a56cba396c80ed17f0cf4076a6" }
+
+serde = { version = "1.0.230", features = ["derive"] }
+# Members in declaration order, as System.Text.Json writes them.
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+log = "0.4.35"
+windows = "0.101.0"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+missing_unsafe_on_extern = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "symbols"

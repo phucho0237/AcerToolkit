@@ -1,0 +1,31 @@
+{
+  "PowerMode": 7,
+  "PowerPlanForMode": { "Turbo": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "Quiet": "00000000-0000-0000-0000-000000000000" },
+  "Fans": {
+    "Mode": 99,
+    "CpuBoost": 150,
+    "GpuBoost": -5,
+    "CpuCurve": [ null, { "Temperature": 120, "Boost": 50 }, { "Temperature": 10, "Boost": -3 }, { "Temperature": 60, "Boost": 20 } ],
+    "GpuCurve": [ { "Temperature": 50, "Boost": 10 } ],
+    "AntiThrottleCpuTemperature": 200,
+    "AntiThrottleGpuTemperature": 10
+  },
+  "Keyboard": {
+    "ActivePreset": 9,
+    "Presets": [
+      { "Effect": 42, "Speed": 0, "Brightness": 300, "Direction": 7, "Color": "red", "ZoneColors": [ "#12345", "#abcdef", null ] },
+      null,
+      { "Effect": "wave", "Speed": 12, "Brightness": -1, "Direction": "left", "Color": "#00ff88", "ZoneColors": null }
+    ]
+  },
+  "GpuOverclock": { "Enabled": true, "Modes": { "Turbo": { "CoreMhz": 100, "MemoryMhz": 200 }, "Quiet": null }, "Limits": null },
+  "ModeKeyCycle": [ "Turbo", 3, "quiet", "Turbo" ],
+  "Automation": [
+    null,
+    { "Name": "Unknown trigger", "Trigger": 42 },
+    { "Name": "Keep me", "Trigger": "AppStarted", "Processes": [ "", "  ", "game.exe", null ], "PowerMode": 2, "FanMode": 9, "KeyboardPreset": 5, "RefreshRate": -2 },
+    { "Name": "Highest", "Trigger": 1, "KeyboardPreset": 4, "RefreshRate": 1000 }
+  ],
+  "SettingsVersion": 3,
+  "NotASetting": { "Kept": false }
+}

@@ -1,0 +1,54 @@
+{
+  "Notification": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "method": "TelemetryUpdated",
+      "params": [
+        {
+          "Sensors": {
+            "Time": "2026-12-15T10:33:40.4776119+07:00",
+            "CpuTemperature": 71.5,
+            "CpuTemperatureSource": "PawnIO",
+            "CpuThermalLimit": 100,
+            "CpuFanRpm": 3480,
+            "CpuUtilization": 23.456789012345,
+            "CpuClockMhz": 4123,
+            "CpuMaxClockMhz": 4500,
+            "SystemTemperature": 48,
+            "GpuTemperature": 0,
+            "GpuFanRpm": 3120,
+            "GpuPoweredOn": true,
+            "Gpu": {
+              "Name": "NVIDIA GeForce GTX 1650",
+              "Temperature": 63,
+              "CoreClockMhz": 1560,
+              "MaxCoreClockMhz": 2100,
+              "MemoryClockMhz": 4001,
+              "MaxMemoryClockMhz": 6001,
+              "Utilization": 87,
+              "PowerWatts": 41.25,
+              "PowerLimitWatts": 50,
+              "MemoryUsedMb": 1234,
+              "MemoryTotalMb": 4096
+            }
+          },
+          "PowerMode": "Performance",
+          "AntiThrottle": true,
+          "CpuBoost": 40,
+          "GpuBoost": 25,
+          "QuietLock": false,
+          "Failsafe": false,
+          "OnAc": true,
+          "AppliedGpuClocks": {
+            "CoreMhz": 105,
+            "MemoryMhz": 500
+          },
+          "GpuClocksUnsupported": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 35,
+      "method": "GetGpuProcessesAsync",
+      "params": []
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 35,
+      "result": [
+        {
+          "Pid": 4242,
+          "Name": "game.exe",
+          "MemoryMb": 1536
+        },
+        {
+          "Pid": 17,
+          "Name": "dwm.exe",
+          "MemoryMb": null
+        }
+      ]
+    }
+  }
+}

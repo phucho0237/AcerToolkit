@@ -6,9 +6,10 @@
 # owner, and they must belong to the administrators. Being able to add files to them is fine: drive roots allow that to
 # every user, and it moves nothing. A folder that doesn't exist yet is judged by what it would inherit when Setup makes it.
 #
-# Exit code: 0 when safe. Otherwise kind * 1000 + how many levels above the install folder the problem is (1 = its parent):
+# Exit code: 100 when safe, and only then, so that nothing else (PowerShell failing or blocked, a policy, an error here) can
+# pass for it. Otherwise kind * 1000 + how many levels above the install folder the problem is (1 = its parent):
 #   1 a link (junction or symbolic link) to another folder, 2 owned by a user, 3 users can move or change it.
-# Anything else means the check itself failed.
+# Anything else means the check itself failed, and Setup refuses the folder.
 param(
     [Parameter(Mandatory = $true)] [string] $Path
 )
@@ -64,4 +65,4 @@ for ($i = $above.Count - 1; $i -ge 0; $i--) {
         }
     }
 }
-exit 0
+exit 100

@@ -180,20 +180,53 @@ public static class Updater
     /// <summary>Passed to Setup: it starts the app again, as the signed-in user, once it has installed.</summary>
     public const string RelaunchSwitch = "/RELAUNCH=1";
 
+    /// <summary>Setup's exit code when it can't go on (Inno Setup's "Preparing to Install" failed): it refused the folder.</summary>
+    public const int SetupCannotProceed = 7;
+
+    /// <summary>Starts the line of Setup's log that says why it refused the install folder (RefusalMarker in AcerToolkit.iss).</summary>
+    public const string RefusalMarker = "Acer Toolkit Setup refused the folder: ";
+
+    /// <summary>Where <see cref="RunSetup"/> has Setup write its log: next to the downloaded Setup.exe.</summary>
+    public static string SetupLogPath(string setupPath) => Path.ChangeExtension(setupPath, ".log");
+
     /// <summary>
     /// Runs the new Setup.exe without questions, showing only its progress. It asks for administrator rights itself
     /// (one UAC prompt), closes this app through its own --quit step, keeps the folder and shortcuts chosen before, and
     /// starts the installed app again unelevated. Returns Setup's process: when it exits and this app is still running,
-    /// the update didn't happen (the prompt was declined, say).
+    /// the update didn't happen (the prompt was declined, say, or Setup refused the folder: see
+    /// <see cref="ReadSetupRefusal"/>). Setup logs to <see cref="SetupLogPath"/>.
     /// </summary>
     public static Process RunSetup(string setupPath)
     {
         Log.Write($"Update: running {Path.GetFileName(setupPath)}");
-        return Process.Start(new ProcessStartInfo(setupPath, $"/SILENT /SUPPRESSMSGBOXES /NORESTART {RelaunchSwitch}")
+        return Process.Start(new ProcessStartInfo(setupPath, $"/SILENT /SUPPRESSMSGBOXES /NORESTART {RelaunchSwitch} /LOG=\"{SetupLogPath(setupPath)}\"")
         {
             UseShellExecute = true,
             WorkingDirectory = Path.GetDirectoryName(setupPath),
         }) ?? throw new InvalidOperationException("Setup didn't start.");
+    }
+
+    /// <summary>
+    /// Why Setup refused the install folder, from the <see cref="RefusalMarker"/> line of its log; null when the log has
+    /// none (or can't be read). Setup shows the reason in a message box, which an update run by this app suppresses.
+    /// </summary>
+    public static string? ReadSetupRefusal(string logPath)
+    {
+        try
+        {
+            string? reason = null;
+            foreach (var line in File.ReadLines(logPath))
+            {
+                var at = line.IndexOf(RefusalMarker, StringComparison.Ordinal);
+                if (at >= 0)
+                    reason = line[(at + RefusalMarker.Length)..].Trim();
+            }
+            return string.IsNullOrEmpty(reason) ? null : reason;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

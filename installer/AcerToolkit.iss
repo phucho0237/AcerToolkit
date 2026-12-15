@@ -107,6 +107,11 @@ Filename: "{app}\AcerToolkit.exe"; Parameters: "--uninstall"; Flags: runhidden w
 [Code]
 const
   UninstallKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall';
+  { check-install-folder.ps1's exit code for "safe"; anything else refuses the folder. }
+  FolderCheckSafe = 100;
+  { Starts the line of Setup's log (/LOG) that says why it refused the folder: the app's updater reads it
+    (Updater.RefusalMarker). }
+  RefusalMarker = 'Acer Toolkit Setup refused the folder: ';
   FileAttributeReparsePoint = $400;
   { Setup.exe up to 1.0.2-beta.2 was a WiX bundle around an MSI. }
   OldBundleUpgradeCode = '{6F8673C9-402C-4E09-B9D2-2BA30D2EDE7B}';
@@ -242,26 +247,35 @@ var
   Code: Integer;
 begin
   Result := '';
-  ExtractTemporaryFile('check-install-folder.ps1');
-  Script := ExpandConstant('{tmp}\check-install-folder.ps1');
-  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-      '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -Path "' + RemoveBackslashUnlessRoot(Dir) + '"',
-      '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  { Not skipped when it can't run: PowerShell missing or blocked (policy, AppLocker), the script failing or answering
+    anything but FolderCheckSafe all refuse the folder. Program Files never gets here. }
+  Code := -1;
+  try
+    ExtractTemporaryFile('check-install-folder.ps1');
+    Script := ExpandConstant('{tmp}\check-install-folder.ps1');
+    if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+        '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -Path "' + RemoveBackslashUnlessRoot(Dir) + '"',
+        '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      Code := -1;
+  except
+    Log('The folder check could not start: ' + GetExceptionMessage);
     Code := -1;
+  end;
   Log('Checking the folders above ' + Dir + ': ' + IntToStr(Code));
-  if Code = 0 then
+  if Code = FolderCheckSafe then
     Exit;
   Folder := FolderAbove(Dir, Code mod 1000);
   Advice := ' Acer Toolkit''s service runs as SYSTEM, so its folder must be somewhere only administrators can change.'
     + ' Choose a folder in Program Files, or a new folder directly on a drive, such as D:\Acer Toolkit.';
-  case Code div 1000 of
-    1: Result := Folder + ' is a link to another folder.' + Advice;
-    2: Result := Folder + ' belongs to a user account, not to the administrators.' + Advice;
-    3: Result := 'Users other than administrators can rename or delete ' + Folder + ', delete what is in it, or change its permissions.' + Advice;
+  if (Code >= 1001) and (Code <= 3999) and (Code mod 1000 <> 0) and (Code div 1000 = 1) then
+    Result := Folder + ' is a link to another folder.' + Advice
+  else if (Code >= 1001) and (Code <= 3999) and (Code mod 1000 <> 0) and (Code div 1000 = 2) then
+    Result := Folder + ' belongs to a user account, not to the administrators.' + Advice
+  else if (Code >= 1001) and (Code <= 3999) and (Code mod 1000 <> 0) and (Code div 1000 = 3) then
+    Result := 'Users other than administrators can rename or delete ' + Folder + ', delete what is in it, or change its permissions.' + Advice
   else
-    Result := 'Setup could not check the permissions of the folders above ' + Dir + ' (' + IntToStr(Code) + ').'
-      + ' Choose a folder in Program Files.';
-  end;
+    Result := 'Setup could not check who can change the folders above ' + Dir + ': PowerShell did not run the check ('
+      + IntToStr(Code) + '). Outside Program Files that check is needed. Choose a folder in Program Files.';
 end;
 
 { Why Dir can't take Acer Toolkit, or '' when it can. Outside Program Files Setup limits the folder to administrators
@@ -336,7 +350,11 @@ begin
   begin
     Result := SecureFolder(ExpandConstant('{app}'));
     if Result <> '' then
+    begin
+      { Setup then exits with code 7; an update run by the app (/SILENT /SUPPRESSMSGBOXES /LOG=...) shows this line. }
+      Log(RefusalMarker + Result);
       Exit;
+    end;
   end;
   Result := '';
   { Closes the running app and stops the service, so their exes can be replaced. A service installed by 1.0.2-beta.2

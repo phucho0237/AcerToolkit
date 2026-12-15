@@ -140,7 +140,14 @@ public sealed class UpdateService
                 using var setup = Updater.RunSetup(file);
                 await setup.WaitForExitAsync();
                 Log.Write($"Update: Setup exited with {setup.ExitCode} before closing the app");
-                Error = "Setup didn't install the update. Was its administrator prompt declined?";
+                // Setup refuses a folder outside Program Files that other users could change: it can't be fixed silently.
+                var refusal = setup.ExitCode == Updater.SetupCannotProceed ? Updater.ReadSetupRefusal(Updater.SetupLogPath(file)) : null;
+                if (refusal is not null)
+                    Log.Write($"Update: Setup refused the folder: {refusal}");
+                Error = refusal is not null
+                    ? $"Setup didn't update Acer Toolkit, because of where it is installed. {refusal} To update, uninstall Acer Toolkit "
+                      + "(keep its settings when asked), then run the new Setup.exe yourself and choose another folder."
+                    : "Setup didn't install the update. Was its administrator prompt declined?";
                 Progress = null;
                 _busy = false;
                 Changed?.Invoke();

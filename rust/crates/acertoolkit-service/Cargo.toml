@@ -1,0 +1,34 @@
+[package]
+name = "acertoolkit-service"
+description = "AcerToolkit.Service.exe: the Acer Toolkit service, which Windows starts at boot; it owns the hardware and serves the app over the pipe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Setup installs the exe as AcerToolkit.Service.exe (a target name can't have a dot).
+[[bin]]
+name = "acertoolkit-service"
+path = "src/main.rs"
+
+[dependencies]
+acertoolkit-contract = { path = "../acertoolkit-contract" }
+acertoolkit-engine = { path = "../acertoolkit-engine" }
+
+[dependencies.windows]
+workspace = true
+features = [
+  "Win32_Foundation",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Services",
+  "Win32_System_StationsAndDesktops",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[lints]
+workspace = true

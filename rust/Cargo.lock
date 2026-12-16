@@ -24,6 +24,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "acertoolkit-service"
+version = "1.2.0"
+dependencies = [
+ "acertoolkit-contract",
+ "acertoolkit-engine",
+ "windows",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

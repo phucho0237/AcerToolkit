@@ -194,11 +194,16 @@ Kept current after every step, so the work can be picked up again from here.
 - [x] f. The rest of the hardware: `boot_logo` (`image` with `BootLogoRulesTests` ported whole, `store` for
   `\EFI\OEM` on the EFI system partition, `screen` for the internal panel's resolution), `power` (plans, the power
   mode slider, the power source), `process_watcher` and `machine_info`.
-- [ ] g. Engine
+- [x] g. Engine: `engine` (C#'s `ToolkitEngine`, with the automation) implements the contract's `ToolkitService`.
+  Windows is reached through a `Platform` trait (`engine::Windows`), so `tests/engine.rs` runs the whole engine on
+  the fake AN515-57: first start, later start (keyboard sent at once), no firmware, access denied, power mode with the
+  slider and plans, the Mode key, the firmware switching the mode back, the rules (start-up, adapter, processes,
+  refresh rate, action order), waking (mode at once, keyboard later), reconnecting, the boot logo, every firmware
+  call, settings and the stop (fans back to Auto once, before anything else). `ReconnectTests` are ported whole.
 - [ ] h. Service, RAM line, Setup switch
 - [ ] i. Tester
 
-**Next:** step g.
+**Next:** step h.
 
 **Open questions:** none yet.
 
@@ -284,3 +289,18 @@ unless it says so.
   are. As in C#, a refused subscription is logged as `Process watcher could not start: ...` and not tried again.
 - The power mode slider's calls (`PowerGetEffectiveOverlayScheme`, `PowerSetActiveOverlayScheme`) aren't in Windows'
   headers, so they are looked up in `powrprof.dll` by name, as C#'s `LibraryImport` does.
+
+### g. Engine
+
+- **Threads.** Work C# starts with `Task.Run` (the start-up and adapter rules, the delayed power mode check, the Mode
+  key, the steps after waking) runs on a thread of its own. In C# the adapter rules start on the control loop and their
+  first firmware call runs there at once; here every rule action goes through the loop's queue. The order is the same.
+- **After the stop**, calls answer at once: reads give nothing, changes give false, and the settings calls give the
+  error "The engine has stopped". In C# they would wait for ever.
+- **A start that fails before the sensors exist** (the probe throws) doesn't tick. C# logs `Control loop: a tick
+  failed` every second then (a NullReferenceException).
+- **The start's error text**, when sending the settings at start fails: the firmware error's message. C# shows it
+  wrapped: `One or more errors occurred. (...)`.
+- **A panic** in work on the control loop is logged and the loop goes on.
+- **The sensors** are closed by the control loop as it ends, rather than by the stop after it.
+- **Settings compared on a change** (fans, rules, GPU overclock) by value, where C# compares their JSON. Same result.

@@ -7,6 +7,7 @@
 
 pub mod boot_logo;
 pub mod com;
+pub mod engine;
 pub mod fan_controller;
 pub mod hardware;
 pub mod keyboard_controller;

@@ -176,7 +176,9 @@ Kept current after every step, so the work can be picked up again from here.
 
 - [x] a. Contract. The settings fixtures include the old file without a rule list (`read-v1-no-rules`) and one with a
   null rule (`read-v1-null-rule`), recorded from the C# code.
-- [ ] b. Foundations
+- [x] b. Foundations: `acertoolkit-engine` with `log`, `paths`, `settings_store` (the store and the folder check),
+  `com` (COM and WMI values as C# reads them) and `hardware::wmi` (the transport), with `hardware::fake` for tests.
+  The folder check can't be run fully unelevated: the tests check what they can (trust, moving a folder aside).
 - [ ] c. Firmware, and the probe
 - [ ] d. Fans and keyboard
 - [ ] e. Sensors
@@ -185,7 +187,7 @@ Kept current after every step, so the work can be picked up again from here.
 - [ ] h. Service, RAM line, Setup switch
 - [ ] i. Tester
 
-**Next:** step b.
+**Next:** step c.
 
 **Open questions:** none yet.
 
@@ -209,8 +211,8 @@ The fixtures cover:
 - `wire/` (77): every method (with a full answer, and where it can be null, with null), the 5 events, the errors for an
   unknown method and for bad, missing and extra arguments, and `.populated` versions of the snapshot, settings,
   telemetry and a rule, with every member that can be null set.
-- `settings/` (20): the file the service writes (defaults, full and populated), and what `LoadFixes` makes of old,
-  odd, null, long, empty and duplicate-member files.
+- `settings/` (24): the file the service writes (defaults, full and populated), and what `LoadFixes` makes of old,
+  odd, null, long, empty and duplicate-member files, and a version 1 file without a rule list.
 - `pipe/` (1): the pipe's owner and access rules.
 
 The Rust tests (`tests/contract.rs`, `settings.rs` and `pipe.rs`) check the following:
@@ -222,8 +224,23 @@ The Rust tests (`tests/contract.rs`, `settings.rs` and `pipe.rs`) check the foll
 - Settings files are written byte for byte.
 - A real pipe server answers a client and refuses a second server with the same name.
 
-### Deliberate differences from the C# service
+## Differences from the C# service
+
+Every place where the Rust service does something the C# one doesn't, step by step. None changes what the app sees
+unless it says so.
+
+### a. Contract
 
 - Error messages for bad arguments start as StreamJsonRpc's do, but leave out its `data` member (a .NET stack trace).
   The app shows only that a call failed.
 - A null in `PowerPlanForMode` is dropped. System.Text.Json can't read it, so the C# service refuses the file.
+
+### b. Foundations
+
+- **Log lines for errors** are `{message}: {type}: {text}` as in C#, with C#'s type names (`AcerWmiException`,
+  `IOException`, `JsonException`...), but the text is Windows' or serde's (`Access is denied. (os error 5)`, `expected
+  value at line 1 column 3`), not .NET's.
+- **WMI errors** are named as .NET's `ManagementStatus` names them for the common ones (`InvalidMethod`,
+  `ProviderFailure`...); a rare one is written as its number, as .NET writes a status it has no name for.
+- **Until the log is started**, lines are kept in memory: tests never write to a real log. The service and the probe
+  start it first thing.

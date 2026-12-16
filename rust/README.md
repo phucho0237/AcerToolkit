@@ -19,6 +19,17 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+The service and the probe, for Setup and testers:
+
+```sh
+cargo build --release --locked
+```
+
+They are `target\release\acertoolkit-service.exe` (Setup installs it as `AcerToolkit.Service.exe`) and
+`target\release\acertoolkit-probe.exe`. CI uploads both as the `rust-service` artifact. The version the snapshot and
+the log show comes from the `ACERTOOLKIT_VERSION` environment variable when it is set at build time, and is the
+workspace's version otherwise.
+
 The linker needs the x64 static C runtime (`libcmt.lib`, from MSVC's "C++ x64/x86 build tools"). On a PC where the
 newest Visual Studio has only the OneCore libraries, run cargo from that Visual Studio version's **x64 Native Tools
 Command Prompt**, or from one that has them.
@@ -200,10 +211,14 @@ Kept current after every step, so the work can be picked up again from here.
   slider and plans, the Mode key, the firmware switching the mode back, the rules (start-up, adapter, processes,
   refresh rate, action order), waking (mode at once, keyboard later), reconnecting, the boot logo, every firmware
   call, settings and the stop (fans back to Auto once, before anything else). `ReconnectTests` are ported whole.
-- [ ] h. Service, RAM line, Setup switch
+- [x] h. Service, RAM line, Setup switch: `acertoolkit-service` (C#'s `ServiceHost`: the folder check, the log in
+  ProgramData, the pipe served at once, the engine started off the Service Control Manager's thread, power events,
+  the stop). Both services log `Memory: commit N MB, working set M MB` 5 minutes after they start. Setup takes
+  `/DService=rust` (and `/DRustDir=`); the C# service stays the default. The release exe is about 1.6 MB, against
+  about 60 MB for the C# one.
 - [ ] i. Tester
 
-**Next:** step h.
+**Next:** step i, the tester.
 
 **Open questions:** none yet.
 
@@ -304,3 +319,14 @@ unless it says so.
 - **A panic** in work on the control loop is logged and the loop goes on.
 - **The sensors** are closed by the control loop as it ends, rather than by the stop after it.
 - **Settings compared on a change** (fans, rules, GPU overclock) by value, where C# compares their JSON. Same result.
+
+### h. Service
+
+- **PRESHUTDOWN** is accepted too, as planned. At power-off Windows sends it before SHUTDOWN, so the stop starts
+  earlier and has more time. The log says `Service: stopping (preshutdown)` then.
+- **The additional time** asked for at the stop is the stop-pending wait hint (15 s), as `RequestAdditionalTime`
+  sets it.
+- **The pipe** stops being served before the engine stops (C# cancels it at the same point and waits for it after).
+- **The exe** has no icon and no version resource (Windows' file properties show none). The version in the
+  "Service: started" line is the workspace's (or `ACERTOOLKIT_VERSION`), written as C# writes an assembly version
+  (`1.2.0.0`).

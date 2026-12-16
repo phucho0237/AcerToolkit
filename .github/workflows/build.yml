@@ -95,3 +95,14 @@ jobs:
 
       - name: Tests
         run: cargo test --locked
+
+      # The Rust service and the read-only probe, for testers (Setup takes the service with /DService=rust).
+      - name: Release build
+        run: cargo build --release --locked
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-service
+          path: |
+            rust/target/release/acertoolkit-service.exe
+            rust/target/release/acertoolkit-probe.exe

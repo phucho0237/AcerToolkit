@@ -6,6 +6,10 @@
 ;   iscc installer\AcerToolkit.iss /DVersion=1.2.3
 ; It writes installer\bin\AcerToolkit-Setup.exe. /DAppDir=<folder> takes the two exes from another folder.
 ;
+; /DService=rust installs the Rust service instead of the C# one (still being tested; C# stays the default). Build it
+; first with "cargo build --release" in rust\; /DRustDir=<folder> takes it from another folder. It is installed as
+; AcerToolkit.Service.exe, with the same name, folders and pipe, so either service replaces the other.
+;
 ; Pages: licence, folder (first install only; updates keep the folder), shortcuts (Start menu on, desktop off), ready,
 ; progress, and "Run Acer Toolkit now" at the end. Silent installs (the updater runs /SILENT) keep the folder and
 ; shortcuts chosen last time. The updater finds the folder through this installer's entry in Settings > Apps.
@@ -18,6 +22,15 @@
 #endif
 #ifndef AppDir
   #define AppDir "..\out\portable"
+#endif
+#ifndef Service
+  #define Service "csharp"
+#endif
+#if Service != "csharp" && Service != "rust"
+  #error Service must be csharp or rust
+#endif
+#ifndef RustDir
+  #define RustDir "..\rust\target\release"
 #endif
 ; Windows file versions are numbers only: 1.2.3-beta.1 is 1.2.3.
 #if Pos("-", Version) > 0
@@ -77,7 +90,11 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 [Files]
 Source: "{#AppDir}\AcerToolkit.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; The service, which drives the hardware: installed and started by [Run] below.
+#if Service == "rust"
+Source: "{#RustDir}\acertoolkit-service.exe"; DestDir: "{app}"; DestName: "AcerToolkit.Service.exe"; Flags: ignoreversion
+#else
 Source: "{#AppDir}\AcerToolkit.Service.exe"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 ; Checks the folders above an install folder outside Program Files (see AncestorProblem); not installed.

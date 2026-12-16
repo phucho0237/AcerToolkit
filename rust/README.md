@@ -187,13 +187,16 @@ Kept current after every step, so the work can be picked up again from here.
 - [x] d. Fans and keyboard: `fan_controller` (with `CurveFollower`; `FanControllerTests` and `CurveFollowerTests`
   ported whole, plus C#'s rounding of halves to even) and `keyboard_controller` (send order, read-back, comparing),
   tested against the fake AN515-57.
-- [ ] e. Sensors
+- [x] e. Sensors: `sensors` (`SensorService`, with `pdh` and `gpu_power_state`), `nvml` (with the GPU clocks),
+  `pawnio` (with the Intel package sensor; the IntelMSR module is embedded from the C# project's copy) and `native`
+  (DLLs loaded at run time). Tested with the fake AN515-57 and fake CPU registers; PDH, the GPU's power state and the
+  process list are read for real.
 - [ ] f. The rest of the hardware
 - [ ] g. Engine
 - [ ] h. Service, RAM line, Setup switch
 - [ ] i. Tester
 
-**Next:** step e.
+**Next:** step f.
 
 **Open questions:** none yet.
 
@@ -265,3 +268,10 @@ unless it says so.
 
 - No difference in behaviour. The fan and keyboard controllers take the device with each call instead of holding it,
   and have no lock of their own: the engine's control loop owns them and runs one thing at a time.
+
+### e. Sensors
+
+- **GPU process names** come from Windows' process list (Toolhelp), which has the same image names .NET's
+  `Process.ProcessName` reads; a process gone by then shows as `PID n`, as in C#.
+- The sensor service is split in two: the part the control loop owns (PawnIO, the counters) and a handle other threads
+  use (the history, the GPU's processes and clocks), behind locks as C#'s one lock. Nothing changes for the app.

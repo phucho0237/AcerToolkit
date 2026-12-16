@@ -3,7 +3,10 @@
 use std::path::PathBuf;
 
 use windows::Win32::System::Com::CoTaskMemFree;
-use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, FOLDERID_ProgramData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+use windows::Win32::UI::Shell::{
+    FOLDERID_LocalAppData, FOLDERID_ProgramData, FOLDERID_ProgramFiles, FOLDERID_System, KF_FLAG_DEFAULT,
+    SHGetKnownFolderPath,
+};
 use windows::core::GUID;
 
 fn known_folder(id: &GUID, fallback: &str) -> PathBuf {
@@ -36,6 +39,16 @@ pub fn user_directory() -> PathBuf {
 /// `%ProgramData%\AcerToolkit`: the service's settings and log.
 pub fn machine_directory() -> PathBuf {
     known_folder(&FOLDERID_ProgramData, r"C:\ProgramData").join("AcerToolkit")
+}
+
+/// `C:\Program Files` (C#'s `SpecialFolder.ProgramFiles` in a 64-bit process).
+pub fn program_files() -> PathBuf {
+    known_folder(&FOLDERID_ProgramFiles, r"C:\Program Files")
+}
+
+/// `C:\Windows\System32` (C#'s `Environment.SystemDirectory`).
+pub fn system_directory() -> PathBuf {
+    known_folder(&FOLDERID_System, r"C:\Windows\System32")
 }
 
 /// The service's settings file.

@@ -6,7 +6,9 @@
 //! so in their header (GPL-3.0-or-later).
 
 pub mod com;
+pub mod fan_controller;
 pub mod hardware;
+pub mod keyboard_controller;
 pub mod log;
 pub mod paths;
 pub mod settings_store;

@@ -184,14 +184,16 @@ Kept current after every step, so the work can be picked up again from here.
   `acertoolkit-probe.exe` (built with `cargo build --release --bin acertoolkit-probe`; its manifest asks for
   administrator rights). The probe's "Capabilities:" text is checked byte for byte against fixtures recorded from the
   C# probe (`capabilities/`).
-- [ ] d. Fans and keyboard
+- [x] d. Fans and keyboard: `fan_controller` (with `CurveFollower`; `FanControllerTests` and `CurveFollowerTests`
+  ported whole, plus C#'s rounding of halves to even) and `keyboard_controller` (send order, read-back, comparing),
+  tested against the fake AN515-57.
 - [ ] e. Sensors
 - [ ] f. The rest of the hardware
 - [ ] g. Engine
 - [ ] h. Service, RAM line, Setup switch
 - [ ] i. Tester
 
-**Next:** step d.
+**Next:** step e.
 
 **Open questions:** none yet.
 
@@ -258,3 +260,8 @@ unless it says so.
   `ManagementEventWatcher`'s callbacks). The same events arrive; stopping takes up to a quarter of a second.
 - **`acertoolkit-probe.exe`** is new: C# has no read-only probe. It prints the same "Capabilities:" text as the C#
   log, then the power mode, the fans and the sensors, and saves it as `acertoolkit-probe.txt` next to itself.
+
+### d. Fans and keyboard
+
+- No difference in behaviour. The fan and keyboard controllers take the device with each call instead of holding it,
+  and have no lock of their own: the engine's control loop owns them and runs one thing at a time.

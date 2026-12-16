@@ -54,6 +54,33 @@ public sealed partial class WireFixtureTests
         Check(Path.Combine(FixtureRoot, "pipe"), new Dictionary<string, string> { ["security.sddl"] = sddl + "\n" });
     }
 
+    /// <summary>
+    /// The capabilities probe as the C# service logs it ("Capabilities:"), against the tests' fake firmware taking every
+    /// call and refusing most. The SMBIOS line is this PC's, so it is left out.
+    /// </summary>
+    [Fact]
+    public void The_capabilities_fixtures_are_what_the_CSharp_probe_logs()
+    {
+        TestLog.Use();
+        var files = new Dictionary<string, string>();
+        foreach (var (name, refused) in new (string Name, string[] Refused)[]
+        {
+            ("taking", []),
+            ("refusing", ["GetGamingSysInfo", "GetGamingMiscSetting", "GetFunction", "GetGamingProfile"]),
+        })
+        {
+            var transport = new FakeTransport();
+            transport.Refused.UnionWith(refused);
+            var caps = DeviceCapabilities.Probe(new AcerDevice(transport));
+            files[name + ".txt"] = SmbiosLine().Replace(caps.Diagnostics, "SMBIOS (this PC's)");
+            files[name + ".json"] = JsonSerializer.Serialize(caps with { Diagnostics = "" }, Pretty) + "\n";
+        }
+        Check(Path.Combine(FixtureRoot, "capabilities"), files);
+    }
+
+    [GeneratedRegex("SMBIOS gaming interface [^\r\n]*")]
+    private static partial Regex SmbiosLine();
+
     // --- the pipe ---------------------------------------------------------------------------
 
     /// <summary>

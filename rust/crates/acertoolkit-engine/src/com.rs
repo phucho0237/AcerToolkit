@@ -99,6 +99,19 @@ pub fn query(services: &IWbemServices, wql: &str) -> windows::core::Result<Objec
     Ok(Objects(enumerator))
 }
 
+/// Subscribes to an event query (`ManagementEventWatcher`): take the events with [`next_event`].
+pub fn notification_query(services: &IWbemServices, wql: &str) -> windows::core::Result<IEnumWbemClassObject> {
+    // SAFETY: a COM call with BSTRs that outlive it.
+    unsafe {
+        services.ExecNotificationQuery(
+            &BSTR::from("WQL"),
+            &BSTR::from(wql),
+            WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
+            None,
+        )
+    }
+}
+
 /// A query's results. An error (a missing class, WMI gone) can come with any of them.
 pub struct Objects(IEnumWbemClassObject);
 

@@ -1,0 +1,19 @@
+GetGamingSysInfo(0x00) = 0x1
+=> sensors: 
+GetGamingFanBehavior(CPU) = 0x0
+APGeAction CoolBoost = 0x1
+misc SupportedOperatingModes = 0x1, OperatingMode = 0x1
+misc GpuModeSupport = 0x1, GpuMode = 0x1
+GetGamingKBBacklight = error
+GetGamingRgbKb(1) = 0x0
+APGeAction backlight timeout (0x84) = 0x1
+GetGamingProfile = 0x1
+BatteryControl status = error
+APGeAction USB charging = 0x1
+GetGamingSysInfo(0x02) = 0x1
+misc BootAnimation = 0x1
+misc CustomBootLogo = 0x1
+SMBIOS (this PC's)
+=> fans=False coolBoost=False modes=[] gpuSwitch=False
+=> rgb=True autoOff=False winKey=False overdrive=False
+=> chargeLimit=False calibration=False usbCharging=False bootAnimation=False customBootLogo record=False switch=False

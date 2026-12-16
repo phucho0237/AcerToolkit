@@ -179,7 +179,11 @@ Kept current after every step, so the work can be picked up again from here.
 - [x] b. Foundations: `acertoolkit-engine` with `log`, `paths`, `settings_store` (the store and the folder check),
   `com` (COM and WMI values as C# reads them) and `hardware::wmi` (the transport), with `hardware::fake` for tests.
   The folder check can't be run fully unelevated: the tests check what they can (trust, moving a folder aside).
-- [ ] c. Firmware, and the probe
+- [x] c. Firmware, and the probe: `hardware::{acer_protocol, keyboard_protocol, battery_protocol, acer_device,
+  capabilities, smbios, firmware_events}`, a fake AN515-57 with state (`hardware::an515`) and the read-only
+  `acertoolkit-probe.exe` (built with `cargo build --release --bin acertoolkit-probe`; its manifest asks for
+  administrator rights). The probe's "Capabilities:" text is checked byte for byte against fixtures recorded from the
+  C# probe (`capabilities/`).
 - [ ] d. Fans and keyboard
 - [ ] e. Sensors
 - [ ] f. The rest of the hardware
@@ -187,7 +191,7 @@ Kept current after every step, so the work can be picked up again from here.
 - [ ] h. Service, RAM line, Setup switch
 - [ ] i. Tester
 
-**Next:** step c.
+**Next:** step d.
 
 **Open questions:** none yet.
 
@@ -214,6 +218,9 @@ The fixtures cover:
 - `settings/` (24): the file the service writes (defaults, full and populated), and what `LoadFixes` makes of old,
   odd, null, long, empty and duplicate-member files, and a version 1 file without a rule list.
 - `pipe/` (1): the pipe's owner and access rules.
+- `capabilities/` (4): the C# probe's "Capabilities:" text and result against the C# tests' fake firmware, taking
+  every call and refusing most. The SMBIOS line is this PC's, so it is left out; the engine's `tests/firmware.rs`
+  compares the Rust probe with them.
 
 The Rust tests (`tests/contract.rs`, `settings.rs` and `pipe.rs`) check the following:
 
@@ -242,5 +249,12 @@ unless it says so.
   value at line 1 column 3`), not .NET's.
 - **WMI errors** are named as .NET's `ManagementStatus` names them for the common ones (`InvalidMethod`,
   `ProviderFailure`...); a rare one is written as its number, as .NET writes a status it has no name for.
-- **Until the log is started**, lines are kept in memory: tests never write to a real log. The service and the probe
-  start it first thing.
+- **Until the log is started**, lines are kept in memory: tests never write to a real log. The service starts it first
+  thing. The probe doesn't log: it writes its own text file.
+
+### c. Firmware
+
+- **Firmware events** are waited for on a thread of their own, with WMI's semi-synchronous calls (C# uses
+  `ManagementEventWatcher`'s callbacks). The same events arrive; stopping takes up to a quarter of a second.
+- **`acertoolkit-probe.exe`** is new: C# has no read-only probe. It prints the same "Capabilities:" text as the C#
+  log, then the power mode, the fans and the sensors, and saves it as `acertoolkit-probe.txt` next to itself.

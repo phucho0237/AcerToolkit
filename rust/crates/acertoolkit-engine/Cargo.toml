@@ -9,6 +9,13 @@ authors.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+# Read-only firmware probe for testers; its manifest asks for administrator rights, so its (empty) test harness can't
+# run unelevated.
+[[bin]]
+name = "acertoolkit-probe"
+test = false
+doctest = false
+
 [dependencies]
 acertoolkit-contract = { path = "../acertoolkit-contract" }
 serde.workspace = true

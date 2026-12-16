@@ -109,23 +109,47 @@ Each module's tests start as a port of the C# xUnit tests for it, then grow:
   twice keeps its last value). Damaged files are kept as `.broken`. The folder is made safe before anything else, and
   the service doesn't run if it can't be.
 - **Log:** `log.txt` in the same folder, `yyyy-MM-dd HH:mm:ss.fff  message`, rolling to `.old` above 2 MB.
+- **The Mode key** (`FirmwareEvents`): the firmware's `APGeEvent` `07 04` or `07 05` cycles the power mode through
+  `ModeKeyCycle` (the modes this laptop has; all of them if none is left) when `ModeKeyCyclesPowerMode` is on. When WMI
+  ends the subscription, it is made again 5 s later. Every event is logged as `Firmware event: {kind} {hex}`.
+- **Automation:** rules run at start (Startup, then Plugged in or On battery once the power source is known), on waking,
+  when the adapter comes or goes, and when a listed app starts or ends (`Win32_ProcessStartTrace` and `StopTrace`,
+  watched only while an enabled rule needs them). A rule's actions run in this order: power mode, fan mode, CoolBoost,
+  keyboard preset, LCD overdrive, charge limit, refresh rate, power plan. The refresh rate isn't set by the service: it
+  sends `SessionActionRequested` to the app, which owns the screen. "Run now" checks the rule first, as settings are.
+- **GPU clock offsets for each power mode:** every tick while the GPU is awake, the offsets for the power mode in force
+  go to the driver, clamped to its limits. Offsets the driver refused aren't sent again until the wanted ones or the
+  settings change. With the overclock off, nothing is touched unless Acer Toolkit set offsets before, which go back to
+  0. They go back to 0 when the service stops, and are sent again after waking.
+- **Power source:** `GetSystemPowerStatus` every tick (Windows' event can come before the plug state changes, issue
+  #1), and on `PBT_APMPOWERSTATUSCHANGE`. A change runs the Plugged in or On battery rules.
+- **SyncWindowsPowerMode:** when on, each power mode the service sets moves Windows' power mode slider (Quiet: best
+  power efficiency; Balanced: balanced; Performance and Turbo: best performance). `PowerPlanForMode` then turns on the
+  power plan chosen for the mode, if any.
+- **The settings folder check:** before the log or the settings are touched, `C:\ProgramData\AcerToolkit` is checked:
+  a file, a link, or a folder not owned by SYSTEM or Administrators is moved aside; the folder gets its own permissions
+  (SYSTEM and Administrators full control, Users read); links and files others own inside it are deleted. If it still
+  can't be trusted, the service exits with 1 and the Service Control Manager starts it again.
 
 ### Order
 
-1. **Contract** (done): types, JSON-RPC, framing, pipe, settings rules, 98 fixtures.
-2. **Foundations:** log, settings store and folder check, then the WMI transport with a fake for tests.
-3. **Firmware:** the protocols, `AcerDevice`, capabilities, firmware events.
-4. **Fans and keyboard:** the fan controller and curve follower, then the keyboard controller (spec:
-   `FanControllerTests`, `CurveFollowerTests`).
-5. **Sensors:** PDH, GPU power state, NVML and GPU clocks, PawnIO.
-6. **The rest of the hardware:** boot logo (spec: `BootLogoRulesTests`), power plans and source, process watcher,
-   machine info.
-7. **Engine:** `ToolkitEngine` with automation (spec: `ReconnectTests`, shutdown, keyboard timing, every method with
-   fake firmware).
-8. **Service:** the exe, the RAM log line in both services, and Setup's build switch.
-9. **Tester:** both services on the AN515-57, following `TESTING.md`, with RAM compared.
+The steps are lettered as in PR #3.
+
+- a. **Contract** (done): types, JSON-RPC, framing, pipe, settings rules, the fixtures.
+- b. **Foundations:** log, settings store and folder check, then the WMI transport with a fake for tests.
+- c. **Firmware:** the protocols, `AcerDevice`, capabilities, firmware events; then `acertoolkit-probe.exe`.
+- d. **Fans and keyboard:** the fan controller and curve follower, then the keyboard controller (spec:
+  `FanControllerTests`, `CurveFollowerTests`).
+- e. **Sensors:** PDH, GPU power state, NVML and GPU clocks, PawnIO.
+- f. **The rest of the hardware:** boot logo (spec: `BootLogoRulesTests`), power plans and source, process watcher,
+  machine info.
+- g. **Engine:** `ToolkitEngine` with automation (spec: `ReconnectTests`, shutdown, keyboard timing, every method with
+  fake firmware).
+- h. **Service:** the exe, the RAM log line in both services, and Setup's build switch.
+- i. **Tester:** the probe, then both services on the AN515-57, following `TESTING.md`, with RAM compared.
 
 Each step is a few small commits, each with fmt, clippy `-D warnings`, all tests and the .NET build at 0 warnings.
+Steps b to h are done one after the other without waiting for the tester, who tests once at the end (step i).
 
 ### Setup
 
@@ -146,7 +170,26 @@ the files stay the same, so either service can replace the other.
   of normal use. They do this with each service on the same laptop, with the same settings.
 - Each service is installed from its own Setup build. The two logs are compared.
 
-## Step 1: how the contract is proved
+## Progress
+
+Kept current after every step, so the work can be picked up again from here.
+
+- [x] a. Contract. The settings fixtures include the old file without a rule list (`read-v1-no-rules`) and one with a
+  null rule (`read-v1-null-rule`), recorded from the C# code.
+- [ ] b. Foundations
+- [ ] c. Firmware, and the probe
+- [ ] d. Fans and keyboard
+- [ ] e. Sensors
+- [ ] f. The rest of the hardware
+- [ ] g. Engine
+- [ ] h. Service, RAM line, Setup switch
+- [ ] i. Tester
+
+**Next:** step b.
+
+**Open questions:** none yet.
+
+## Step a: how the contract is proved
 
 The fixtures in `crates/acertoolkit-contract/tests/fixtures` are recorded from the C# service's own code: its
 `ToolkitPipe.CreateRpc`, `MessageSizeLimitStream` and `AddLocalRpcTarget`, called through the app's own proxy

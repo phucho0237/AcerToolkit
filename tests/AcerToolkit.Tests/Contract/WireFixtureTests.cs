@@ -506,6 +506,23 @@ public sealed partial class WireFixtureTests
           "SettingsVersion": 3
         }
         """),
+        // A version 1 file with no rule list: LoadFixes threw on it, and the service didn't start (fixed in c941232).
+        ("v1-no-rules", """
+        {
+          "SettingsVersion": 1,
+          "Automation": null
+        }
+        """),
+        // A version 1 file with a null rule: dropped, and the rest migrated.
+        ("v1-null-rule", """
+        {
+          "SettingsVersion": 1,
+          "Automation": [
+            null,
+            { "Id": "0a11ce01-1234-5678-9abc-def012345601", "Enabled": true, "Name": "On battery", "Trigger": "AcDisconnected", "RefreshRate": 60 }
+          ]
+        }
+        """),
         // Nothing at all.
         ("empty", "{}"),
         // Members written twice (no version does): the last one counts, at every level, in a map too.

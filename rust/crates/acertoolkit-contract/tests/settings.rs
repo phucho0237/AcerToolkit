@@ -59,7 +59,7 @@ fn mask_new_ids(text: &str, input: &str) -> String {
 #[test]
 fn files_are_loaded_as_csharp_loads_them() {
     let cases: Vec<Value> = serde_json::from_str(&read("cases.json")).unwrap();
-    assert!(cases.len() >= 7);
+    assert!(cases.len() >= 10);
     let mut failures = Vec::new();
     for case in &cases {
         let input_name = case["Input"].as_str().unwrap();
@@ -108,14 +108,6 @@ fn what_csharp_refuses_to_read_is_refused() {
 /// Where the Rust service deliberately differs from the C# one (README, "Deliberate differences").
 #[test]
 fn the_deliberate_differences_hold() {
-    // No rules, as C# gives a version 3 file (the read-nulls fixture). The C# service failed to start here until it was
-    // fixed on main (c941232); once main is merged, the recorder adds this file as a fixture.
-    let mut settings = MachineSettings::from_file_json(r#"{"SettingsVersion": 1, "Automation": null}"#)
-        .unwrap()
-        .unwrap();
-    assert!(settings.load_fixes());
-    assert!(settings.automation.is_empty());
-
     // C#: the file can't be read. Rust: the null is dropped.
     let settings = MachineSettings::from_file_json(r#"{"PowerPlanForMode": {"Quiet": null}}"#)
         .unwrap()

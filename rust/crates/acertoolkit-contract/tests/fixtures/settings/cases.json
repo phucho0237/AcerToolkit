@@ -30,6 +30,16 @@
     "Migrated": false
   },
   {
+    "Input": "read-v1-no-rules.json",
+    "Loaded": "read-v1-no-rules.loaded.json",
+    "Migrated": true
+  },
+  {
+    "Input": "read-v1-null-rule.json",
+    "Loaded": "read-v1-null-rule.loaded.json",
+    "Migrated": true
+  },
+  {
     "Input": "read-empty.json",
     "Loaded": "read-empty.loaded.json",
     "Migrated": true

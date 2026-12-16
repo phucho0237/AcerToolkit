@@ -1,0 +1,207 @@
+{
+  "PowerMode": null,
+  "SyncWindowsPowerMode": true,
+  "PowerPlanForMode": {},
+  "Fans": {
+    "Mode": "Auto",
+    "CpuBoost": 30,
+    "GpuBoost": 30,
+    "CpuCurve": [
+      {
+        "Temperature": 40,
+        "Boost": 0
+      },
+      {
+        "Temperature": 50,
+        "Boost": 0
+      },
+      {
+        "Temperature": 60,
+        "Boost": 10
+      },
+      {
+        "Temperature": 70,
+        "Boost": 30
+      },
+      {
+        "Temperature": 80,
+        "Boost": 60
+      },
+      {
+        "Temperature": 90,
+        "Boost": 100
+      }
+    ],
+    "GpuCurve": [
+      {
+        "Temperature": 40,
+        "Boost": 0
+      },
+      {
+        "Temperature": 50,
+        "Boost": 0
+      },
+      {
+        "Temperature": 60,
+        "Boost": 10
+      },
+      {
+        "Temperature": 70,
+        "Boost": 30
+      },
+      {
+        "Temperature": 80,
+        "Boost": 60
+      },
+      {
+        "Temperature": 90,
+        "Boost": 100
+      }
+    ],
+    "AntiThrottle": true,
+    "AntiThrottleCpuTemperature": 92,
+    "AntiThrottleGpuTemperature": 85
+  },
+  "Keyboard": {
+    "ApplyOnStartup": true,
+    "ActivePreset": 1,
+    "Presets": [
+      {
+        "Effect": "Static",
+        "Speed": 4,
+        "Brightness": 100,
+        "Direction": "Right",
+        "Color": "#FF2D55",
+        "ZoneColors": [
+          "#FF2D55",
+          "#FF2D55",
+          "#FF2D55",
+          "#FF2D55"
+        ]
+      },
+      {
+        "Effect": "Static",
+        "Speed": 4,
+        "Brightness": 100,
+        "Direction": "Right",
+        "Color": "#00B4FF",
+        "ZoneColors": [
+          "#00B4FF",
+          "#6A5BFF",
+          "#C13BFF",
+          "#FF2DA8"
+        ]
+      },
+      {
+        "Effect": "Wave",
+        "Speed": 4,
+        "Brightness": 100,
+        "Direction": "Right",
+        "Color": "#FF2D55",
+        "ZoneColors": [
+          "#FF2D55",
+          "#FF2D55",
+          "#FF2D55",
+          "#FF2D55"
+        ]
+      },
+      {
+        "Effect": "Breathing",
+        "Speed": 3,
+        "Brightness": 100,
+        "Direction": "Right",
+        "Color": "#00FF88",
+        "ZoneColors": [
+          "#FF2D55",
+          "#FF2D55",
+          "#FF2D55",
+          "#FF2D55"
+        ]
+      }
+    ]
+  },
+  "GpuOverclock": {
+    "Enabled": false,
+    "Modes": {},
+    "Limits": null
+  },
+  "ModeKeyCyclesPowerMode": true,
+  "ModeKeyCycle": [
+    "Quiet",
+    "Balanced",
+    "Performance"
+  ],
+  "UsePawnIO": false,
+  "UseNvidiaSensors": true,
+  "AutomationEnabled": true,
+  "Automation": [
+    {
+      "Id": "0a11ce00-1234-5678-9abc-def012345600",
+      "Enabled": true,
+      "Name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      "Trigger": "AppClosed",
+      "Processes": [
+        "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "app1.exe",
+        "app2.exe",
+        "app3.exe",
+        "app4.exe",
+        "app5.exe",
+        "app6.exe",
+        "app7.exe",
+        "app8.exe",
+        "app9.exe",
+        "app10.exe",
+        "app11.exe",
+        "app12.exe",
+        "app13.exe",
+        "app14.exe",
+        "app15.exe",
+        "app16.exe",
+        "app17.exe",
+        "app18.exe",
+        "app19.exe",
+        "app20.exe",
+        "app21.exe",
+        "app22.exe",
+        "app23.exe",
+        "app24.exe",
+        "app25.exe",
+        "app26.exe",
+        "app27.exe",
+        "app28.exe",
+        "app29.exe",
+        "app30.exe",
+        "app31.exe",
+        "app32.exe",
+        "app33.exe",
+        "app34.exe",
+        "app35.exe",
+        "app36.exe",
+        "app37.exe",
+        "app38.exe",
+        "app39.exe",
+        "app40.exe",
+        "app41.exe",
+        "app42.exe",
+        "app43.exe",
+        "app44.exe",
+        "app45.exe",
+        "app46.exe",
+        "app47.exe",
+        "app48.exe",
+        "app49.exe"
+      ],
+      "PowerMode": null,
+      "FanMode": null,
+      "KeyboardPreset": null,
+      "RefreshRate": null,
+      "LcdOverdrive": null,
+      "CoolBoost": null,
+      "ChargeLimit": null,
+      "PowerPlan": null
+    }
+  ],
+  "SettingsVersion": 3,
+  "Imported": false
+}

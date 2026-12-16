@@ -1,0 +1,7 @@
+{
+  "SettingsVersion": 1,
+  "Automation": [
+    { "Id": "0a11ce00-1234-5678-9abc-def012345600", "Enabled": true, "Name": "Plugged in", "Trigger": "AcConnected", "PowerMode": "Balanced" },
+    { "Id": "0a11ce01-1234-5678-9abc-def012345601", "Enabled": true, "Name": "On battery", "Trigger": "AcDisconnected", "PowerMode": "Quiet", "RefreshRate": 60 }
+  ]
+}

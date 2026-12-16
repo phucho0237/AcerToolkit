@@ -1,0 +1,421 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 58,
+      "method": "GetSnapshotAsync",
+      "params": []
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 58,
+      "result": {
+        "ProtocolVersion": 1,
+        "EngineVersion": "1.2.0+8c57bd0e5a0b9d6c0d8a6f0c2d4b1e3f5a7c9e1b",
+        "State": "Ready",
+        "Error": "The firmware stopped answering; reconnecting.",
+        "Machine": {
+          "Manufacturer": "Acer",
+          "Model": "Nitro AN515-57",
+          "BiosVersion": "V1.22",
+          "Cpu": "11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz",
+          "Gpu": "Intel(R) UHD Graphics + NVIDIA GeForce GTX 1650",
+          "OsVersion": "Microsoft Windows NT 10.0.26100.0",
+          "SerialNumber": "NHQ7PEU00A1230ABCD7600",
+          "IsAcer": true,
+          "SupportedModel": "AN515-57",
+          "IsSupportedModel": true,
+          "IsUntestedModel": false
+        },
+        "Capabilities": {
+          "FirmwarePresent": true,
+          "AccessDenied": false,
+          "Sensors": [
+            "CpuTemperature",
+            "CpuFanSpeed",
+            "SystemTemperature",
+            "GpuFanSpeed",
+            "GpuTemperature"
+          ],
+          "FanControl": true,
+          "CoolBoost": true,
+          "OperatingModes": [
+            "Quiet",
+            "Balanced",
+            "Performance"
+          ],
+          "GpuSwitch": false,
+          "RgbKeyboard": true,
+          "BacklightAutoOff": true,
+          "WindowsKeyLock": true,
+          "LcdOverdrive": false,
+          "BatteryChargeLimit": true,
+          "BatteryCalibration": true,
+          "UsbCharging": true,
+          "BatteryBoostFlag": false,
+          "BootAnimation": true,
+          "CustomBootLogoSwitch": true,
+          "CustomBootLogoRecord": false,
+          "GamingInterfaceVersion": 2.83,
+          "Diagnostics": "GetGamingSysInfo(0x00) = 0x227000000\n=> sensors: CpuTemperature, CpuFanSpeed\n"
+        },
+        "PowerMode": "Performance",
+        "Settings": {
+          "PowerMode": "Performance",
+          "SyncWindowsPowerMode": false,
+          "PowerPlanForMode": {
+            "Performance": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+            "Quiet": "a1841308-3541-4fab-bc81-f71556f20b4a"
+          },
+          "Fans": {
+            "Mode": "Curve",
+            "CpuBoost": 45,
+            "GpuBoost": 30,
+            "CpuCurve": [
+              {
+                "Temperature": 40,
+                "Boost": 0
+              },
+              {
+                "Temperature": 50,
+                "Boost": 0
+              },
+              {
+                "Temperature": 60,
+                "Boost": 10
+              },
+              {
+                "Temperature": 70,
+                "Boost": 30
+              },
+              {
+                "Temperature": 80,
+                "Boost": 60
+              },
+              {
+                "Temperature": 90,
+                "Boost": 100
+              }
+            ],
+            "GpuCurve": [
+              {
+                "Temperature": 35,
+                "Boost": 5
+              },
+              {
+                "Temperature": 95,
+                "Boost": 100
+              }
+            ],
+            "AntiThrottle": false,
+            "AntiThrottleCpuTemperature": 92,
+            "AntiThrottleGpuTemperature": 85
+          },
+          "Keyboard": {
+            "ApplyOnStartup": false,
+            "ActivePreset": 3,
+            "Presets": [
+              {
+                "Effect": "Static",
+                "Speed": 4,
+                "Brightness": 100,
+                "Direction": "Right",
+                "Color": "#FF2D55",
+                "ZoneColors": [
+                  "#FF2D55",
+                  "#FF2D55",
+                  "#FF2D55",
+                  "#FF2D55"
+                ]
+              },
+              {
+                "Effect": "Static",
+                "Speed": 4,
+                "Brightness": 100,
+                "Direction": "Left",
+                "Color": "#00B4FF",
+                "ZoneColors": [
+                  "#00B4FF",
+                  "#6A5BFF",
+                  "#C13BFF",
+                  "#FF2DA8"
+                ]
+              },
+              {
+                "Effect": "Wave",
+                "Speed": 4,
+                "Brightness": 100,
+                "Direction": "Right",
+                "Color": "#FF2D55",
+                "ZoneColors": [
+                  "#FF2D55",
+                  "#FF2D55",
+                  "#FF2D55",
+                  "#FF2D55"
+                ]
+              },
+              {
+                "Effect": "Breathing",
+                "Speed": 3,
+                "Brightness": 100,
+                "Direction": "Right",
+                "Color": "#00FF88",
+                "ZoneColors": [
+                  "#FF2D55",
+                  "#FF2D55",
+                  "#FF2D55",
+                  "#FF2D55"
+                ]
+              }
+            ]
+          },
+          "GpuOverclock": {
+            "Enabled": true,
+            "Modes": {
+              "Turbo": {
+                "CoreMhz": 150,
+                "MemoryMhz": 800
+              },
+              "Balanced": {
+                "CoreMhz": 0,
+                "MemoryMhz": -100
+              }
+            },
+            "Limits": {
+              "CoreMin": -1000,
+              "CoreMax": 1000,
+              "MemoryMin": -1000,
+              "MemoryMax": 1500
+            }
+          },
+          "ModeKeyCyclesPowerMode": false,
+          "ModeKeyCycle": [
+            "Balanced",
+            "Turbo"
+          ],
+          "UsePawnIO": true,
+          "UseNvidiaSensors": false,
+          "AutomationEnabled": false,
+          "Automation": [
+            {
+              "Id": "0b0b0b00-1234-5678-9abc-def012345600",
+              "Enabled": true,
+              "Name": "Everything (AcConnected)",
+              "Trigger": "AcConnected",
+              "Processes": [
+                "game.exe",
+                "launcher.exe"
+              ],
+              "PowerMode": "Turbo",
+              "FanMode": "Custom",
+              "KeyboardPreset": 2,
+              "RefreshRate": 165,
+              "LcdOverdrive": false,
+              "CoolBoost": true,
+              "ChargeLimit": true,
+              "PowerPlan": "381b4222-f694-41f0-9685-ff5bb260df2e"
+            },
+            {
+              "Id": "0b0b0b01-1234-5678-9abc-def012345601",
+              "Enabled": false,
+              "Name": "Everything (AcDisconnected)",
+              "Trigger": "AcDisconnected",
+              "Processes": [
+                "game.exe",
+                "launcher.exe"
+              ],
+              "PowerMode": "Turbo",
+              "FanMode": "Custom",
+              "KeyboardPreset": 2,
+              "RefreshRate": 165,
+              "LcdOverdrive": false,
+              "CoolBoost": true,
+              "ChargeLimit": true,
+              "PowerPlan": "381b4222-f694-41f0-9685-ff5bb260df2e"
+            },
+            {
+              "Id": "0b0b0b02-1234-5678-9abc-def012345602",
+              "Enabled": true,
+              "Name": "Everything (AppStarted)",
+              "Trigger": "AppStarted",
+              "Processes": [
+                "game.exe",
+                "launcher.exe"
+              ],
+              "PowerMode": "Turbo",
+              "FanMode": "Custom",
+              "KeyboardPreset": 2,
+              "RefreshRate": 165,
+              "LcdOverdrive": false,
+              "CoolBoost": true,
+              "ChargeLimit": true,
+              "PowerPlan": "381b4222-f694-41f0-9685-ff5bb260df2e"
+            },
+            {
+              "Id": "0b0b0b03-1234-5678-9abc-def012345603",
+              "Enabled": false,
+              "Name": "Everything (AppClosed)",
+              "Trigger": "AppClosed",
+              "Processes": [
+                "game.exe",
+                "launcher.exe"
+              ],
+              "PowerMode": "Turbo",
+              "FanMode": "Custom",
+              "KeyboardPreset": 2,
+              "RefreshRate": 165,
+              "LcdOverdrive": false,
+              "CoolBoost": true,
+              "ChargeLimit": true,
+              "PowerPlan": "381b4222-f694-41f0-9685-ff5bb260df2e"
+            },
+            {
+              "Id": "0b0b0b04-1234-5678-9abc-def012345604",
+              "Enabled": true,
+              "Name": "Everything (Startup)",
+              "Trigger": "Startup",
+              "Processes": [
+                "game.exe",
+                "launcher.exe"
+              ],
+              "PowerMode": "Turbo",
+              "FanMode": "Custom",
+              "KeyboardPreset": 2,
+              "RefreshRate": 165,
+              "LcdOverdrive": false,
+              "CoolBoost": true,
+              "ChargeLimit": true,
+              "PowerPlan": "381b4222-f694-41f0-9685-ff5bb260df2e"
+            },
+            {
+              "Id": "0b0b0b05-1234-5678-9abc-def012345605",
+              "Enabled": false,
+              "Name": "Everything (Resume)",
+              "Trigger": "Resume",
+              "Processes": [
+                "game.exe",
+                "launcher.exe"
+              ],
+              "PowerMode": "Turbo",
+              "FanMode": "Custom",
+              "KeyboardPreset": 2,
+              "RefreshRate": 165,
+              "LcdOverdrive": false,
+              "CoolBoost": true,
+              "ChargeLimit": true,
+              "PowerPlan": "381b4222-f694-41f0-9685-ff5bb260df2e"
+            }
+          ],
+          "SettingsVersion": 3,
+          "Imported": true
+        },
+        "Latest": {
+          "Sensors": {
+            "Time": "2026-12-15T10:33:40.4776119+07:00",
+            "CpuTemperature": 71.5,
+            "CpuTemperatureSource": "PawnIO",
+            "CpuThermalLimit": 100,
+            "CpuFanRpm": 3480,
+            "CpuUtilization": 23.456789012345,
+            "CpuClockMhz": 4123,
+            "CpuMaxClockMhz": 4500,
+            "SystemTemperature": 48,
+            "GpuTemperature": 0,
+            "GpuFanRpm": 3120,
+            "GpuPoweredOn": true,
+            "Gpu": {
+              "Name": "NVIDIA GeForce GTX 1650",
+              "Temperature": 63,
+              "CoreClockMhz": 1560,
+              "MaxCoreClockMhz": 2100,
+              "MemoryClockMhz": 4001,
+              "MaxMemoryClockMhz": 6001,
+              "Utilization": 87,
+              "PowerWatts": 41.25,
+              "PowerLimitWatts": 50,
+              "MemoryUsedMb": 1234,
+              "MemoryTotalMb": 4096
+            }
+          },
+          "PowerMode": "Performance",
+          "AntiThrottle": true,
+          "CpuBoost": 40,
+          "GpuBoost": 25,
+          "QuietLock": true,
+          "Failsafe": true,
+          "OnAc": true,
+          "AppliedGpuClocks": {
+            "CoreMhz": 105,
+            "MemoryMhz": 500
+          },
+          "GpuClocksUnsupported": true
+        },
+        "History": [
+          {
+            "Time": "2026-12-15T10:33:39.4776119+07:00",
+            "CpuTemperature": 71.5,
+            "CpuTemperatureSource": "PawnIO",
+            "CpuThermalLimit": 100,
+            "CpuFanRpm": 3480,
+            "CpuUtilization": 23.456789012345,
+            "CpuClockMhz": 4123,
+            "CpuMaxClockMhz": 4500,
+            "SystemTemperature": 48,
+            "GpuTemperature": 0,
+            "GpuFanRpm": 3120,
+            "GpuPoweredOn": true,
+            "Gpu": {
+              "Name": "NVIDIA GeForce GTX 1650",
+              "Temperature": 63,
+              "CoreClockMhz": 1560,
+              "MaxCoreClockMhz": 2100,
+              "MemoryClockMhz": 4001,
+              "MaxMemoryClockMhz": 6001,
+              "Utilization": 87,
+              "PowerWatts": 41.25,
+              "PowerLimitWatts": 50,
+              "MemoryUsedMb": 1234,
+              "MemoryTotalMb": 4096
+            }
+          },
+          {
+            "Time": "2026-12-15T10:33:40.4776119+07:00",
+            "CpuTemperature": 71.5,
+            "CpuTemperatureSource": "PawnIO",
+            "CpuThermalLimit": 100,
+            "CpuFanRpm": 3480,
+            "CpuUtilization": 23.456789012345,
+            "CpuClockMhz": 4123,
+            "CpuMaxClockMhz": 4500,
+            "SystemTemperature": 48,
+            "GpuTemperature": 0,
+            "GpuFanRpm": 3120,
+            "GpuPoweredOn": true,
+            "Gpu": {
+              "Name": "NVIDIA GeForce GTX 1650",
+              "Temperature": 63,
+              "CoreClockMhz": 1560,
+              "MaxCoreClockMhz": 2100,
+              "MemoryClockMhz": 4001,
+              "MaxMemoryClockMhz": 6001,
+              "Utilization": 87,
+              "PowerWatts": 41.25,
+              "PowerLimitWatts": 50,
+              "MemoryUsedMb": 1234,
+              "MemoryTotalMb": 4096
+            }
+          }
+        ],
+        "PawnIOInstalled": true
+      }
+    }
+  }
+}

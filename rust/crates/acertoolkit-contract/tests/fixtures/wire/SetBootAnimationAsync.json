@@ -1,0 +1,25 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 28,
+      "method": "SetBootAnimationAsync",
+      "params": [
+        true
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 28,
+      "result": true
+    }
+  }
+}

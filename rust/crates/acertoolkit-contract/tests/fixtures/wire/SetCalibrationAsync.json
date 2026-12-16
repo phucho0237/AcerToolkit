@@ -1,0 +1,25 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 24,
+      "method": "SetCalibrationAsync",
+      "params": [
+        true
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 24,
+      "result": true
+    }
+  }
+}

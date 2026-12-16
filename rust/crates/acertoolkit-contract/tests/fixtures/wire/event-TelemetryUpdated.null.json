@@ -1,0 +1,39 @@
+{
+  "Notification": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "method": "TelemetryUpdated",
+      "params": [
+        {
+          "Sensors": {
+            "Time": "2026-12-15T10:33:40.4776119+07:00",
+            "CpuTemperature": 55,
+            "CpuTemperatureSource": "Firmware",
+            "CpuThermalLimit": null,
+            "CpuFanRpm": null,
+            "CpuUtilization": null,
+            "CpuClockMhz": null,
+            "CpuMaxClockMhz": 4600,
+            "SystemTemperature": null,
+            "GpuTemperature": null,
+            "GpuFanRpm": null,
+            "GpuPoweredOn": null,
+            "Gpu": null
+          },
+          "PowerMode": null,
+          "AntiThrottle": false,
+          "CpuBoost": null,
+          "GpuBoost": null,
+          "QuietLock": false,
+          "Failsafe": false,
+          "OnAc": null,
+          "AppliedGpuClocks": null,
+          "GpuClocksUnsupported": false
+        }
+      ]
+    }
+  }
+}

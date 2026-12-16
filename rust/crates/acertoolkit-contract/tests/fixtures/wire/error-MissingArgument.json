@@ -1,0 +1,28 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 903,
+      "method": "SetFanModeAsync",
+      "params": [
+        "Max"
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 903,
+      "error": {
+        "code": -32602,
+        "message": "Unable to find method 'SetFanModeAsync/1' on {no object} for the following reasons: An argument was not supplied for a required parameter."
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 13,
+      "method": "RunRuleAsync",
+      "params": [
+        {
+          "Id": "0a11ce02-1234-5678-9abc-def012345602",
+          "Enabled": true,
+          "Name": "Game",
+          "Trigger": "AppStarted",
+          "Processes": [
+            "game.exe",
+            "launcher.exe"
+          ],
+          "PowerMode": null,
+          "FanMode": "Max",
+          "KeyboardPreset": 0,
+          "RefreshRate": 144,
+          "LcdOverdrive": true,
+          "CoolBoost": true,
+          "ChargeLimit": false,
+          "PowerPlan": "381b4222-f694-41f0-9685-ff5bb260df2e"
+        }
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 13,
+      "result": null
+    }
+  }
+}

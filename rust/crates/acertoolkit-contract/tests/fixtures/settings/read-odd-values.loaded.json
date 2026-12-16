@@ -1,0 +1,168 @@
+{
+  "PowerMode": null,
+  "SyncWindowsPowerMode": true,
+  "PowerPlanForMode": {
+    "Turbo": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+    "Quiet": "00000000-0000-0000-0000-000000000000"
+  },
+  "Fans": {
+    "Mode": "Auto",
+    "CpuBoost": 100,
+    "GpuBoost": 0,
+    "CpuCurve": [
+      {
+        "Temperature": 30,
+        "Boost": 0
+      },
+      {
+        "Temperature": 60,
+        "Boost": 20
+      },
+      {
+        "Temperature": 100,
+        "Boost": 50
+      }
+    ],
+    "GpuCurve": [
+      {
+        "Temperature": 40,
+        "Boost": 0
+      },
+      {
+        "Temperature": 50,
+        "Boost": 0
+      },
+      {
+        "Temperature": 60,
+        "Boost": 10
+      },
+      {
+        "Temperature": 70,
+        "Boost": 30
+      },
+      {
+        "Temperature": 80,
+        "Boost": 60
+      },
+      {
+        "Temperature": 90,
+        "Boost": 100
+      }
+    ],
+    "AntiThrottle": true,
+    "AntiThrottleCpuTemperature": 98,
+    "AntiThrottleGpuTemperature": 65
+  },
+  "Keyboard": {
+    "ApplyOnStartup": true,
+    "ActivePreset": 4,
+    "Presets": [
+      {
+        "Effect": "Static",
+        "Speed": 1,
+        "Brightness": 100,
+        "Direction": "Right",
+        "Color": "#FFFFFF",
+        "ZoneColors": [
+          "#FFFFFF",
+          "#abcdef",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      {
+        "Effect": "Static",
+        "Speed": 4,
+        "Brightness": 100,
+        "Direction": "Right",
+        "Color": "#00B4FF",
+        "ZoneColors": [
+          "#00B4FF",
+          "#6A5BFF",
+          "#C13BFF",
+          "#FF2DA8"
+        ]
+      },
+      {
+        "Effect": "Wave",
+        "Speed": 9,
+        "Brightness": 0,
+        "Direction": "Left",
+        "Color": "#00ff88",
+        "ZoneColors": [
+          "#00ff88",
+          "#00ff88",
+          "#00ff88",
+          "#00ff88"
+        ]
+      },
+      {
+        "Effect": "Breathing",
+        "Speed": 3,
+        "Brightness": 100,
+        "Direction": "Right",
+        "Color": "#00FF88",
+        "ZoneColors": [
+          "#FF2D55",
+          "#FF2D55",
+          "#FF2D55",
+          "#FF2D55"
+        ]
+      }
+    ]
+  },
+  "GpuOverclock": {
+    "Enabled": true,
+    "Modes": {
+      "Turbo": {
+        "CoreMhz": 100,
+        "MemoryMhz": 200
+      }
+    },
+    "Limits": null
+  },
+  "ModeKeyCyclesPowerMode": true,
+  "ModeKeyCycle": [
+    "Turbo",
+    "Quiet"
+  ],
+  "UsePawnIO": false,
+  "UseNvidiaSensors": true,
+  "AutomationEnabled": true,
+  "Automation": [
+    {
+      "Id": "(new)",
+      "Enabled": true,
+      "Name": "Keep me",
+      "Trigger": "AppStarted",
+      "Processes": [
+        "game.exe"
+      ],
+      "PowerMode": null,
+      "FanMode": null,
+      "KeyboardPreset": null,
+      "RefreshRate": null,
+      "LcdOverdrive": null,
+      "CoolBoost": null,
+      "ChargeLimit": null,
+      "PowerPlan": null
+    },
+    {
+      "Id": "(new)",
+      "Enabled": true,
+      "Name": "Highest",
+      "Trigger": "AcDisconnected",
+      "Processes": [],
+      "PowerMode": null,
+      "FanMode": null,
+      "KeyboardPreset": 4,
+      "RefreshRate": 1000,
+      "LcdOverdrive": null,
+      "CoolBoost": null,
+      "ChargeLimit": null,
+      "PowerPlan": null
+    }
+  ],
+  "SettingsVersion": 3,
+  "Imported": false
+}

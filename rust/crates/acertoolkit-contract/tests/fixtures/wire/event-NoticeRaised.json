@@ -1,0 +1,18 @@
+{
+  "Notification": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "method": "NoticeRaised",
+      "params": [
+        {
+          "Kind": "Warning",
+          "Title": "Fans back on Auto",
+          "Message": "No CPU temperature to steer them by"
+        }
+      ]
+    }
+  }
+}

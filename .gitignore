@@ -11,3 +11,7 @@ out/
 
 # Claude Code notes kept on this PC
 CLAUDE.local.md
+
+# Rust
+rust/target/
+!rust/crates/*/src/bin/

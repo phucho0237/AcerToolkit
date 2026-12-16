@@ -1,0 +1,25 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "method": "SetCoolBoostAsync",
+      "params": [
+        true
+      ]
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "result": null
+    }
+  }
+}

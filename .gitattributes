@@ -1,3 +1,6 @@
 * text=auto
 *.bin binary
 *.ico binary
+
+# Contract fixtures: recorded from the C# service, compared byte for byte (the settings files have CRLF).
+rust/crates/acertoolkit-contract/tests/fixtures/** -text

@@ -1,0 +1,9 @@
+{
+  "PowerMode": "Quiet",
+  "PowerPlanForMode": { "Turbo": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "Turbo": "a1841308-3541-4fab-bc81-f71556f20b4a" },
+  "Fans": { "CpuBoost": 10, "Mode": "Max", "CpuBoost": 30 },
+  "Automation": [ { "Id": "0a11ce00-1234-5678-9abc-def012345600", "Name": "First", "Trigger": "Resume", "Name": "Second" } ],
+  "Automation": [ { "Id": "0a11ce01-1234-5678-9abc-def012345601", "Name": "Kept", "Trigger": "Startup", "RefreshRate": 60 } ],
+  "SettingsVersion": 3,
+  "PowerMode": "Turbo"
+}

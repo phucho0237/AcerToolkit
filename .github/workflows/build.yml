@@ -69,3 +69,40 @@ jobs:
           name: screenshots-${{ github.run_number }}
           path: out/screenshots
           if-no-files-found: ignore
+
+  # The Rust service (rust/, phase 1: its contract with the app). The C# job's unit tests check that the fixtures under
+  # rust/crates/acertoolkit-contract/tests/fixtures are still what the C# service sends; this job checks that the Rust
+  # side matches them.
+  rust:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+
+      # OpenSense's crates need 1.100 or later; 1.100.1 is the version this was built and checked with.
+      - name: Rust 1.100.1
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+          rustup default 1.100.1
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (any warning fails it)
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
+
+      # The Rust service and the read-only probe, for testers (Setup takes the service with /DService=rust).
+      - name: Release build
+        run: cargo build --release --locked
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-service
+          path: |
+            rust/target/release/acertoolkit-service.exe
+            rust/target/release/acertoolkit-probe.exe

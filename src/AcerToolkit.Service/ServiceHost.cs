@@ -18,6 +18,7 @@ internal sealed class ServiceHost : ServiceBase
     private readonly ToolkitEngine _engine;
     private readonly CancellationTokenSource _stop = new();
     private Task? _serving;
+    private Timer? _memory;
 
     private ServiceHost(ToolkitEngine engine)
     {
@@ -86,6 +87,16 @@ internal sealed class ServiceHost : ServiceBase
 
         // Finding the firmware talks to WMI and may wait for it at boot: off the Service Control Manager's thread.
         _ = Task.Run(_engine.Start);
+
+        // Commit size and working set once, 5 minutes in, to compare the services' RAM.
+        _memory = new Timer(_ => LogMemory(), null, TimeSpan.FromMinutes(5), Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>"Memory: commit N MB, working set M MB" (commit: the private bytes Task Manager shows as Commit size).</summary>
+    private static void LogMemory()
+    {
+        using var process = Process.GetCurrentProcess();
+        Log.Write($"Memory: commit {process.PrivateMemorySize64 / (1024 * 1024)} MB, working set {process.WorkingSet64 / (1024 * 1024)} MB");
     }
 
     protected override bool OnPowerEvent(PowerBroadcastStatus powerStatus)
@@ -114,6 +125,7 @@ internal sealed class ServiceHost : ServiceBase
     private void Finish(string reason)
     {
         Log.Write($"Service: stopping ({reason})");
+        _memory?.Dispose();
         RequestAdditionalTime(15000);
         _stop.Cancel();
         _engine.Dispose(); // hands the fans back, resets the GPU clocks, writes the settings

@@ -1,0 +1,26 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 42,
+      "method": "GetProfileAsync",
+      "params": []
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 42,
+      "result": {
+        "WinKeyEnabled": null,
+        "Overdrive": null
+      }
+    }
+  }
+}

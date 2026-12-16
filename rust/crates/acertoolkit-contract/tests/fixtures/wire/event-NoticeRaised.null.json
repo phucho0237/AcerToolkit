@@ -1,0 +1,18 @@
+{
+  "Notification": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "method": "NoticeRaised",
+      "params": [
+        {
+          "Kind": "Fans",
+          "Title": "Fans: Max",
+          "Message": null
+        }
+      ]
+    }
+  }
+}

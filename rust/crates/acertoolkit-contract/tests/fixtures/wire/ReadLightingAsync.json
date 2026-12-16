@@ -1,0 +1,35 @@
+{
+  "Request": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 19,
+      "method": "ReadLightingAsync",
+      "params": []
+    }
+  },
+  "Response": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "id": 19,
+      "result": {
+        "Effect": "Static",
+        "Speed": 5,
+        "Brightness": 75,
+        "Direction": "Left",
+        "Color": "#00B4FF",
+        "ZoneColors": [
+          "#00B4FF",
+          "#6A5BFF",
+          "#C13BFF",
+          "#FF2DA8"
+        ]
+      }
+    }
+  }
+}

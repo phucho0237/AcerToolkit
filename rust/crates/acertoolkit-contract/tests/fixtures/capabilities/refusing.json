@@ -1,0 +1,22 @@
+{
+  "FirmwarePresent": true,
+  "AccessDenied": false,
+  "Sensors": [],
+  "FanControl": false,
+  "CoolBoost": false,
+  "OperatingModes": [],
+  "GpuSwitch": false,
+  "RgbKeyboard": true,
+  "BacklightAutoOff": false,
+  "WindowsKeyLock": false,
+  "LcdOverdrive": false,
+  "BatteryChargeLimit": false,
+  "BatteryCalibration": false,
+  "UsbCharging": false,
+  "BatteryBoostFlag": false,
+  "BootAnimation": false,
+  "CustomBootLogoSwitch": false,
+  "CustomBootLogoRecord": false,
+  "GamingInterfaceVersion": null,
+  "Diagnostics": ""
+}

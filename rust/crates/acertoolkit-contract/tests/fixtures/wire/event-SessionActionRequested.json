@@ -1,0 +1,16 @@
+{
+  "Notification": {
+    "Headers": [
+      "Content-Length"
+    ],
+    "Body": {
+      "jsonrpc": "2.0",
+      "method": "SessionActionRequested",
+      "params": [
+        {
+          "RefreshRate": 144
+        }
+      ]
+    }
+  }
+}

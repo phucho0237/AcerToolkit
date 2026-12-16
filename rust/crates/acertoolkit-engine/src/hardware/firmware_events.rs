@@ -261,6 +261,14 @@ mod tests {
     }
 
     #[test]
+    fn wmi_refuses_a_missing_class_when_subscribing() {
+        // So `start` can say the events are unavailable, as C#'s watcher does when it starts.
+        let services = com::connect(r"root\WMI").unwrap();
+        let events = com::notification_query(&services, "SELECT * FROM NoSuchAcerToolkitEvent");
+        assert_eq!(events.err().map(|e| e.code().0 as u32), Some(0x8004_1010));
+    }
+
+    #[test]
     fn this_pc_has_no_event_class_or_it_is_watched() {
         // On a PC without the firmware (or without the rights) the subscription fails and start says so.
         let mut events = WmiFirmwareEvents::new();

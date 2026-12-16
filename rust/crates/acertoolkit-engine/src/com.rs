@@ -99,6 +99,20 @@ pub fn query(services: &IWbemServices, wql: &str) -> windows::core::Result<Objec
     Ok(Objects(enumerator))
 }
 
+/// A COM object handed to another thread. Every thread of this process is in the multithreaded apartment ([`init`]
+/// keeps it alive), where WMI's proxies may be used from any thread.
+pub struct Mta<T>(pub T);
+
+// SAFETY: see above: MTA objects aren't tied to the thread that made them.
+unsafe impl<T> Send for Mta<T> {}
+
+impl<T> Mta<T> {
+    /// The object, on the thread it was sent to (a method, so a closure takes the whole wrapper).
+    pub fn into_inner(self) -> T {
+        self.0
+    }
+}
+
 /// Subscribes to an event query (`ManagementEventWatcher`): take the events with [`next_event`].
 pub fn notification_query(services: &IWbemServices, wql: &str) -> windows::core::Result<IEnumWbemClassObject> {
     // SAFETY: a COM call with BSTRs that outlive it.

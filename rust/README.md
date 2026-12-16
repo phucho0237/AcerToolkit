@@ -191,12 +191,14 @@ Kept current after every step, so the work can be picked up again from here.
   `pawnio` (with the Intel package sensor; the IntelMSR module is embedded from the C# project's copy) and `native`
   (DLLs loaded at run time). Tested with the fake AN515-57 and fake CPU registers; PDH, the GPU's power state and the
   process list are read for real.
-- [ ] f. The rest of the hardware
+- [x] f. The rest of the hardware: `boot_logo` (`image` with `BootLogoRulesTests` ported whole, `store` for
+  `\EFI\OEM` on the EFI system partition, `screen` for the internal panel's resolution), `power` (plans, the power
+  mode slider, the power source), `process_watcher` and `machine_info`.
 - [ ] g. Engine
 - [ ] h. Service, RAM line, Setup switch
 - [ ] i. Tester
 
-**Next:** step f.
+**Next:** step g.
 
 **Open questions:** none yet.
 
@@ -275,3 +277,10 @@ unless it says so.
   `Process.ProcessName` reads; a process gone by then shows as `PID n`, as in C#.
 - The sensor service is split in two: the part the control loop owns (PawnIO, the counters) and a handle other threads
   use (the history, the GPU's processes and clocks), behind locks as C#'s one lock. Nothing changes for the app.
+
+### f. The rest of the hardware
+
+- **Process starts and ends** are waited for on two threads with WMI's semi-synchronous calls, as the firmware events
+  are. As in C#, a refused subscription is logged as `Process watcher could not start: ...` and not tried again.
+- The power mode slider's calls (`PowerGetEffectiveOverlayScheme`, `PowerSetActiveOverlayScheme`) aren't in Windows'
+  headers, so they are looked up in `powrprof.dll` by name, as C#'s `LibraryImport` does.
